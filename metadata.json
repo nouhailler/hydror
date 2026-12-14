@@ -1,6 +1,6 @@
 {
-  "name": "HydroSphere GIS",
-  "description": "Application SIG et d'analyse hydrologique avancée : cartographie de bassin versant, hypsométrie, occupation du sol Corine Land Cover et générateur de rapport PDF.",
+  "name": "HydroSphere",
+  "description": "SIG hydrologique interactif : modèle numérique de terrain, réseau de Strahler, hypsométrie, occupation du sol CORINE, simulation de crue et rapports A4.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

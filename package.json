@@ -1,13 +1,13 @@
 {
-  "name": "react-example",
+  "name": "hydrosphere",
   "private": true,
-  "version": "0.0.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
@@ -26,6 +26,8 @@
   "devDependencies": {
     "@types/d3-contour": "^3.0.6",
     "@types/node": "^22.14.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.1.14",

@@ -74,7 +74,7 @@ export function InteractiveMap({
   const layers = useMemo(() => ({ ...globalLayers, ...layersOverride }), [globalLayers, layersOverride]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [size, setSize] = useState({ w: 800, h: 600 });
+  const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState<View | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -95,7 +95,7 @@ export function InteractiveMap({
 
   const fitView = useCallback((): View => {
     const b = basinBounds(terrain);
-    const s = Math.min(size.w / (b.x1 - b.x0), size.h / (b.y1 - b.y0));
+    const s = size.w > 10 && size.h > 10 ? Math.min(size.w / (b.x1 - b.x0), size.h / (b.y1 - b.y0)) : 1;
     return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, s };
   }, [terrain, size]);
 
@@ -239,7 +239,7 @@ export function InteractiveMap({
   const ToolbarDivider = () => <div className="h-px w-6 bg-white/10 self-center my-0.5" />;
 
   return (
-    <div ref={wrapRef} className={cx('relative overflow-hidden bg-abyss-950 select-none', className)}>
+    <div ref={wrapRef} className={cx(className?.includes('absolute') ? '' : 'relative', 'overflow-hidden bg-abyss-950 select-none', className)}>
       {show3D ? (
         <Terrain3D terrain={terrain} network={network} base={layers.base} showStreams={layers.streams} />
       ) : (

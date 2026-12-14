@@ -222,23 +222,31 @@
   body,
   #root {
     height: auto !important;
-    background: #fff !important;
-  }
-  body * {
-    visibility: hidden;
-  }
-  .print-root,
-  .print-root * {
-    visibility: visible;
-  }
-  .print-root {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
-    width: 100% !important;
+    min-height: 0 !important;
     overflow: visible !important;
+    background: #fff !important;
   }
   .no-print {
     display: none !important;
+  }
+  .app-backdrop {
+    background: #fff !important;
+    min-height: 0 !important;
+  }
+  .print-host {
+    position: static !important;
+    display: block !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  .print-host > .print-scroll {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .print-root {
+    transform: none !important;
+    opacity: 1 !important;
   }
   .print-page {
     box-shadow: none !important;
@@ -253,5 +261,9 @@
   }
   .avoid-break {
     break-inside: avoid;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }

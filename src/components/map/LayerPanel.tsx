@@ -37,7 +37,7 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
       initial={{ opacity: 0, x: 16, scale: 0.98 }}
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: 16, scale: 0.98 }}
-      className="glass rounded-2xl w-[300px] max-h-[calc(100%-1.5rem)] overflow-y-auto p-4 flex flex-col gap-4"
+      className="glass rounded-2xl w-[300px] max-h-[calc(100%-1.5rem)] overflow-y-auto p-4 flex flex-col gap-4 [&>*]:shrink-0"
       onPointerDown={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
     >

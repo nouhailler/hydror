@@ -102,7 +102,7 @@ export function MobileNav() {
   const { screen, setScreen } = useAppState();
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none">
-      <div className="pointer-events-auto glass rounded-2xl flex items-center justify-around h-16 px-1 max-w-lg mx-auto">
+      <div className="pointer-events-auto glass !bg-abyss-900/95 shadow-2xl shadow-black/60 rounded-2xl flex items-center justify-around h-16 px-1 max-w-lg mx-auto">
         {NAV_ITEMS.map((item) => {
           const active = screen === item.id;
           const Icon = item.icon;
@@ -234,7 +234,7 @@ export function TopBar() {
         className="hidden md:flex items-center gap-2 h-10 w-[280px] px-3 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] text-ink-400 hover:text-ink-200 hover:ring-white/15 transition-colors"
       >
         <Search className="w-4 h-4" />
-        <span className="text-sm flex-1 text-left">Rechercher une fonction…</span>
+        <span className="text-sm flex-1 text-left truncate whitespace-nowrap">Rechercher une fonction…</span>
         <Kbd>Ctrl</Kbd>
         <Kbd>K</Kbd>
       </button>

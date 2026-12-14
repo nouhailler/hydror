@@ -51,7 +51,7 @@ export function MapView() {
 function AnalysisPanel() {
   const [tab, setTab] = useState<Tab>('synthese');
   return (
-    <aside className="lg:w-[440px] xl:w-[480px] shrink-0 lg:overflow-y-auto px-3 sm:px-4 lg:px-4 pt-4 pb-28 lg:pb-6 flex flex-col gap-4 -mt-6 lg:mt-0 relative z-10 rounded-t-3xl lg:rounded-none bg-abyss-950 lg:bg-transparent">
+    <aside className="lg:w-[440px] xl:w-[480px] shrink-0 [&>*]:shrink-0 lg:overflow-y-auto px-3 sm:px-4 lg:px-4 pt-4 pb-28 lg:pb-6 flex flex-col gap-4 -mt-6 lg:mt-0 relative z-10 rounded-t-3xl lg:rounded-none bg-abyss-950 lg:bg-transparent">
       <div className="lg:hidden w-12 h-1.5 rounded-full bg-white/15 self-center" />
       <Segmented<Tab>
         value={tab}

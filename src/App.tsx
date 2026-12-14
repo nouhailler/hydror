@@ -1,144 +1,67 @@
-import React, { useState } from 'react';
-import { Header } from './components/Header';
-import { BottomNav } from './components/BottomNav';
-import { MapCanvas } from './components/MapCanvas';
-import { AnalysisDrawer } from './components/AnalysisDrawer';
-import { HypsometryView } from './components/HypsometryView';
-import { LandCoverView } from './components/LandCoverView';
-import { ReportsLibraryView } from './components/ReportsLibraryView';
-import { ReportModal } from './components/ReportModal';
-import { ReportViewerModal } from './components/ReportViewerModal';
-import { StationDetailModal } from './components/StationDetailModal';
-import { FloodSimulationModal } from './components/FloodSimulationModal';
-import { HamburgerMenu } from './components/HamburgerMenu';
-import { ReportConfig, ScreenType, StationData } from './types';
+import React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { AppStateProvider, useAppState } from './state/AppState';
+import { MobileNav, Sidebar, Toasts, TopBar } from './components/shell/Shell';
+import { CommandPalette } from './components/shell/CommandPalette';
+import { StationDrawer } from './components/StationDrawer';
+import { ReportBuilder } from './components/reports/ReportBuilder';
+import { ReportViewer } from './components/reports/ReportViewer';
+import { MapView } from './views/MapView';
+import { HypsometryView } from './views/HypsometryView';
+import { LandCoverView } from './views/LandCoverView';
+import { FloodView } from './views/FloodView';
+import { ReportsView } from './views/ReportsView';
+import { ScreenType } from './types';
+
+const VIEWS: Record<ScreenType, React.ComponentType> = {
+  map: MapView,
+  hypsometry: HypsometryView,
+  landcover: LandCoverView,
+  flood: FloodView,
+  reports: ReportsView,
+};
+
+function Layout() {
+  const { screen } = useAppState();
+  const View = VIEWS[screen];
+  return (
+    <div className="app-backdrop min-h-dvh text-ink-100">
+      <div className="no-print">
+      <Sidebar />
+      <div className="lg:pl-[84px] min-h-dvh flex flex-col">
+        <TopBar />
+        <main className="flex-1 flex flex-col min-h-0">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={screen}
+              className="flex-1 flex flex-col min-h-0"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
+              <View />
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+      <MobileNav />
+      <StationDrawer />
+      <CommandPalette />
+      <ReportBuilder />
+      </div>
+      <ReportViewer />
+      <div className="no-print">
+        <Toasts />
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
-  const [activeScreen, setActiveScreen] = useState<ScreenType>('map');
-  const [isHamburgerMenuOpen, setIsHamburgerMenuOpen] = useState(false);
-  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
-  const [isReportViewerOpen, setIsReportViewerOpen] = useState(false);
-  const [selectedStation, setSelectedStation] = useState<StationData | null>(null);
-  const [isFloodSimulationOpen, setIsFloodSimulationOpen] = useState(false);
-  const [isFloodOverlayOnMap, setIsFloodOverlayOnMap] = useState(false);
-
-  const [currentReportConfig, setCurrentReportConfig] = useState<ReportConfig>({
-    includeHydroStrahler: true,
-    includeDemRelief: true,
-    includeCorineLulc: true,
-    includeEnvironmentalRamsar: false,
-    includeFloodVulnerability: false,
-    pageOrientation: 'portrait',
-    resolutionDpi: 300,
-    includeScaleRose: true,
-    includeDynamicLegend: true,
-    includeInventoryTables: true,
-  });
-
-  const handleOpenReportModal = () => {
-    setIsReportModalOpen(true);
-  };
-
-  const handleCloseReportModal = () => {
-    setIsReportModalOpen(false);
-  };
-
-  const handleGenerateReport = (config: ReportConfig) => {
-    setCurrentReportConfig(config);
-    setIsReportModalOpen(false);
-    setIsReportViewerOpen(true);
-  };
-
   return (
-    <div className="min-h-screen bg-[#0c1322] text-[#dce2f7] flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
-      {/* Top Application Header */}
-      <Header
-        onToggleLayers={() => setIsReportModalOpen(true)}
-        onOpenMenu={() => setIsHamburgerMenuOpen(true)}
-        activeLayersCount={isFloodOverlayOnMap ? 4 : 3}
-      />
-
-      {/* Main Content Body */}
-      <main className="flex-1 flex flex-col pt-[88px] relative">
-        {activeScreen === 'map' && (
-          <div className="flex flex-col w-full">
-            {/* Interactive Vector Geospatial Map */}
-            <MapCanvas
-              onOpenReportModal={handleOpenReportModal}
-              onSelectStation={(st) => setSelectedStation(st)}
-              onToggleFloodSimulation={() => setIsFloodSimulationOpen(true)}
-              isFloodSimulationActive={isFloodOverlayOnMap}
-            />
-
-            {/* Collapsible Hydrological Analysis Sidebar & Drawer */}
-            <AnalysisDrawer
-              onOpenReportModal={handleOpenReportModal}
-              onOpenFloodSimulation={() => setIsFloodSimulationOpen(true)}
-              onSelectStation={(st) => setSelectedStation(st)}
-              onNavigateToHypsometry={() => setActiveScreen('hypsometry')}
-              onNavigateToLandCover={() => setActiveScreen('landcover')}
-            />
-          </div>
-        )}
-
-        {activeScreen === 'hypsometry' && <HypsometryView />}
-
-        {activeScreen === 'landcover' && <LandCoverView />}
-
-        {activeScreen === 'reports' && (
-          <ReportsLibraryView
-            onOpenReportModal={handleOpenReportModal}
-            onPreviewReport={() => setIsReportViewerOpen(true)}
-          />
-        )}
-      </main>
-
-      {/* Persistent Bottom Navigation Dock */}
-      <BottomNav
-        activeScreen={activeScreen}
-        onSelectScreen={(screen) => setActiveScreen(screen)}
-        unreadReportsCount={1}
-      />
-
-      {/* Report Generator Modal (Matches user screenshot) */}
-      <ReportModal
-        isOpen={isReportModalOpen}
-        onClose={handleCloseReportModal}
-        onGenerateReport={handleGenerateReport}
-      />
-
-      {/* Full Generated Report Viewer Modal (A4 Printable & Dynamic Link Export) */}
-      <ReportViewerModal
-        isOpen={isReportViewerOpen}
-        onClose={() => setIsReportViewerOpen(false)}
-        config={currentReportConfig}
-      />
-
-      {/* Gauging Station Telemetry Inspector */}
-      <StationDetailModal
-        station={selectedStation}
-        onClose={() => setSelectedStation(null)}
-      />
-
-      {/* 100-Year Flood Hydrodynamic Simulation Modal */}
-      <FloodSimulationModal
-        isOpen={isFloodSimulationOpen}
-        onClose={() => setIsFloodSimulationOpen(false)}
-        onApplyToMap={() => setIsFloodOverlayOnMap(!isFloodOverlayOnMap)}
-        isMapOverlayActive={isFloodOverlayOnMap}
-      />
-
-      {/* Categorized Hamburger Navigation Drawer */}
-      <HamburgerMenu
-        isOpen={isHamburgerMenuOpen}
-        onClose={() => setIsHamburgerMenuOpen(false)}
-        onNavigate={(screen) => setActiveScreen(screen)}
-        onOpenReportModal={handleOpenReportModal}
-        onOpenReportViewer={() => setIsReportViewerOpen(true)}
-        onOpenFloodSimulation={() => setIsFloodSimulationOpen(true)}
-        onSelectStation={(st) => setSelectedStation(st)}
-        isFloodOverlayActive={isFloodOverlayOnMap}
-      />
-    </div>
+    <AppStateProvider>
+      <Layout />
+    </AppStateProvider>
   );
 }

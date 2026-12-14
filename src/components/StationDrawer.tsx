@@ -58,7 +58,7 @@ export function StationDrawer() {
     const ll = gridToLonLat(terrain, def.centerLat, def.centerLon, placement.x + 0.5, placement.y + 0.5);
     const trend = values[values.length - 1] - values[values.length - 5];
     return (
-      <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
+      <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4 [&>*]:shrink-0">
         <div className="grid grid-cols-2 gap-2.5">
           <Stat label="Débit instantané" value={fmt(live.discharge, live.discharge < 10 ? 2 : 1)} unit="m³/s" icon={<Droplets className="w-4 h-4" />} hint={`${trend >= 0 ? '↗' : '↘'} ${fmt(Math.abs(trend), 2)} m³/s sur 1 h`} />
           <Stat label="Hauteur d’eau" value={fmt(live.gaugeHeight, 2)} unit="m" accent="sky" icon={<Waves className="w-4 h-4" />} hint="Courbe de tarage H = f(Q)" />

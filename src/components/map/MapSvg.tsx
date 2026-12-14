@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 import { GRID, StreamNetwork, TerrainModel } from '../../lib/hydro';
 import { floodDataUrl, streamPath } from '../../lib/render';
 import { getBaseRaster, getBoundary, getContours, getZoneOutlines } from '../../state/useMapAssets';
@@ -73,7 +73,8 @@ export function MapSvg({
   const contours = layers.contours ? getContours(terrain) : [];
   const zones = layers.zones ? getZoneOutlines(terrain) : null;
   const floodUrl = useMemo(() => (floodDepth ? floodDataUrl(floodDepth) : null), [floodDepth]);
-  const uid = def.id;
+  const reactId = useId();
+  const uid = `${def.id}-${reactId.replace(/[^a-zA-Z0-9]/g, '')}`;
   const k = symbolScale;
 
   const flowArrows = useMemo(() => {
@@ -238,7 +239,7 @@ export function MapSvg({
         terrain.pois.map((p) => {
           const hit = floodedPois.includes(p.id);
           return (
-            <g key={p.id} transform={`translate(${p.x + 0.5} ${p.y + 0.5}) scale(${1 / k})`}>
+            <g key={p.id} transform={`translate(${p.x + 0.5} ${p.y + 0.5}) scale(${0.6 / k})`}>
               <rect x={-2.1} y={-2.1} width={4.2} height={4.2} rx={0.8} transform="rotate(45)" fill={hit ? '#fb7185' : '#f1f5f9'} stroke="#020617" strokeWidth={0.7} />
               <title>{p.name}</title>
             </g>
@@ -246,7 +247,7 @@ export function MapSvg({
         })}
 
       {/* Exutoire */}
-      <g transform={`translate(${(terrain.outlet % N) + 0.5} ${Math.floor(terrain.outlet / N) - 1.5}) scale(${1 / k})`}>
+      <g transform={`translate(${(terrain.outlet % N) + 0.5} ${Math.floor(terrain.outlet / N) - 1.5}) scale(${0.6 / k})`}>
         <path d="M0 3.2 L-2.6 -1.6 L2.6 -1.6 Z" fill="#5eead4" stroke="#020617" strokeWidth="0.6" />
       </g>
 
@@ -261,7 +262,7 @@ export function MapSvg({
           return (
             <g
               key={st.id}
-              transform={`translate(${placement.x + 0.5} ${placement.y + 0.5}) scale(${1 / k})`}
+              transform={`translate(${placement.x + 0.5} ${placement.y + 0.5}) scale(${0.6 / k})`}
               onClick={(e) => {
                 e.stopPropagation();
                 onStationClick?.(st.id);

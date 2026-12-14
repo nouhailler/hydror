@@ -15,7 +15,7 @@ export function Sparkline({
   height?: number;
   className?: string;
 }) {
-  const id = useId();
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const w = 120;
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -87,7 +87,7 @@ export function LineChart({
   className,
   theme = 'dark',
 }: LineChartProps) {
-  const id = useId();
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const W = 640;
   const H = height;
   const pad = { l: 52, r: 16, t: 14, b: xLabel ? 42 : 28 };
