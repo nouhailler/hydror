@@ -1,49 +1,257 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
 
-@layer base {
-  :root {
-    --font-sans: 'Inter', sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
-  }
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Inter Variable", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
-  body {
-    background-color: #0c1322;
-    color: #dce2f7;
-    font-family: var(--font-sans);
-    overscroll-behavior: none;
-  }
+  /* Profondeurs océaniques */
+  --color-abyss-950: #030812;
+  --color-abyss-900: #060f1d;
+  --color-abyss-850: #091629;
+  --color-abyss-800: #0c1c33;
+  --color-abyss-700: #12263f;
+  --color-abyss-600: #1a3350;
+  --color-abyss-500: #26456a;
 
-  /* Custom subtle scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  /* Textes */
+  --color-ink-50: #f1f7ff;
+  --color-ink-100: #e2ecfa;
+  --color-ink-200: #c3d3ea;
+  --color-ink-300: #9db1cd;
+  --color-ink-400: #7b8fae;
+  --color-ink-500: #5b6e8d;
+  --color-ink-600: #42536f;
+
+  --animate-flow: flow 1.6s linear infinite;
+  --animate-shimmer: shimmer 2.4s ease-in-out infinite;
+  --animate-float: float 7s ease-in-out infinite;
+
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -24;
+    }
   }
-  ::-webkit-scrollbar-track {
-    background: #070e1d;
+  @keyframes shimmer {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
   }
-  ::-webkit-scrollbar-thumb {
-    background: #232a3a;
-    border-radius: 9999px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #3e4850;
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
   }
 }
 
-/* Print Styles for A4 Reports */
-@media print {
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
   body {
-    background: white !important;
-    color: black !important;
+    background-color: var(--color-abyss-950);
+    color: var(--color-ink-100);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: rgb(34 211 238 / 0.3);
+    color: #fff;
+  }
+
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(34 211 238 / 0.7);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(148 180 220 / 0.14);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(148 180 220 / 0.26);
+    background-clip: padding-box;
+  }
+}
+
+/* Fond d'application : halos aquatiques + motif de courbes de niveau */
+@utility app-backdrop {
+  background:
+    radial-gradient(1200px 600px at 12% -10%, rgb(20 184 166 / 0.14), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgb(56 189 248 / 0.12), transparent 60%),
+    radial-gradient(800px 500px at 50% 120%, rgb(37 99 235 / 0.12), transparent 60%),
+    var(--color-abyss-950);
+}
+
+@utility topo-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='%2367e8f9' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M-20 120c80-40 160 30 240 0s150-90 240-40 120 60 160 20'/%3E%3Cpath d='M-20 160c80-40 170 40 250 10s150-80 230-40 130 70 170 30'/%3E%3Cpath d='M-20 200c90-30 170 50 260 20s140-70 220-30 140 80 170 40'/%3E%3Cpath d='M-20 330c60 30 140-40 230-10s170 80 250 40 110-40 160-10'/%3E%3Cpath d='M-20 370c60 30 150-30 240 0s160 70 240 30 120-30 160 0'/%3E%3Cpath d='M-20 410c70 30 160-20 250 10s150 60 230 20 130-20 160 10'/%3E%3Cpath d='M-20 520c90-20 180 30 260 10s160-50 230-20 110 30 150 10'/%3E%3Cpath d='M180 60c30 20 60 10 80-10s50-30 70-10'/%3E%3Ccircle cx='470' cy='270' r='26'/%3E%3Ccircle cx='470' cy='270' r='46'/%3E%3Ccircle cx='470' cy='270' r='66'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 600px 600px;
+}
+
+/* Panneau vitré */
+@utility glass {
+  background: linear-gradient(180deg, rgb(14 30 52 / 0.78), rgb(8 19 36 / 0.82));
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgb(160 200 255 / 0.09);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.05),
+    0 24px 60px -24px rgb(0 0 0 / 0.75);
+}
+
+/* Carte de contenu */
+@utility surface {
+  background: linear-gradient(180deg, rgb(16 34 58 / 0.72), rgb(10 23 42 / 0.72));
+  border: 1px solid rgb(160 200 255 / 0.08);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.04);
+}
+
+@utility surface-hover {
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    transform 0.2s;
+  &:hover {
+    border-color: rgb(103 232 249 / 0.22);
+  }
+}
+
+@utility text-gradient-water {
+  background: linear-gradient(100deg, #a5f3fc 0%, #67e8f9 35%, #5eead4 70%, #a7f3d0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Curseur de plage personnalisé */
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+  --fill: 50%;
+  --accent: #22d3ee;
+}
+.range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--accent) 0 var(--fill), rgb(148 180 220 / 0.14) var(--fill) 100%);
+}
+.range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--accent) 0 var(--fill), rgb(148 180 220 / 0.14) var(--fill) 100%);
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 9999px;
+  background: #f1f7ff;
+  border: 3px solid var(--accent);
+  box-shadow: 0 0 0 4px rgb(34 211 238 / 0.15), 0 4px 10px rgb(0 0 0 / 0.5);
+  transition: transform 0.15s;
+}
+.range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f1f7ff;
+  border: 3px solid var(--accent);
+  box-shadow: 0 0 0 4px rgb(34 211 238 / 0.15);
+}
+.range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+/* Écoulement animé des cours d'eau */
+.stream-flow {
+  stroke-dasharray: 3 9;
+  animation: flow 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stream-flow {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------- */
+/* Impression des rapports A4                                              */
+/* ---------------------------------------------------------------------- */
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-root,
+  .print-root * {
+    visibility: visible;
+  }
+  .print-root {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
   }
   .no-print {
     display: none !important;
   }
   .print-page {
     box-shadow: none !important;
-    border: none !important;
     margin: 0 !important;
+    border-radius: 0 !important;
     width: 100% !important;
-    max-width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+  }
+  .print-break {
+    break-before: page;
+  }
+  .avoid-break {
+    break-inside: avoid;
   }
 }
