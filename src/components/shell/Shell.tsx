@@ -1,0 +1,303 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  AreaChart,
+  Check,
+  ChevronDown,
+  CircleAlert,
+  CircleCheck,
+  FileText,
+  Globe2,
+  Info,
+  Menu,
+  Radio,
+  Search,
+  Trees,
+  Waves,
+  X,
+} from 'lucide-react';
+import { useAppState } from '../../state/AppState';
+import { BASINS } from '../../data/basins';
+import { ScreenType } from '../../types';
+import { cx, fmt, Kbd } from '../ui/ui';
+
+export const NAV_ITEMS: { id: ScreenType; label: string; short: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'map', label: 'Carte & analyse', short: 'Carte', icon: Globe2 },
+  { id: 'hypsometry', label: 'Hypsométrie', short: 'Relief', icon: AreaChart },
+  { id: 'landcover', label: 'Occupation du sol', short: 'Sols', icon: Trees },
+  { id: 'flood', label: 'Simulation de crue', short: 'Crues', icon: Waves },
+  { id: 'reports', label: 'Rapports', short: 'Rapports', icon: FileText },
+];
+
+export function Logo({ size = 40 }: { size?: number }) {
+  return (
+    <div
+      className="relative rounded-2xl flex items-center justify-center shadow-[0_10px_30px_-10px_rgb(34_211_238/0.7)] overflow-hidden"
+      style={{ width: size, height: size, background: 'linear-gradient(140deg,#67e8f9 0%,#06b6d4 45%,#0f766e 100%)' }}
+    >
+      <svg viewBox="0 0 32 32" width={size * 0.62} height={size * 0.62} fill="none">
+        <path d="M16 3.5c4.8 6 8.5 10.6 8.5 15a8.5 8.5 0 1 1-17 0c0-4.4 3.7-9 8.5-15Z" fill="#031525" fillOpacity="0.22" stroke="#031525" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M10.5 19.5c1.8-1.4 3.6-1.4 5.5 0s3.7 1.4 5.5 0" stroke="#031525" strokeWidth="2" strokeLinecap="round" />
+        <path d="M11.5 23.4c1.5-1 3-1 4.5 0s3 1 4.5 0" stroke="#031525" strokeWidth="1.6" strokeLinecap="round" strokeOpacity="0.7" />
+      </svg>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Navigation latérale (bureau)
+// ---------------------------------------------------------------------------
+export function Sidebar() {
+  const { screen, setScreen, reports, telemetry } = useAppState();
+  const alerts = telemetry.filter((t) => t.status !== 'normal').length;
+  return (
+    <nav className="hidden lg:flex fixed left-0 top-0 bottom-0 w-[84px] z-40 flex-col items-center py-4 gap-2 border-r border-white/[0.06] bg-abyss-950/70 backdrop-blur-xl">
+      <div className="mb-4">
+        <Logo />
+      </div>
+      {NAV_ITEMS.map((item) => {
+        const active = screen === item.id;
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.id}
+            onClick={() => setScreen(item.id)}
+            aria-current={active ? 'page' : undefined}
+            className={cx(
+              'group relative w-[64px] py-2.5 rounded-2xl flex flex-col items-center gap-1 transition-colors',
+              active ? 'text-cyan-200' : 'text-ink-400 hover:text-ink-100 hover:bg-white/[0.04]',
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId="nav-active"
+                className="absolute inset-0 rounded-2xl bg-gradient-to-b from-cyan-300/15 to-teal-300/5 ring-1 ring-inset ring-cyan-300/25"
+                transition={{ type: 'spring', stiffness: 400, damping: 34 }}
+              />
+            )}
+            <span className="relative">
+              <Icon className="w-[21px] h-[21px]" />
+              {item.id === 'reports' && reports.length > 0 && (
+                <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-cyan-300 text-abyss-950 text-[9px] font-bold flex items-center justify-center">
+                  {reports.length}
+                </span>
+              )}
+              {item.id === 'map' && alerts > 0 && (
+                <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-amber-300 ring-2 ring-abyss-950" />
+              )}
+            </span>
+            <span className="relative text-[10.5px] font-medium">{item.short}</span>
+          </button>
+        );
+      })}
+      <div className="mt-auto text-[10px] font-mono text-ink-600">v3.0</div>
+    </nav>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Navigation inférieure (mobile)
+// ---------------------------------------------------------------------------
+export function MobileNav() {
+  const { screen, setScreen } = useAppState();
+  return (
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none">
+      <div className="pointer-events-auto glass !bg-abyss-900/95 shadow-2xl shadow-black/60 rounded-2xl flex items-center justify-around h-16 px-1 max-w-lg mx-auto">
+        {NAV_ITEMS.map((item) => {
+          const active = screen === item.id;
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setScreen(item.id)}
+              className={cx('relative flex-1 h-12 mx-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5', active ? 'text-cyan-200' : 'text-ink-400')}
+            >
+              {active && <motion.span layoutId="mnav-active" className="absolute inset-0 rounded-xl bg-cyan-300/10 ring-1 ring-inset ring-cyan-300/20" />}
+              <Icon className="relative w-5 h-5" />
+              <span className="relative text-[10px] font-medium">{item.short}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sélecteur de bassin
+// ---------------------------------------------------------------------------
+export function BasinSelector() {
+  const { def, setBasinId, terrain } = useAppState();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener('mousedown', h);
+    return () => window.removeEventListener('mousedown', h);
+  }, [open]);
+  return (
+    <div ref={ref} className="relative min-w-0">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="group flex items-center gap-3 min-w-0 rounded-2xl pl-2 pr-3 py-1.5 hover:bg-white/[0.04] transition-colors"
+        aria-expanded={open}
+      >
+        <div className="hidden sm:flex w-9 h-9 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/10 items-center justify-center font-mono text-[11px] text-cyan-200">
+          {def.code}
+        </div>
+        <div className="min-w-0 text-left">
+          <div className="text-[10px] uppercase tracking-[0.14em] text-ink-400 font-semibold">Bassin versant</div>
+          <div className="flex items-center gap-1.5 font-display text-[17px] font-semibold text-ink-50 leading-tight">
+            <span className="truncate">{def.name}</span>
+            <ChevronDown className={cx('w-4 h-4 text-ink-400 transition-transform shrink-0', open && 'rotate-180')} />
+          </div>
+        </div>
+        <div className="hidden xl:block text-[11px] text-ink-400 pl-3 ml-1 border-l border-white/10">
+          <div className="font-mono text-ink-200">{fmt(terrain.stats.areaKm2, 1)} km²</div>
+          <div>{def.hucCode}</div>
+        </div>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            className="absolute left-0 top-full mt-2 w-[340px] max-w-[calc(100vw-1.5rem)] glass rounded-2xl p-2 z-50"
+          >
+            <div className="px-2 pt-1 pb-2 text-[11px] text-ink-400">
+              Chaque bassin dispose de son propre MNT ; toute la chaîne d’analyse est recalculée à la sélection.
+            </div>
+            {BASINS.map((b) => {
+              const active = b.id === def.id;
+              return (
+                <button
+                  key={b.id}
+                  onClick={() => {
+                    setOpen(false);
+                    if (!active) setBasinId(b.id);
+                  }}
+                  className={cx('w-full text-left flex items-start gap-3 p-2.5 rounded-xl transition-colors', active ? 'bg-cyan-300/[0.08]' : 'hover:bg-white/[0.05]')}
+                >
+                  <span className="mt-0.5 w-9 h-9 shrink-0 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/10 flex items-center justify-center font-mono text-[11px] text-cyan-200">
+                    {b.code}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-ink-50">{b.name}</span>
+                      {active && <Check className="w-4 h-4 text-cyan-300" />}
+                    </span>
+                    <span className="block text-[11px] text-ink-400">
+                      {b.region} · {fmt(b.targetAreaKm2, 1)} km² · {fmt(b.minElevationM)}–{fmt(b.maxElevationM)} m
+                    </span>
+                    <span className="block text-[11px] text-ink-300 mt-0.5 leading-snug">{b.description}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Barre supérieure
+// ---------------------------------------------------------------------------
+export function TopBar() {
+  const { setPaletteOpen, telemetry, setSelectedStationId } = useAppState();
+  const online = telemetry.length;
+  const alerts = telemetry.filter((t) => t.status !== 'normal');
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <header className="sticky top-0 z-30 h-[72px] flex items-center gap-3 px-3 sm:px-5 border-b border-white/[0.06] bg-abyss-950/75 backdrop-blur-xl">
+      <button
+        className="lg:hidden w-10 h-10 rounded-xl flex items-center justify-center text-ink-200 hover:bg-white/[0.06]"
+        onClick={() => setPaletteOpen(true)}
+        aria-label="Ouvrir le menu"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
+      <div className="lg:hidden">
+        <Logo size={34} />
+      </div>
+      <BasinSelector />
+      <div className="flex-1" />
+      <button
+        onClick={() => setPaletteOpen(true)}
+        className="hidden md:flex items-center gap-2 h-10 w-[280px] px-3 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] text-ink-400 hover:text-ink-200 hover:ring-white/15 transition-colors"
+      >
+        <Search className="w-4 h-4" />
+        <span className="text-sm flex-1 text-left truncate whitespace-nowrap">Rechercher une fonction…</span>
+        <Kbd>Ctrl</Kbd>
+        <Kbd>K</Kbd>
+      </button>
+      <button
+        onClick={() => alerts[0] && setSelectedStationId(alerts[0].id)}
+        className={cx(
+          'hidden sm:flex items-center gap-2 h-10 px-3 rounded-xl ring-1 ring-inset text-xs font-medium',
+          alerts.length ? 'bg-amber-300/10 ring-amber-300/25 text-amber-200' : 'bg-teal-300/10 ring-teal-300/20 text-teal-200',
+        )}
+        title={alerts.length ? 'Voir la station en vigilance' : 'Toutes les stations sont nominales'}
+      >
+        <Radio className="w-4 h-4" />
+        <span>
+          {online} stations · {alerts.length ? `${alerts.length} en vigilance` : 'nominal'}
+        </span>
+      </button>
+      <div className="hidden xl:block text-right">
+        <div className="font-mono text-sm text-ink-100 tabular">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
+        <div className="text-[10px] text-ink-400">{now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</div>
+      </div>
+      <button
+        onClick={() => setPaletteOpen(true)}
+        className="md:hidden w-10 h-10 rounded-xl flex items-center justify-center text-ink-200 hover:bg-white/[0.06]"
+        aria-label="Rechercher"
+      >
+        <Search className="w-5 h-5" />
+      </button>
+    </header>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+export function Toasts() {
+  const { toasts, dismissToast } = useAppState();
+  const icons = {
+    success: <CircleCheck className="w-4 h-4 text-teal-300" />,
+    info: <Info className="w-4 h-4 text-cyan-300" />,
+    warning: <CircleAlert className="w-4 h-4 text-amber-300" />,
+    error: <CircleAlert className="w-4 h-4 text-rose-300" />,
+  };
+  return (
+    <div className="fixed z-[60] bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 flex flex-col gap-2 items-center pointer-events-none w-[min(92vw,440px)]">
+      <AnimatePresence>
+        {toasts.map((t) => (
+          <motion.div
+            key={t.id}
+            layout
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.96 }}
+            className="pointer-events-auto glass rounded-2xl pl-3.5 pr-2 py-2.5 flex items-center gap-3 text-sm text-ink-100 w-full"
+            role="status"
+          >
+            {icons[t.tone]}
+            <span className="flex-1">{t.message}</span>
+            <button onClick={() => dismissToast(t.id)} className="text-ink-400 hover:text-white p-1" aria-label="Fermer la notification">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
