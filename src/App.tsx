@@ -10,10 +10,12 @@ import { ReportModal } from './components/ReportModal';
 import { ReportViewerModal } from './components/ReportViewerModal';
 import { StationDetailModal } from './components/StationDetailModal';
 import { FloodSimulationModal } from './components/FloodSimulationModal';
+import { HamburgerMenu } from './components/HamburgerMenu';
 import { ReportConfig, ScreenType, StationData } from './types';
 
 export default function App() {
   const [activeScreen, setActiveScreen] = useState<ScreenType>('map');
+  const [isHamburgerMenuOpen, setIsHamburgerMenuOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isReportViewerOpen, setIsReportViewerOpen] = useState(false);
   const [selectedStation, setSelectedStation] = useState<StationData | null>(null);
@@ -52,6 +54,7 @@ export default function App() {
       {/* Top Application Header */}
       <Header
         onToggleLayers={() => setIsReportModalOpen(true)}
+        onOpenMenu={() => setIsHamburgerMenuOpen(true)}
         activeLayersCount={isFloodOverlayOnMap ? 4 : 3}
       />
 
@@ -123,6 +126,18 @@ export default function App() {
         onClose={() => setIsFloodSimulationOpen(false)}
         onApplyToMap={() => setIsFloodOverlayOnMap(!isFloodOverlayOnMap)}
         isMapOverlayActive={isFloodOverlayOnMap}
+      />
+
+      {/* Categorized Hamburger Navigation Drawer */}
+      <HamburgerMenu
+        isOpen={isHamburgerMenuOpen}
+        onClose={() => setIsHamburgerMenuOpen(false)}
+        onNavigate={(screen) => setActiveScreen(screen)}
+        onOpenReportModal={handleOpenReportModal}
+        onOpenReportViewer={() => setIsReportViewerOpen(true)}
+        onOpenFloodSimulation={() => setIsFloodSimulationOpen(true)}
+        onSelectStation={(st) => setSelectedStation(st)}
+        isFloodOverlayActive={isFloodOverlayOnMap}
       />
     </div>
   );

@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { Layers, User, Compass, ChevronDown, Check, Activity } from 'lucide-react';
+import { Menu, Layers, User, Compass, ChevronDown, Check, Activity } from 'lucide-react';
 import { CLEARWATER_BASIN } from '../data/basinData';
 
 interface HeaderProps {
   onToggleLayers: () => void;
+  onOpenMenu: () => void;
   activeLayersCount: number;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onToggleLayers, activeLayersCount }) => {
+export const Header: React.FC<HeaderProps> = ({ onToggleLayers, onOpenMenu, activeLayersCount }) => {
   const [showBasinMenu, setShowBasinMenu] = useState(false);
   const [selectedBasin, setSelectedBasin] = useState(CLEARWATER_BASIN.name);
 
@@ -23,6 +24,17 @@ export const Header: React.FC<HeaderProps> = ({ onToggleLayers, activeLayersCoun
         {/* Top Row: App Title & User Controls */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
+            {/* Hamburger Menu Trigger Button */}
+            <button
+              id="header-hamburger-menu-btn"
+              onClick={onOpenMenu}
+              aria-label="Ouvrir le menu principal"
+              className="w-9 h-9 flex items-center justify-center rounded-xl bg-[#232a3a]/90 text-[#89ceff] hover:text-[#dce2f7] hover:bg-[#2e3545] border border-[#3e4850]/40 transition-all shrink-0 active:scale-95 shadow-sm"
+              title="Menu principal & fonctionnalités par catégorie"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
             {/* Hydro GIS Logo Icon */}
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0ea5e9] to-[#00a572] flex items-center justify-center text-white shadow-md shadow-cyan-500/20 shrink-0">
               <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
