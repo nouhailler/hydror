@@ -2,33 +2,26 @@ import React, { useMemo } from 'react';
 import { getBasinDefinition, LAND_COVER_CLASSES } from '../../data/basins';
 import { computeNetwork, GRID, TerrainModel } from '../../lib/hydro';
 import { buildHydrograph, floodExtent, peakDischarge } from '../../lib/flood';
-import { formatLatLon, gridToLonLat, HYPSO_GRADIENT } from '../../lib/render';
-import { getTerrain, km2ToCells } from '../../state/AppState';
+import { HYPSO_GRADIENT } from '../../lib/render';
+import { DATA_STATUS_LABEL, datasetCatalog, demResolutionLabel, ENGINE_VERSION, formatLocalKm, LOCAL_CRS } from '../../data/provenance';
+import { gammaShapeIntegral, HYDROGRAPH_SHAPE_M, RETURN_PERIOD_NOTE } from '../../lib/flood';
+import { computeReportData, ReportData } from '../../lib/reportData';
 import { initialTelemetry } from '../../state/telemetry';
 import { LayerState, SavedReport, StationLive } from '../../types';
 import { MapSvg, ORDER_COLORS, STATUS_COLORS } from '../map/MapSvg';
 import { LineChart, niceTicks } from '../ui/charts';
-import { cx, fmt } from '../ui/ui';
+import { cx, fmt, roundSig } from '../ui/ui';
 
 const STATUS_LABEL = { normal: 'Normal', vigilance: 'Vigilance', alerte: 'Alerte' } as const;
 const ROLE_LABEL = { outlet: 'Exutoire', tributary: 'Affluent', headwater: 'Tête de bassin' } as const;
-const ZONE_LABEL = { natura2000: 'Natura 2000', znieff: 'ZNIEFF', trameBleue: 'Trame bleue' } as const;
+const ZONE_LABEL = { natura2000: 'Zone de protection (fictive)', znieff: 'Zone d’inventaire (fictive)', trameBleue: 'Corridor aquatique (fictif)' } as const;
 
 /** Calcule toutes les données nécessaires à un rapport (reproductible : bassin + paramètres enregistrés). */
 export function useReportData(report: SavedReport, liveTelemetry?: StationLive[]) {
-  return useMemo(() => {
-    const def = getBasinDefinition(report.basinId);
-    const terrain = getTerrain(def);
-    const network = computeNetwork(terrain, km2ToCells(terrain, report.streamThresholdKm2));
-    const peak = peakDischarge(def, terrain, terrain.stats.compositeC, report.floodReturnPeriod);
-    const hydrograph = buildHydrograph(peak.q, def.baseflowM3s, peak.tc);
-    const flood = floodExtent(terrain, def, hydrograph.peak, def.baseflowM3s);
-    const telemetry = liveTelemetry ?? initialTelemetry(def, terrain);
-    return { def, terrain, network, peak, hydrograph, flood, telemetry };
-  }, [report, liveTelemetry]);
+  return useMemo(() => computeReportData(report, liveTelemetry), [report, liveTelemetry]);
 }
 
-export type ReportData = ReturnType<typeof useReportData>;
+export type { ReportData };
 
 function Section({ n, title, children, className }: { n: number; title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -108,7 +101,8 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
     boundary: true,
     outside: false,
   };
-  const [lon, lat] = gridToLonLat(terrain, def.centerLat, def.centerLon, terrain.outlet % GRID, Math.floor(terrain.outlet / GRID));
+  const outletXY = formatLocalKm(terrain, (terrain.outlet % GRID) + 0.5, Math.floor(terrain.outlet / GRID) + 0.5);
+  const catalog = datasetCatalog(def, terrain);
 
   return (
     <article
@@ -127,7 +121,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
         </svg>
         <div className="relative flex items-start justify-between gap-6">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.22em] text-sky-100/80 font-semibold">HydroSphere · Rapport d’analyse</div>
+            <div className="text-[10px] uppercase tracking-[0.22em] text-sky-100/80 font-semibold">HydroSphere · Rapport d’analyse · Données de démonstration</div>
             <h1 className="font-display text-[26px] leading-tight font-semibold mt-2">{config.title}</h1>
             <div className="text-sm text-sky-50/90 mt-1.5">
               {def.name} — {def.region}
@@ -135,7 +129,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
           </div>
           <div className="text-right text-[11px] text-sky-50/85 leading-relaxed shrink-0">
             <div className="font-mono">{def.code}</div>
-            <div>{def.hucCode}</div>
+            <div>Bassin synthétique</div>
             <div>{created.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
             {config.author && <div className="font-medium text-white">{config.author}</div>}
           </div>
@@ -144,11 +138,16 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
 
       <div className="px-[14mm] py-[8mm]">
         <p className="text-[12px] leading-relaxed text-slate-600">{def.description}</p>
+        <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-900 avoid-break">
+          <strong>Avertissement.</strong> Ce rapport porte sur un bassin de démonstration entièrement synthétique (relief procédural, non
+          géoréférencé). Aucune valeur n’est une observation : les débits, emprises et séries de stations sont des résultats de modèles
+          simplifiés appliqués à des données fictives. Ils illustrent la méthode et ne peuvent fonder aucune décision opérationnelle.
+        </div>
 
         {/* Synthèse */}
         <Section n={++n} title="Synthèse morphométrique">
           <div className={cx('grid gap-2', landscape ? 'grid-cols-6' : 'grid-cols-3')}>
-            <Kpi label="Superficie" value={fmt(s.areaKm2, 1)} unit="km²" />
+            <Kpi label="Superficie (paramètre)" value={fmt(s.areaKm2, 1)} unit="km²" />
             <Kpi label="Périmètre" value={fmt(s.perimeterKm, 1)} unit="km" />
             <Kpi label="Indice de Gravelius" value={fmt(s.graveliusKc, 2)} />
             <Kpi label="Dénivelée" value={fmt(s.reliefM)} unit="m" />
@@ -178,7 +177,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
               {config.includeDynamicLegend && (
                 <div className="text-[10.5px] text-slate-700 flex flex-col gap-3">
                   <div>
-                    <div className="font-semibold text-slate-900 mb-1">Altitude ({def.demResolution})</div>
+                    <div className="font-semibold text-slate-900 mb-1">Altitude (MNT procédural, {demResolutionLabel(terrain)})</div>
                     <div className="h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${HYPSO_GRADIENT})` }} />
                     <div className="flex justify-between text-[10px] text-slate-500 mt-0.5 tabular">
                       <span>{fmt(s.minElevationM)} m</span>
@@ -208,30 +207,30 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
                     {config.includeFloodVulnerability && (
                       <span>
                         <Swatch color="#2563eb" />
-                        Zone inondée (T{report.floodReturnPeriod}, pointe)
+                        Zone potentiellement inondable (T{report.floodReturnPeriod}, pointe, estimation HAND)
                       </span>
                     )}
                     {config.includeEnvironmentalRamsar && (
                       <span>
                         <Swatch color="#22c55e" />
-                        Zonages environnementaux
+                        Zonages fictifs
                       </span>
                     )}
                     {config.includeStations && (
                       <span>
                         <Swatch color={STATUS_COLORS.normal} />
-                        Stations hydrométriques
+                        Stations fictives
                       </span>
                     )}
                   </div>
                   <div className="text-[10px] text-slate-500 leading-snug border-t border-slate-200 pt-2">
-                    Projection {def.projection}. Exutoire : {formatLatLon(lon, lat)}. Seuil de genèse du réseau : {fmt(report.streamThresholdKm2, 1)} km².
+                    {LOCAL_CRS}. Exutoire : {outletXY}. Seuil de genèse du réseau : {fmt(report.streamThresholdKm2, 1)} km².
                   </div>
                 </div>
               )}
             </div>
             <figcaption className="text-[10.5px] text-slate-500 mt-1.5">
-              Figure 1 — Carte de synthèse du bassin versant {def.name} (relief ombré, réseau hydrographique hiérarchisé).
+              Figure 1 — Carte de synthèse du bassin synthétique {def.name} (relief procédural ombré, réseau hydrographique calculé).
             </figcaption>
           </figure>
         </Section>
@@ -269,7 +268,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
         )}
 
         {config.includeCorineLulc && (
-          <Section n={++n} title="Occupation du sol (CORINE Land Cover)">
+          <Section n={++n} title="Occupation du sol (procédurale, classes type CORINE)">
             <div className="flex h-3 rounded-full overflow-hidden mb-3">
               {LAND_COVER_CLASSES.map((c) => (
                 <div key={c.id} style={{ width: `${s.landCoverPercent[c.id]}%`, background: c.color }} />
@@ -290,17 +289,18 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
               ])}
             />
             <p className="text-[11px] text-slate-500 mt-2">
-              Coefficient de ruissellement pondéré du bassin : <strong className="text-slate-800">C = {fmt(s.compositeC, 3)}</strong>.
+              Coefficient de ruissellement pondéré du bassin : <strong className="text-slate-800">C = {fmt(s.compositeC, 2)}</strong>. Occupation
+              générée par le logiciel (ce n’est pas un extrait CORINE Land Cover) ; coefficients C usuels de la méthode rationnelle, non calés.
             </p>
           </Section>
         )}
 
         {config.includeEnvironmentalRamsar && (
-          <Section n={++n} title="Zonages environnementaux">
+          <Section n={++n} title="Zonages environnementaux (fictifs)">
             <div className="grid grid-cols-4 gap-2 mb-4">
-              <Kpi label="Natura 2000" value={fmt(s.zonesKm2.natura2000, 1)} unit="km²" />
-              <Kpi label="ZNIEFF" value={fmt(s.zonesKm2.znieff, 1)} unit="km²" />
-              <Kpi label="Trame bleue" value={fmt(s.zonesKm2.trameBleue, 1)} unit="km²" />
+              <Kpi label="Protection (fictive)" value={fmt(s.zonesKm2.natura2000, 1)} unit="km²" />
+              <Kpi label="Inventaire (fictif)" value={fmt(s.zonesKm2.znieff, 1)} unit="km²" />
+              <Kpi label="Corridor (fictif)" value={fmt(s.zonesKm2.trameBleue, 1)} unit="km²" />
               <Kpi label="Bassin couvert" value={fmt(s.zonesPercent, 1)} unit="%" />
             </div>
             {config.includeInventoryTables && (
@@ -313,43 +313,44 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
         )}
 
         {config.includeFloodVulnerability && (
-          <Section n={++n} title={`Aléa inondation — crue de période de retour ${report.floodReturnPeriod} ans`}>
+          <Section n={++n} title={`Estimation de crue — période de retour ${report.floodReturnPeriod} ans`}>
             <div className={cx('grid gap-2 mb-4', landscape ? 'grid-cols-6' : 'grid-cols-3')}>
-              <Kpi label="Débit de pointe" value={fmt(hydrograph.peak)} unit="m³/s" />
+              <Kpi label="Débit de pointe total" value={`≈ ${fmt(roundSig(hydrograph.peak, 2))}`} unit="m³/s" />
               <Kpi label="Intensité de pluie" value={fmt(peak.intensity, 1)} unit="mm/h" />
-              <Kpi label="Surélévation exutoire" value={`+${fmt(flood.outletRiseM, 2)}`} unit="m" />
-              <Kpi label="Surface inondée" value={fmt(flood.areaKm2, 1)} unit="km²" />
-              <Kpi label="Urbain inondé" value={fmt(flood.urbanKm2, 2)} unit="km²" />
+              <Kpi label="Surélévation exutoire" value={`+${fmt(flood.outletRiseM, 1)}`} unit="m" />
+              <Kpi label="Zone potentiellement inondable" value={fmt(flood.areaKm2, 1)} unit="km²" />
+              <Kpi label="Dont urbain" value={fmt(flood.urbanKm2, 1)} unit="km²" />
               <Kpi label="Volume ruisselé" value={fmt(hydrograph.volumeHm3, 1)} unit="hm³" />
             </div>
             <div className={cx('grid gap-5', landscape ? 'grid-cols-2' : 'grid-cols-1')}>
               <figure className="avoid-break">
                 <HydrographChart hydrograph={hydrograph} />
-                <figcaption className="text-[10.5px] text-slate-500 mt-1">Figure — Hydrogramme synthétique de crue à l’exutoire (pointe à {fmt(hydrograph.timeToPeakH, 1)} h).</figcaption>
+                <figcaption className="text-[10.5px] text-slate-500 mt-1">Figure — Hydrogramme synthétique (gamma, m = {HYDROGRAPH_SHAPE_M}) à l’exutoire : pointe à {fmt(hydrograph.timeToPeakH, 1)} h, débit de base {fmt(hydrograph.base, 1)} m³/s inclus.</figcaption>
               </figure>
               <Table
-                head={['Enjeu', 'Altitude', 'Exposition']}
+                head={['Enjeu fictif', 'Altitude', 'Exposition estimée']}
                 align={['l', 'r', 'l']}
                 rows={terrain.pois.map((p) => {
                   const hit = flood.floodedPois.includes(p.id);
                   return [
                     p.name,
                     `${fmt(terrain.elev[p.cell])} m`,
-                    <span className={cx('font-semibold', hit ? 'text-rose-600' : 'text-emerald-700')}>{hit ? 'Inondé' : 'Hors d’eau'}</span>,
+                    <span className={cx('font-semibold', hit ? 'text-rose-600' : 'text-emerald-700')}>{hit ? 'Potentiellement inondé' : 'Hors emprise estimée'}</span>,
                   ];
                 })}
               />
             </div>
             <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
-              Méthode rationnelle (Q = C·i·A·ARF/3,6) avec pluie de Montana sur tc = {fmt(peak.tc, 1)} h, abattement spatial ARF = {fmt(peak.arf, 2)} ;
-              emprise déterminée par HAND et hauteur normale de Manning-Strickler (n = {def.manningN}). Résultats indicatifs, ne se substituant pas
-              à une étude hydraulique réglementaire.
+              Méthode rationnelle (Q = C·i·A·ARF/3,6) avec pluie de Montana illustrative sur tc = {fmt(peak.tc, 1)} h, abattement spatial ARF ={' '}
+              {fmt(peak.arf, 2)}. La méthode rationnelle est ici appliquée bien au-delà de son domaine usuel (petits bassins) : ordre de grandeur
+              uniquement. L’emprise est une estimation de zones potentiellement inondables (HAND + hauteur normale de Manning-Strickler, n ={' '}
+              {def.manningN}), pas une simulation hydraulique ; elle ne se substitue à aucune étude réglementaire.
             </p>
           </Section>
         )}
 
         {config.includeStations && (
-          <Section n={++n} title="Réseau de mesure hydrométrique">
+          <Section n={++n} title="Stations (fictives) et télémétrie simulée">
             <Table
               head={['Station', 'Type', 'Position', 'Débit (m³/s)', 'Hauteur (m)', 'Statut']}
               align={['l', 'l', 'l', 'r', 'r', 'l']}
@@ -373,12 +374,52 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
                 ];
               })}
             />
-            <p className="text-[11px] text-slate-500 mt-2">Valeurs au moment de l’édition du rapport ({created.toLocaleString('fr-FR')}).</p>
+            <p className="text-[11px] text-slate-500 mt-2">
+              Valeurs SIMULÉES (aucune mesure) à l’ouverture du rapport ({new Date().toLocaleString('fr-FR')}) : cycle journalier fictif autour d’un
+              débit de référence proportionnel à la surface drainée.
+            </p>
           </Section>
         )}
 
-        <footer className="mt-10 pt-3 border-t border-slate-200 flex justify-between text-[10px] text-slate-400">
-          <span>HydroSphere — analyse de bassin versant</span>
+        <Section n={++n} title="Données d’entrée, paramètres et limites" className="print-break">
+          <Table
+            head={['Jeu de données', 'Statut', 'Source', 'Résolution / unité']}
+            rows={catalog.map((d) => [
+              d.label,
+              <span className="font-semibold">{DATA_STATUS_LABEL[d.status]}</span>,
+              d.source,
+              [d.resolution, d.unit].filter((v) => v !== '—').join(' · ') || '—',
+            ])}
+          />
+          <div className={cx('grid gap-4 mt-4', landscape ? 'grid-cols-2' : 'grid-cols-1')}>
+            <Table
+              head={['Paramètre de calcul', 'Valeur']}
+              align={['l', 'r']}
+              rows={[
+                ['Seuil de genèse du réseau', `${fmt(report.streamThresholdKm2, 1)} km²`],
+                ['Période de retour', `${report.floodReturnPeriod} ans`],
+                ['Montana a (T = 100 ans) ; b', `${def.montanaA100} mm/h ; ${def.montanaB}`],
+                ['Rapport de pluie de la période de retour', RETURN_PERIOD_NOTE],
+                ['Coefficient de ruissellement composite C', fmt(s.compositeC, 2)],
+                ['Débit de base', `${fmt(def.baseflowM3s, 1)} m³/s`],
+                ['Manning n ; largeur du lit à l’exutoire', `${fmt(def.manningN, 3)} ; ${fmt(def.channelWidthM)} m`],
+                ['Maille du MNT', `${fmt(terrain.cellKm * 1000)} m`],
+              ]}
+            />
+            <ul className="text-[11px] text-slate-600 leading-relaxed list-disc pl-4 flex flex-col gap-1">
+              <li>Superficie et altitudes extrêmes sont des paramètres imposés ; la taille de maille en est déduite.</li>
+              <li>Directions D8 : un seul exutoire par cellule, dispersion non représentée ; tracés dépendants de la maille.</li>
+              <li>Pente moyenne sous-estimée par la maille kilométrique (lissage du relief).</li>
+              <li>Temps de concentration de Giandotti : formule empirique calée sur des bassins italiens de 170 à 70 000 km².</li>
+              <li>Méthode rationnelle hors domaine (bassin ≫ 10 km²) ; hydrogramme gamma à volume conservé (tp = tc / {fmt(gammaShapeIntegral(HYDROGRAPH_SHAPE_M), 2)}).</li>
+              <li>Emprise HAND : régime permanent uniforme, sans laminage, ouvrages ni débordements entre tronçons.</li>
+              <li>Aucune comparaison avec des observations n’est possible : les bassins ne sont pas réels.</li>
+            </ul>
+          </div>
+        </Section>
+
+        <footer className="mt-10 print:mt-3 pt-3 border-t border-slate-200 flex justify-between text-[10px] text-slate-400 break-inside-avoid">
+          <span>HydroSphere — bassin de démonstration · moteur v{report.engineVersion ?? '< 4.0'} (actuel v{ENGINE_VERSION})</span>
           <span className="font-mono">
             {report.id} · {config.resolutionDpi} dpi · A4 {landscape ? 'paysage' : 'portrait'}
           </span>

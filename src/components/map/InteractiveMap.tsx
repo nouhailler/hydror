@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
 import { cellInfo, GRID } from '../../lib/hydro';
-import { formatLatLon, gridToLonLat } from '../../lib/render';
+import { formatLocalKm, LOCAL_CRS } from '../../data/provenance';
 import { exportGeoJson, exportPng, exportSvg, exportTelemetryCsv } from '../../lib/export';
 import { LAND_COVER_CLASSES } from '../../data/basins';
 import { LayerState } from '../../types';
@@ -226,9 +226,9 @@ export function InteractiveMap({
       if (kind === 'csv') exportTelemetryCsv(def, telemetry);
       notify(
         kind === 'geojson'
-          ? 'Bassin, réseau et stations exportés en GeoJSON (WGS 84)'
+          ? 'GeoJSON exporté (bassin synthétique, ancrage fictif 0° N 0° E)'
           : kind === 'csv'
-            ? 'Historique de télémétrie exporté (CSV, séparateur « ; »)'
+            ? 'Télémétrie SIMULÉE exportée (CSV, séparateur « ; »)'
             : `Carte exportée en ${kind.toUpperCase()}`,
       );
     } catch {
@@ -369,8 +369,8 @@ export function InteractiveMap({
             {[
               { k: 'png' as const, icon: <ImageIcon className="w-4 h-4 text-cyan-300" />, t: 'Image PNG', s: 'Vue courante, 192 dpi' },
               { k: 'svg' as const, icon: <MapIcon className="w-4 h-4 text-teal-300" />, t: 'Carte vectorielle SVG', s: 'Éditable (Inkscape, Illustrator)' },
-              { k: 'geojson' as const, icon: <FileJson className="w-4 h-4 text-amber-300" />, t: 'GeoJSON', s: 'Bassin, réseau, stations (WGS 84)' },
-              { k: 'csv' as const, icon: <FileSpreadsheet className="w-4 h-4 text-lime-300" />, t: 'Télémétrie CSV', s: '24 h de mesures, compatible Excel' },
+              { k: 'geojson' as const, icon: <FileJson className="w-4 h-4 text-amber-300" />, t: 'GeoJSON', s: 'Bassin, réseau, stations (ancrage fictif)' },
+              { k: 'csv' as const, icon: <FileSpreadsheet className="w-4 h-4 text-lime-300" />, t: 'Télémétrie CSV', s: '24 h de valeurs simulées, compatible Excel' },
             ].map((o) => (
               <button
                 key={o.k}
@@ -409,7 +409,7 @@ export function InteractiveMap({
               <span>Occupation</span>
               <span className="text-ink-50 text-right truncate">{LAND_COVER_CLASSES[info.landCover].shortName}</span>
               <span className="col-span-2 pt-1 mt-1 border-t border-white/[0.06] font-mono text-[10px] text-ink-400">
-                {formatLatLon(...gridToLonLat(terrain, def.centerLat, def.centerLon, hover!.x, hover!.y))}
+                {formatLocalKm(terrain, hover!.x, hover!.y)}
                 {info.inside ? '' : ' · hors bassin'}
               </span>
             </div>
@@ -425,7 +425,9 @@ export function InteractiveMap({
                 <span>{scaleKm} km</span>
               </div>
             </div>
-            <span className="font-mono text-[10px] text-ink-400 hidden sm:inline">{def.projection}</span>
+            <span className="font-mono text-[10px] text-ink-400 hidden sm:inline" title={LOCAL_CRS}>
+              Repère local · maille {Math.round(terrain.cellKm * 1000)} m
+            </span>
           </div>
         </div>
       )}

@@ -13,6 +13,7 @@
  */
 import { createPerlin, fbm, ridged, smoothstep, clamp, mulberry32 } from './noise';
 import { BasinDefinition, StationRole } from '../types';
+import { LAND_COVER_CLASSES } from '../data/basins';
 
 export const GRID = 144;
 const N = GRID;
@@ -814,7 +815,8 @@ export function buildTerrain(def: BasinDefinition): TerrainModel {
   };
 }
 
-const LC_C = [0.8, 0.4, 0.15, 0.25, 0.6, 1];
+/** Coefficients de ruissellement par classe : source unique = LAND_COVER_CLASSES. */
+const LC_C = LAND_COVER_CLASSES.map((c) => c.runoffCoefficient);
 
 // ---------------------------------------------------------------------------
 // Réseau hydrographique (dépend du seuil d'initiation choisi par l'utilisateur)

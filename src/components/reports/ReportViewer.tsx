@@ -5,6 +5,7 @@ import { useAppState } from '../../state/AppState';
 import { downloadBlob, exportSvg, svgToPng } from '../../lib/export';
 import { Button, IconButton, useEscape } from '../ui/ui';
 import { ReportDocument, useReportData } from './ReportDocument';
+import { buildReportJson } from '../../lib/reportData';
 import { SavedReport } from '../../types';
 
 export function ReportViewer() {
@@ -36,7 +37,7 @@ function ViewerInner({ report, onClose }: { report: SavedReport; onClose: () => 
     };
   }, [report.config.pageOrientation]);
 
-  const slug = `${data.def.code}-${report.id}`.toLowerCase();
+  const slug = `hydrosphere-${data.def.id}-${report.id}`.toLowerCase();
 
   const exportMapPng = async () => {
     if (!mapRef.current) return;
@@ -53,43 +54,7 @@ function ViewerInner({ report, onClose }: { report: SavedReport; onClose: () => 
   };
 
   const exportJson = () => {
-    const { def, terrain, network, peak, hydrograph, flood, telemetry: tel } = data;
-    const s = terrain.stats;
-    const payload = {
-      report: { id: report.id, title: report.config.title, author: report.config.author, createdAt: report.createdAt },
-      basin: { id: def.id, code: def.code, name: def.name, region: def.region, projection: def.projection },
-      parameters: { streamThresholdKm2: report.streamThresholdKm2, floodReturnPeriod: report.floodReturnPeriod },
-      morphometry: {
-        areaKm2: s.areaKm2,
-        perimeterKm: s.perimeterKm,
-        graveliusKc: s.graveliusKc,
-        elevation: { min: s.minElevationM, mean: s.meanElevationM, median: s.medianElevationM, max: s.maxElevationM },
-        meanSlopeDeg: s.meanSlopeDeg,
-        hypsometricIntegral: s.hypsometricIntegral,
-        concentrationTimeH: s.concentrationTimeH,
-        mainChannelLengthKm: s.mainChannelLengthKm,
-        equivalentRectangle: s.equivalentRectangle,
-      },
-      network: {
-        maxOrder: network.maxOrder,
-        countByOrder: network.countByOrder,
-        lengthByOrderKm: network.lengthByOrderKm,
-        drainageDensity: network.drainageDensity,
-        bifurcationRatio: network.bifurcationRatio,
-      },
-      landCover: { percent: s.landCoverPercent, km2: s.landCoverKm2, compositeC: s.compositeC },
-      zones: s.zonesKm2,
-      flood: {
-        peakM3s: hydrograph.peak,
-        intensityMmH: peak.intensity,
-        arf: peak.arf,
-        areaKm2: flood.areaKm2,
-        urbanKm2: flood.urbanKm2,
-        outletRiseM: flood.outletRiseM,
-        floodedPois: terrain.pois.filter((p) => flood.floodedPois.includes(p.id)).map((p) => p.name),
-      },
-      stations: tel.map((t) => ({ id: t.id, discharge: t.discharge, gaugeHeight: t.gaugeHeight, status: t.status })),
-    };
+    const payload = buildReportJson(report, data);
     downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `${slug}.json`);
   };
 

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { BASINS, DEFAULT_BASIN_ID, getBasinDefinition } from '../data/basins';
-import { buildTerrain, computeNetwork, StreamNetwork, TerrainModel } from '../lib/hydro';
+import { computeNetwork, StreamNetwork, TerrainModel } from '../lib/hydro';
+import { getTerrain, km2ToCells } from '../lib/reportData';
 import { buildHydrograph, floodExtent, FloodResult, Hydrograph, peakDischarge } from '../lib/flood';
 import {
   BasinDefinition,
@@ -11,6 +12,7 @@ import {
   StationLive,
 } from '../types';
 import { advanceTelemetry, initialTelemetry } from './telemetry';
+import { ENGINE_VERSION } from '../data/provenance';
 
 // ---------------------------------------------------------------------------
 // Persistance locale
@@ -39,6 +41,49 @@ function loadArray<T>(key: string): T[] {
   } catch {
     return [];
   }
+}
+
+const BASE_LAYERS = ['relief', 'slope', 'landcover', 'accumulation'] as const;
+
+/** Valide un état de couches relu du stockage local (valeurs inconnues → valeurs par défaut). */
+export function sanitizeLayers(raw: unknown): LayerState {
+  const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const out: LayerState = { ...DEFAULT_LAYERS };
+  if (BASE_LAYERS.includes(src.base as LayerState['base'])) out.base = src.base as LayerState['base'];
+  for (const k of ['contours', 'streams', 'flowDirections', 'zones', 'flood', 'stations', 'boundary', 'outside'] as const) {
+    if (typeof src[k] === 'boolean') out[k] = src[k] as boolean;
+  }
+  return out;
+}
+
+export const STREAM_THRESHOLD_RANGE = { min: 1, max: 40, default: 8 } as const;
+
+/** Seuil de genèse du réseau (km²) : borné, valeur par défaut si invalide. */
+export function sanitizeThreshold(v: unknown): number {
+  const n = typeof v === 'number' ? v : Number(v);
+  if (!Number.isFinite(n)) return STREAM_THRESHOLD_RANGE.default;
+  return Math.min(STREAM_THRESHOLD_RANGE.max, Math.max(STREAM_THRESHOLD_RANGE.min, n));
+}
+
+/** Rapports relus : on écarte les entrées corrompues ou rattachées à un bassin inconnu. */
+export function sanitizeReports(raw: unknown): SavedReport[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((r): r is SavedReport => {
+    if (!r || typeof r !== 'object') return false;
+    const o = r as Record<string, unknown>;
+    const cfg = o.config as Record<string, unknown> | undefined;
+    return (
+      typeof o.id === 'string' &&
+      typeof o.basinId === 'string' &&
+      BASINS.some((b) => b.id === o.basinId) &&
+      typeof o.createdAt === 'string' &&
+      !Number.isNaN(Date.parse(o.createdAt)) &&
+      !!cfg &&
+      typeof cfg.title === 'string' &&
+      Number.isFinite(o.streamThresholdKm2 as number) &&
+      [10, 30, 100].includes(o.floodReturnPeriod as number)
+    );
+  }).map((r) => ({ ...r, config: { ...DEFAULT_REPORT_CONFIG, ...r.config } }));
 }
 
 const save = (key: string, value: unknown) => {
@@ -78,19 +123,9 @@ export const DEFAULT_REPORT_CONFIG: ReportConfig = {
 };
 
 // ---------------------------------------------------------------------------
-// Cache des modèles de terrain (calcul ~100 ms par bassin)
+// Cache des modèles de terrain : voir lib/reportData (réexporté ici)
 // ---------------------------------------------------------------------------
-const terrainCache = new Map<string, TerrainModel>();
-export function getTerrain(def: BasinDefinition) {
-  let t = terrainCache.get(def.id);
-  if (!t) {
-    t = buildTerrain(def);
-    terrainCache.set(def.id, t);
-  }
-  return t;
-}
-
-export const km2ToCells = (t: TerrainModel, km2: number) => Math.max(4, Math.round(km2 / t.cellAreaKm2));
+export { getTerrain, km2ToCells };
 
 // ---------------------------------------------------------------------------
 // Toasts
@@ -177,15 +212,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const def = getBasinDefinition(basinId);
   const terrain = useMemo(() => getTerrain(def), [def]);
 
-  const [streamThresholdKm2, setStreamThresholdRaw] = useState<number>(
-    () => load<{ v: number }>(STORAGE.threshold, { v: 8 }).v,
+  const [streamThresholdKm2, setStreamThresholdRaw] = useState<number>(() =>
+    sanitizeThreshold(load<{ v: number }>(STORAGE.threshold, { v: STREAM_THRESHOLD_RANGE.default }).v),
   );
   const network = useMemo(
     () => computeNetwork(terrain, km2ToCells(terrain, streamThresholdKm2)),
     [terrain, streamThresholdKm2],
   );
 
-  const [layers, setLayersRaw] = useState<LayerState>(() => load(STORAGE.layers, DEFAULT_LAYERS));
+  const [layers, setLayersRaw] = useState<LayerState>(() => sanitizeLayers(load(STORAGE.layers, DEFAULT_LAYERS)));
   const setLayers = useCallback((fn: (l: LayerState) => LayerState) => {
     setLayersRaw((prev) => {
       const next = fn(prev);
@@ -270,12 +305,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   );
 
   const setStreamThresholdKm2 = useCallback((v: number) => {
-    setStreamThresholdRaw(v);
-    save(STORAGE.threshold, { v });
+    const clean = sanitizeThreshold(v);
+    setStreamThresholdRaw(clean);
+    save(STORAGE.threshold, { v: clean });
   }, []);
 
   // Rapports
-  const [reports, setReports] = useState<SavedReport[]>(() => loadArray<SavedReport>(STORAGE.reports));
+  const [reports, setReports] = useState<SavedReport[]>(() => sanitizeReports(loadArray<unknown>(STORAGE.reports)));
   const [viewedReportId, setViewedReportId] = useState<string | null>(null);
   const [reportBuilderOpen, setReportBuilderOpen] = useState(false);
   const [lastReportConfig, setLastReportConfig] = useState<ReportConfig>(DEFAULT_REPORT_CONFIG);
@@ -288,6 +324,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         config,
         streamThresholdKm2,
         floodReturnPeriod: returnPeriod,
+        engineVersion: ENGINE_VERSION,
       };
       setLastReportConfig(config);
       setReports((list) => {

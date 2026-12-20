@@ -14,11 +14,12 @@ import {
   Trees,
   Waves,
 } from 'lucide-react';
-import { useAppState } from '../state/AppState';
+import { STREAM_THRESHOLD_RANGE, useAppState } from '../state/AppState';
 import { LAND_COVER_CLASSES } from '../data/basins';
 import { InteractiveMap } from '../components/map/InteractiveMap';
 import { ORDER_COLORS, STATUS_COLORS } from '../components/map/MapSvg';
-import { Badge, Button, Card, CardHeader, cx, Eyebrow, fmt, ProgressBar, Segmented, Slider, Stat } from '../components/ui/ui';
+import { DataStatusCard } from '../components/DataStatusCard';
+import { Badge, Button, Card, CardHeader, cx, Eyebrow, fmt, ProgressBar, roundSig, Segmented, Slider, Stat } from '../components/ui/ui';
 import { Donut, Sparkline } from '../components/ui/charts';
 
 type Tab = 'synthese' | 'reseau' | 'stations';
@@ -71,7 +72,7 @@ function AnalysisPanel() {
 }
 
 function SynthesisTab() {
-  const { terrain, network, setScreen, setReportBuilderOpen, peak, returnPeriod, def, setLayers } = useAppState();
+  const { terrain, setScreen, setReportBuilderOpen, peak, hydrograph, returnPeriod, def, setLayers } = useAppState();
   const s = terrain.stats;
   const hiLabel = s.hypsometricIntegral > 0.6 ? 'Jeune (déséquilibre)' : s.hypsometricIntegral > 0.35 ? 'Mature (équilibre)' : 'Sénile (pénéplaine)';
   const curve = s.hypsometricCurve;
@@ -82,10 +83,14 @@ function SynthesisTab() {
         <Eyebrow>Débit de pointe estimé · T = {returnPeriod} ans</Eyebrow>
         <div className="flex items-end justify-between gap-3 mt-1">
           <div>
-            <div className="font-display text-[42px] leading-none font-semibold text-gradient-water tabular">{fmt(peak.q)}</div>
-            <div className="text-sm text-ink-300 mt-1">m³/s à l’exutoire</div>
+            <div className="font-display text-[42px] leading-none font-semibold text-gradient-water tabular">≈ {fmt(roundSig(hydrograph.peak, 2))}</div>
+            <div className="text-sm text-ink-300 mt-1">m³/s à l’exutoire (dont {fmt(def.baseflowM3s)} de base)</div>
           </div>
-          <Sparkline values={curve.map((_, i) => Math.exp(-((i - 14) ** 2) / 40) + 0.08)} className="w-32" height={50} />
+          <Sparkline
+            values={Array.from({ length: 40 }, (_, k) => hydrograph.at((k / 39) * hydrograph.durationH))}
+            className="w-32"
+            height={50}
+          />
         </div>
         <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-white/[0.07] text-xs">
           <div>
@@ -101,6 +106,10 @@ function SynthesisTab() {
             <div className="font-mono text-ink-50 mt-0.5">{fmt(s.compositeC, 2)}</div>
           </div>
         </div>
+        <p className="text-[11px] text-ink-400 leading-snug mt-3">
+          Méthode rationnelle appliquée hors de son domaine usuel (bassin de {fmt(s.areaKm2)} km²) : ordre de grandeur indicatif sur données
+          synthétiques.
+        </p>
         <div className="flex gap-2 mt-4">
           <Button variant="primary" size="sm" icon={<Waves className="w-4 h-4" />} onClick={() => setScreen('flood')} className="flex-1">
             Simuler la crue
@@ -176,7 +185,7 @@ function SynthesisTab() {
           icon={<Trees className="w-4 h-4" />}
           accent="lime"
           title="Occupation du sol"
-          subtitle="Corine Land Cover agrégé"
+          subtitle="Occupation procédurale · classes type CORINE"
           actions={
             <Button variant="ghost" size="sm" onClick={() => setScreen('landcover')}>
               Scénarios <ArrowUpRight className="w-3.5 h-3.5" />
@@ -212,7 +221,7 @@ function SynthesisTab() {
           icon={<ShieldCheck className="w-4 h-4" />}
           accent="teal"
           title="Zonages environnementaux"
-          subtitle={`${fmt(s.zonesPercent, 1)} % du bassin sous protection ou inventaire`}
+          subtitle={`Zonages fictifs de démonstration · ${fmt(s.zonesPercent, 1)} % du bassin`}
           actions={
             <Button variant="ghost" size="sm" onClick={() => setLayers((l) => ({ ...l, zones: !l.zones }))}>
               Carte
@@ -241,10 +250,7 @@ function SynthesisTab() {
         </div>
       </Card>
 
-      <div className="text-[11px] text-ink-500 leading-relaxed px-1">
-        Données de démonstration : MNT procédural ({network.chains.length} tronçons extraits), toutes les grandeurs sont calculées par la chaîne
-        hydrologique de l’application.
-      </div>
+      <DataStatusCard />
     </>
   );
 }
@@ -262,7 +268,7 @@ function NetworkTab() {
             <span className="text-ink-300">Seuil d’initiation des cours d’eau</span>
             <span className="font-mono text-cyan-200">{fmt(streamThresholdKm2, 1)} km²</span>
           </div>
-          <Slider label="Seuil d’initiation" value={streamThresholdKm2} min={1} max={40} step={0.5} onChange={setStreamThresholdKm2} className="mt-2" />
+          <Slider label="Seuil d’initiation" value={streamThresholdKm2} min={STREAM_THRESHOLD_RANGE.min} max={STREAM_THRESHOLD_RANGE.max} step={0.5} onChange={setStreamThresholdKm2} className="mt-2" />
           <div className="flex justify-between text-[10px] text-ink-500 font-mono">
             <span>Réseau dense</span>
             <span>Réseau principal</span>
@@ -357,7 +363,7 @@ function StationsTab() {
   return (
     <>
       <Card className="p-4">
-        <CardHeader icon={<Radio className="w-4 h-4" />} title="Réseau de mesure" subtitle="Télémétrie simulée · rafraîchie toutes les 5 secondes" actions={<Badge tone="teal" dot>En ligne</Badge>} />
+        <CardHeader icon={<Radio className="w-4 h-4" />} title="Réseau de mesure" subtitle="Stations fictives · séries simulées, rafraîchies toutes les 5 s" actions={<Badge tone="amber" dot>Simulation</Badge>} />
       </Card>
       {def.stations.map((st) => {
         const live = telemetry.find((t) => t.id === st.id);

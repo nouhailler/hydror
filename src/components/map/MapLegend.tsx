@@ -53,7 +53,7 @@ export function MapLegend({
       )}
       {layers.base === 'landcover' && (
         <div>
-          <div className="text-ink-100 font-medium mb-1.5">Corine Land Cover</div>
+          <div className="text-ink-100 font-medium mb-1.5">Occupation du sol (procédurale)</div>
           <div className="grid grid-cols-1 gap-1">
             {LAND_COVER_CLASSES.map((c) => (
               <div key={c.id} className="flex items-center gap-2">
@@ -83,12 +83,12 @@ export function MapLegend({
         <div className="flex flex-col gap-1">
           {layers.zones && (
             <>
-              <LegendSwatch color="#a3e635" label="Natura 2000" pattern="hatch" />
-              <LegendSwatch color="#fbbf24" label="ZNIEFF type I" pattern="dots" />
-              <LegendSwatch color="#38bdf8" label="Trame bleue" />
+              <LegendSwatch color="#a3e635" label="Zone de protection (fictive)" pattern="hatch" />
+              <LegendSwatch color="#fbbf24" label="Inventaire écologique (fictif)" pattern="dots" />
+              <LegendSwatch color="#38bdf8" label="Corridor aquatique (fictif)" />
             </>
           )}
-          {layers.flood && <LegendSwatch color="#60a5fa" label="Zone inondée (hauteur d’eau)" solid />}
+          {layers.flood && <LegendSwatch color="#60a5fa" label="Zone potentiellement inondable (0 → ≥ 3 m)" solid />}
         </div>
       )}
     </div>

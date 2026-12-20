@@ -504,3 +504,13 @@ export function CloseButton({ onClick, label = 'Fermer' }: { onClick: () => void
 const nf = (d: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
 export const fmt = (v: number, digits = 0) => nf(digits).format(v);
 export const fmtSigned = (v: number, digits = 0) => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(digits).format(Math.abs(v));
+
+/**
+ * Arrondi à n chiffres significatifs : évite d'afficher une précision que les
+ * données d'entrée (synthétiques, méthodes empiriques) ne permettent pas.
+ */
+export const roundSig = (v: number, n = 2) => {
+  if (!Number.isFinite(v) || v === 0) return v;
+  const p = Math.pow(10, n - Math.ceil(Math.log10(Math.abs(v))));
+  return Math.round(v * p) / p;
+};
