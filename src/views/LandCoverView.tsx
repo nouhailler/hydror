@@ -29,7 +29,7 @@ export function LandCoverView() {
         eyebrow="Hydrologie de surface"
         title="Occupation du sol & ruissellement"
         icon={<Trees className="w-6 h-6" />}
-        description="Inventaire Corine Land Cover agrégé, coefficients de ruissellement de la méthode rationnelle et simulation spatialisée de l’imperméabilisation."
+        description="Occupation du sol procédurale (classes inspirées de CORINE, non issues d’un inventaire réel), coefficients de ruissellement de la méthode rationnelle et simulation spatialisée de l’imperméabilisation."
         actions={
           <Button
             size="sm"
@@ -140,7 +140,7 @@ export function LandCoverView() {
           <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3 gap-3">
             <Stat label="Coefficient C composite" value={fmt(stats.compositeC, 3)} icon={<Droplets className="w-4 h-4" />} hint={`Référence ${fmt(s.compositeC, 3)} (${fmtSigned(dC, 1)} %)`} />
             <Stat
-              label={`Débit de pointe Q${returnPeriod}`}
+              label={`Pointe de ruissellement Q${returnPeriod} (hors débit de base)`}
               value={fmt(simQ)}
               unit="m³/s"
               accent="rose"

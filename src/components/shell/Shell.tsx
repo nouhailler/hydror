@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
 import { BASINS } from '../../data/basins';
+import { ENGINE_VERSION } from '../../data/provenance';
 import { ScreenType } from '../../types';
 import { cx, fmt, Kbd } from '../ui/ui';
 
@@ -25,7 +26,7 @@ export const NAV_ITEMS: { id: ScreenType; label: string; short: string; icon: Re
   { id: 'map', label: 'Carte & analyse', short: 'Carte', icon: Globe2 },
   { id: 'hypsometry', label: 'Hypsométrie', short: 'Relief', icon: AreaChart },
   { id: 'landcover', label: 'Occupation du sol', short: 'Sols', icon: Trees },
-  { id: 'flood', label: 'Simulation de crue', short: 'Crues', icon: Waves },
+  { id: 'flood', label: 'Estimation de crue', short: 'Crues', icon: Waves },
   { id: 'reports', label: 'Rapports', short: 'Rapports', icon: FileText },
 ];
 
@@ -62,6 +63,7 @@ export function Sidebar() {
           <button
             key={item.id}
             onClick={() => setScreen(item.id)}
+            aria-label={item.label}
             aria-current={active ? 'page' : undefined}
             className={cx(
               'group relative w-[64px] py-2.5 rounded-2xl flex flex-col items-center gap-1 transition-colors',
@@ -90,7 +92,7 @@ export function Sidebar() {
           </button>
         );
       })}
-      <div className="mt-auto text-[10px] font-mono text-ink-600">v3.0</div>
+      <div className="mt-auto text-[10px] font-mono text-ink-600" title="Version du moteur de calcul">v{ENGINE_VERSION}</div>
     </nav>
   );
 }
@@ -110,6 +112,8 @@ export function MobileNav() {
             <button
               key={item.id}
               onClick={() => setScreen(item.id)}
+              aria-label={item.label}
+              aria-current={active ? 'page' : undefined}
               className={cx('relative flex-1 h-12 mx-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5', active ? 'text-cyan-200' : 'text-ink-400')}
             >
               {active && <motion.span layoutId="mnav-active" className="absolute inset-0 rounded-xl bg-cyan-300/10 ring-1 ring-inset ring-cyan-300/20" />}
@@ -155,7 +159,7 @@ export function BasinSelector() {
         </div>
         <div className="hidden xl:block text-[11px] text-ink-400 pl-3 ml-1 border-l border-white/10">
           <div className="font-mono text-ink-200">{fmt(terrain.stats.areaKm2, 1)} km²</div>
-          <div>{def.hucCode}</div>
+          <div className="text-amber-200/80">Bassin synthétique</div>
         </div>
       </button>
       <AnimatePresence>
@@ -244,11 +248,15 @@ export function TopBar() {
           'hidden sm:flex items-center gap-2 h-10 px-3 rounded-xl ring-1 ring-inset text-xs font-medium',
           alerts.length ? 'bg-amber-300/10 ring-amber-300/25 text-amber-200' : 'bg-teal-300/10 ring-teal-300/20 text-teal-200',
         )}
-        title={alerts.length ? 'Voir la station en vigilance' : 'Toutes les stations sont nominales'}
+        title={
+          alerts.length
+            ? 'Télémétrie simulée (démonstration) — voir la station en vigilance'
+            : 'Télémétrie simulée (démonstration) — toutes les stations sont nominales'
+        }
       >
         <Radio className="w-4 h-4" />
         <span>
-          {online} stations · {alerts.length ? `${alerts.length} en vigilance` : 'nominal'}
+          {online} stations simulées · {alerts.length ? `${alerts.length} en vigilance` : 'nominal'}
         </span>
       </button>
       <div className="hidden xl:block text-right">

@@ -7,10 +7,10 @@ import { Button, CloseButton, cx, Modal, Segmented, Switch } from '../ui/ui';
 const SECTIONS: { key: keyof ReportConfig; label: string; hint: string; icon: React.ElementType }[] = [
   { key: 'includeHydroStrahler', label: 'Réseau hydrographique', hint: 'Ordres de Strahler, densité de drainage, Rb', icon: GitBranch },
   { key: 'includeDemRelief', label: 'Relief & hypsométrie', hint: 'Courbe hypsométrique, histogramme, indices', icon: Mountain },
-  { key: 'includeCorineLulc', label: 'Occupation du sol', hint: 'Classes CORINE, coefficient de ruissellement', icon: Leaf },
-  { key: 'includeEnvironmentalRamsar', label: 'Zonages environnementaux', hint: 'Natura 2000, ZNIEFF, trame bleue', icon: MapIcon },
+  { key: 'includeCorineLulc', label: 'Occupation du sol', hint: 'Occupation procédurale (type CORINE), coefficient C', icon: Leaf },
+  { key: 'includeEnvironmentalRamsar', label: 'Zonages environnementaux', hint: 'Zonages fictifs de démonstration', icon: MapIcon },
   { key: 'includeFloodVulnerability', label: 'Aléa inondation', hint: 'Débit de projet, hydrogramme, enjeux', icon: Waves },
-  { key: 'includeStations', label: 'Réseau de mesure', hint: 'Stations, débits et statuts en temps réel', icon: Radio },
+  { key: 'includeStations', label: 'Réseau de mesure', hint: 'Stations fictives, débits simulés', icon: Radio },
 ];
 
 const ELEMENTS: { key: keyof ReportConfig; label: string }[] = [

@@ -1,27 +1,31 @@
 import { BasinDefinition, LandCoverClass } from '../types';
 
 /**
- * Bassins versants de démonstration.
+ * Bassins versants de DÉMONSTRATION, entièrement synthétiques.
+ *
  * Les MNT sont générés de façon procédurale et déterministe (graine) puis
  * traités par la chaîne hydrologique complète (comblement, D8, accumulation,
- * délimitation, Strahler…). Les grandeurs affichées sont toutes calculées.
+ * délimitation, Strahler…). Ils ne représentent aucun bassin réel et ne sont
+ * pas géoréférencés.
+ *
+ * Historique (audit V4) : le prototype associait ces terrains à des bassins
+ * réels de l'Idaho (noms, codes HUC, stations USGS/SNOTEL) et à des codes
+ * Natura 2000/ZNIEFF français, sans lien avec les données calculées. Ces
+ * identifiants ont été retirés (voir reports/audit-v4/AUDIT_DONNEES_GEO.md).
+ * Les superficies, altitudes, coefficients de Montana et débits de base sont
+ * des paramètres de démonstration, pas des valeurs mesurées.
  */
 export const BASINS: BasinDefinition[] = [
   {
     id: 'basin-402',
     code: '#402',
-    name: 'Upper Clearwater',
-    hucCode: 'HUC-8 #17060306',
-    region: 'Massif de Bitterroot',
-    description: 'Bassin montagnard à régime nival, fortement boisé, exutoire en vallée agricole.',
+    name: 'Démo A — montagne nivale',
+    region: 'Bassin synthétique · graine 402',
+    description: 'Bassin synthétique de type montagnard, fortement boisé, exutoire en vallée agricole.',
     seed: 402,
     minElevationM: 482,
     maxElevationM: 2648,
     targetAreaKm2: 1428.6,
-    centerLat: 46.53,
-    centerLon: -115.8,
-    projection: 'EPSG:32611 · UTM 11N',
-    demResolution: 'MNT 10 m ré-échantillonné',
     hypsoGamma: 1.4,
     shape: { elongation: 1.15, rotation: -0.25, irregularity: 0.32, outletX: 0.56 },
     urbanization: 0.55,
@@ -32,31 +36,26 @@ export const BASINS: BasinDefinition[] = [
     manningN: 0.038,
     channelWidthM: 46,
     stations: [
-      { id: 'sta-12340500', name: 'Clearwater à l’exutoire', type: 'limnigraph', role: 'outlet' },
-      { id: 'sta-08-lochsa', name: 'Affluent Lochsa Fork', type: 'runoff', role: 'tributary' },
-      { id: 'snotel-540', name: 'SNOTEL Lolo Pass Ridge', type: 'snotel', role: 'headwater' },
+      { id: 'DEMO-A-EXU', name: 'Station simulée — exutoire', type: 'limnigraph', role: 'outlet' },
+      { id: 'DEMO-A-AFF', name: 'Station simulée — affluent', type: 'runoff', role: 'tributary' },
+      { id: 'DEMO-A-NIV', name: 'Nivomètre simulé — tête de bassin', type: 'snotel', role: 'headwater' },
     ],
     zones: [
-      { kind: 'natura2000', label: 'Natura 2000', code: 'FR8201654', name: 'Directive Habitats — forêts subalpines', status: 'Actif' },
-      { kind: 'znieff', label: 'ZNIEFF type I', code: '830005412', name: 'Tourbières et zones humides de tête de bassin', status: 'Inventorié' },
-      { kind: 'trameBleue', label: 'Trame bleue', code: 'Corridor 42', name: 'Continuité écologique fluviale & ripisylves', status: 'Prioritaire' },
+      { kind: 'natura2000', label: 'Zone de protection (fictive)', code: 'DEMO-A-ZP', name: 'Milieux d’altitude à protéger', status: 'Fictif' },
+      { kind: 'znieff', label: 'Zone d’inventaire écologique (fictive)', code: 'DEMO-A-ZI', name: 'Zones humides de tête de bassin', status: 'Fictif' },
+      { kind: 'trameBleue', label: 'Corridor aquatique (fictif)', code: 'DEMO-A-CA', name: 'Cours d’eau principaux et ripisylves (tampon)', status: 'Fictif' },
     ],
   },
   {
     id: 'basin-405',
     code: '#405',
-    name: 'Middle Fork Clearwater',
-    hucCode: 'HUC-8 #17060304',
-    region: 'Contreforts de Selway',
-    description: 'Bassin intermédiaire allongé, vallées encaissées et plaine alluviale urbanisée à l’aval.',
+    name: 'Démo B — vallée urbanisée',
+    region: 'Bassin synthétique · graine 405',
+    description: 'Bassin synthétique allongé, vallées encaissées et plaine alluviale urbanisée à l’aval.',
     seed: 405,
     minElevationM: 395,
     maxElevationM: 2210,
     targetAreaKm2: 982.4,
-    centerLat: 46.15,
-    centerLon: -115.6,
-    projection: 'EPSG:32611 · UTM 11N',
-    demResolution: 'MNT 10 m ré-échantillonné',
     hypsoGamma: 1.65,
     shape: { elongation: 1.45, rotation: 0.35, irregularity: 0.26, outletX: 0.48 },
     urbanization: 0.85,
@@ -67,31 +66,26 @@ export const BASINS: BasinDefinition[] = [
     manningN: 0.035,
     channelWidthM: 38,
     stations: [
-      { id: 'sta-13336500', name: 'Middle Fork à Kooskia (aval)', type: 'limnigraph', role: 'outlet' },
-      { id: 'sta-13-selway', name: 'Affluent Selway Creek', type: 'runoff', role: 'tributary' },
-      { id: 'snotel-656', name: 'SNOTEL Savage Pass', type: 'snotel', role: 'headwater' },
+      { id: 'DEMO-B-EXU', name: 'Station simulée — exutoire', type: 'limnigraph', role: 'outlet' },
+      { id: 'DEMO-B-AFF', name: 'Station simulée — affluent', type: 'runoff', role: 'tributary' },
+      { id: 'DEMO-B-NIV', name: 'Nivomètre simulé — tête de bassin', type: 'snotel', role: 'headwater' },
     ],
     zones: [
-      { kind: 'natura2000', label: 'Natura 2000', code: 'FR8201702', name: 'Directive Oiseaux — falaises et gorges', status: 'Actif' },
-      { kind: 'znieff', label: 'ZNIEFF type I', code: '830020511', name: 'Prairies humides de fond de vallée', status: 'Inventorié' },
-      { kind: 'trameBleue', label: 'Trame bleue', code: 'Corridor 17', name: 'Réservoir biologique — poissons migrateurs', status: 'Prioritaire' },
+      { kind: 'natura2000', label: 'Zone de protection (fictive)', code: 'DEMO-B-ZP', name: 'Milieux d’altitude à protéger', status: 'Fictif' },
+      { kind: 'znieff', label: 'Zone d’inventaire écologique (fictive)', code: 'DEMO-B-ZI', name: 'Zones humides de tête de bassin', status: 'Fictif' },
+      { kind: 'trameBleue', label: 'Corridor aquatique (fictif)', code: 'DEMO-B-CA', name: 'Cours d’eau principaux et ripisylves (tampon)', status: 'Fictif' },
     ],
   },
   {
     id: 'basin-408',
     code: '#408',
-    name: 'Lochsa River',
-    hucCode: 'HUC-8 #17060303',
-    region: 'Haute vallée de la Lochsa',
-    description: 'Bassin jeune très montagneux, pentes fortes et réponse hydrologique rapide.',
+    name: 'Démo C — haute montagne',
+    region: 'Bassin synthétique · graine 408',
+    description: 'Bassin synthétique de haute montagne au relief jeune.',
     seed: 408,
     minElevationM: 640,
     maxElevationM: 2715,
     targetAreaKm2: 1120.0,
-    centerLat: 46.45,
-    centerLon: -114.95,
-    projection: 'EPSG:32611 · UTM 11N',
-    demResolution: 'MNT 10 m ré-échantillonné',
     hypsoGamma: 1.1,
     shape: { elongation: 0.95, rotation: 0.1, irregularity: 0.38, outletX: 0.62 },
     urbanization: 0.25,
@@ -102,14 +96,14 @@ export const BASINS: BasinDefinition[] = [
     manningN: 0.042,
     channelWidthM: 40,
     stations: [
-      { id: 'sta-13337000', name: 'Lochsa à Lowell (exutoire)', type: 'limnigraph', role: 'outlet' },
-      { id: 'sta-21-crooked', name: 'Affluent Crooked Fork', type: 'runoff', role: 'tributary' },
-      { id: 'snotel-588', name: 'SNOTEL Lost Horse Ridge', type: 'snotel', role: 'headwater' },
+      { id: 'DEMO-C-EXU', name: 'Station simulée — exutoire', type: 'limnigraph', role: 'outlet' },
+      { id: 'DEMO-C-AFF', name: 'Station simulée — affluent', type: 'runoff', role: 'tributary' },
+      { id: 'DEMO-C-NIV', name: 'Nivomètre simulé — tête de bassin', type: 'snotel', role: 'headwater' },
     ],
     zones: [
-      { kind: 'natura2000', label: 'Natura 2000', code: 'FR8201733', name: 'Directive Habitats — pelouses alpines', status: 'Actif' },
-      { kind: 'znieff', label: 'ZNIEFF type I', code: '830007784', name: 'Lacs et tourbières d’altitude', status: 'Inventorié' },
-      { kind: 'trameBleue', label: 'Trame bleue', code: 'Corridor 08', name: 'Cours d’eau en très bon état écologique', status: 'Prioritaire' },
+      { kind: 'natura2000', label: 'Zone de protection (fictive)', code: 'DEMO-C-ZP', name: 'Milieux d’altitude à protéger', status: 'Fictif' },
+      { kind: 'znieff', label: 'Zone d’inventaire écologique (fictive)', code: 'DEMO-C-ZI', name: 'Zones humides de tête de bassin', status: 'Fictif' },
+      { kind: 'trameBleue', label: 'Corridor aquatique (fictif)', code: 'DEMO-C-CA', name: 'Cours d’eau principaux et ripisylves (tampon)', status: 'Fictif' },
     ],
   },
 ];
@@ -118,7 +112,13 @@ export const DEFAULT_BASIN_ID = BASINS[0].id;
 
 export const getBasinDefinition = (id: string) => BASINS.find((b) => b.id === id) ?? BASINS[0];
 
-/** Nomenclature Corine Land Cover agrégée (niveau 1/2) et coefficients de ruissellement. */
+/**
+ * Classes d'occupation du sol, inspirées de la nomenclature CORINE Land Cover
+ * (niveaux 1-2). L'occupation affichée est générée par HydroR : ce n'est pas
+ * un extrait de la base CORINE. Les coefficients de ruissellement C sont des
+ * valeurs usuelles de la méthode rationnelle (ordres de grandeur de la
+ * littérature), sans calage local.
+ */
 export const LAND_COVER_CLASSES: LandCoverClass[] = [
   {
     id: 0,

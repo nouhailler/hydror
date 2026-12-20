@@ -2,12 +2,12 @@ import React from 'react';
 import { Activity, Droplets, Gauge, MapPin, Mountain, Snowflake, Thermometer, Waves } from 'lucide-react';
 import { useAppState } from '../state/AppState';
 import { stationBaseDischarge } from '../state/telemetry';
-import { formatLatLon, gridToLonLat } from '../lib/render';
+import { formatLocalKm } from '../data/provenance';
 import { STATUS_COLORS } from './map/MapSvg';
 import { Badge, CloseButton, Drawer, fmt, Stat } from './ui/ui';
 import { LineChart, niceTicks } from './ui/charts';
 
-const TYPE_LABEL = { limnigraph: 'Limnigraphe', runoff: 'Station de jaugeage', snotel: 'Station nivo-météo SNOTEL' };
+const TYPE_LABEL = { limnigraph: 'Limnigraphe', runoff: 'Station de jaugeage', snotel: 'Nivomètre (simulé)' };
 const STATUS_LABEL = { normal: 'Nominal', vigilance: 'Vigilance', alerte: 'Alerte' };
 const STATUS_TONE = { normal: 'teal', vigilance: 'amber', alerte: 'rose' } as const;
 
@@ -55,7 +55,6 @@ export function StationDrawer() {
     const pts = hist.map((h) => ({ x: (h.t - t0) / 3600000, y: h.discharge }));
     const xMax = pts[pts.length - 1].x;
     const yTicks = niceTicks(yMin, yMax, 4);
-    const ll = gridToLonLat(terrain, def.centerLat, def.centerLon, placement.x + 0.5, placement.y + 0.5);
     const trend = values[values.length - 1] - values[values.length - 5];
     return (
       <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4 [&>*]:shrink-0">
@@ -109,8 +108,8 @@ export function StationDrawer() {
           <div className="col-span-2 flex items-center gap-2 text-ink-100 font-medium mb-1">
             <MapPin className="w-4 h-4 text-cyan-300" /> Implantation
           </div>
-          <span className="text-ink-400">Coordonnées</span>
-          <span className="text-ink-100 font-mono text-right text-[11px]">{formatLatLon(...ll)}</span>
+          <span className="text-ink-400">Position (repère local)</span>
+          <span className="text-ink-100 font-mono text-right text-[11px]">{formatLocalKm(terrain, placement.x + 0.5, placement.y + 0.5)}</span>
           <span className="text-ink-400">Altitude</span>
           <span className="text-ink-100 font-mono text-right">{fmt(terrain.elev[placement.cell])} m</span>
           <span className="text-ink-400">Surface drainée</span>

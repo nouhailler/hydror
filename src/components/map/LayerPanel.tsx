@@ -23,9 +23,9 @@ const OVERLAYS: { key: keyof Omit<LayerState, 'base'>; label: string; hint: stri
   { key: 'streams', label: 'Réseau hydrographique', hint: 'Hiérarchie de Strahler', color: '#38bdf8' },
   { key: 'boundary', label: 'Limite du bassin', hint: 'Ligne de partage des eaux', color: '#67e8f9' },
   { key: 'contours', label: 'Courbes de niveau', hint: 'Équidistance 100 m', color: '#cbd5e1' },
-  { key: 'stations', label: 'Stations de mesure', hint: 'Télémétrie temps réel', color: '#22d3ee' },
+  { key: 'stations', label: 'Stations de mesure', hint: 'Stations fictives · télémétrie simulée', color: '#22d3ee' },
   { key: 'flowDirections', label: 'Directions D8', hint: 'Sens d’écoulement', color: '#e0f2fe' },
-  { key: 'zones', label: 'Zonages environnementaux', hint: 'Natura 2000, ZNIEFF, trame bleue', color: '#a3e635' },
+  { key: 'zones', label: 'Zonages environnementaux', hint: 'Zonages fictifs de démonstration', color: '#a3e635' },
   { key: 'flood', label: 'Emprise de crue', hint: 'Simulation HAND', color: '#60a5fa' },
   { key: 'outside', label: 'Terrain hors bassin', hint: 'Contexte topographique', color: '#94a3b8' },
 ];

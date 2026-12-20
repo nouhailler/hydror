@@ -3,7 +3,7 @@ import { AlertTriangle, Building2, CloudRain, Droplets, Factory, Pause, Play, Ro
 import { useAppState } from '../state/AppState';
 import { RETURN_PERIODS } from '../data/basins';
 import { InteractiveMap } from '../components/map/InteractiveMap';
-import { Badge, Button, Card, CardHeader, cx, fmt, Segmented, Slider, Stat } from '../components/ui/ui';
+import { Badge, Button, Card, CardHeader, cx, fmt, roundSig, Segmented, Slider, Stat } from '../components/ui/ui';
 import { LineChart, niceTicks } from '../components/ui/charts';
 import { Page, PageHeader } from './PageHeader';
 
@@ -45,12 +45,12 @@ export function FloodView() {
     <Page>
       <PageHeader
         eyebrow="Risque inondation"
-        title="Simulation de crue"
+        title="Estimation de crue"
         icon={<Waves className="w-6 h-6" />}
         description={
           <>
             Pluie de projet (Montana) sur le temps de concentration, débit de pointe par la méthode rationnelle, propagation par hydrogramme
-            synthétique et cartographie de l’emprise par la méthode HAND couplée à Manning-Strickler.
+            synthétique et cartographie des zones potentiellement inondables par la méthode HAND couplée à Manning-Strickler. Bassin synthétique de démonstration : ordres de grandeur, pas une simulation hydraulique.
           </>
         }
         actions={
@@ -66,18 +66,18 @@ export function FloodView() {
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label={`Débit à t = ${fmt(floodHour, 1)} h`} value={fmt(q)} unit="m³/s" accent="sky" icon={<Droplets className="w-4 h-4" />} hint={`Pointe ${fmt(hydrograph.peak)} m³/s à ${fmt(hydrograph.timeToPeakH, 1)} h`} />
+        <Stat label={`Débit à t = ${fmt(floodHour, 1)} h`} value={fmt(q)} unit="m³/s" accent="sky" icon={<Droplets className="w-4 h-4" />} hint={`Pointe ≈ ${fmt(roundSig(hydrograph.peak, 2))} m³/s (dont ${fmt(hydrograph.base)} de base) à ${fmt(hydrograph.timeToPeakH, 1)} h`} />
         <Stat label="Surélévation à l’exutoire" value={`+${fmt(flood.outletRiseM, 2)}`} unit="m" accent="amber" icon={<Waves className="w-4 h-4" />} hint={`Hauteur d’eau ${fmt(flood.outletStageM, 2)} m`} />
-        <Stat label="Surface inondée (hors lit mineur)" value={fmt(flood.areaKm2, 1)} unit="km²" accent="cyan" icon={<CloudRain className="w-4 h-4" />} hint={`Max. à la pointe : ${fmt(floodAtPeak.areaKm2, 1)} km²`} />
-        <Stat label="Zones urbaines touchées" value={fmt(flood.urbanKm2, 2)} unit="km²" accent="rose" icon={<Building2 className="w-4 h-4" />} hint={`${flood.floodedPois.length} enjeu(x) sur ${terrain.pois.length}`} />
+        <Stat label="Zone potentiellement inondable (estimation, hors lit mineur)" value={fmt(flood.areaKm2, 1)} unit="km²" accent="cyan" icon={<CloudRain className="w-4 h-4" />} hint={`Max. à la pointe : ${fmt(floodAtPeak.areaKm2, 1)} km²`} />
+        <Stat label="Urbain potentiellement touché" value={fmt(flood.urbanKm2, 2)} unit="km²" accent="rose" icon={<Building2 className="w-4 h-4" />} hint={`${flood.floodedPois.length} enjeu(x) sur ${terrain.pois.length}`} />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_1fr] gap-5">
         <Card className="overflow-hidden flex flex-col xl:min-h-[560px]">
           <div className="p-5 pb-3 flex items-center justify-between gap-3">
-            <CardHeader icon={<Waves className="w-4 h-4" />} accent="sky" title="Emprise de l’inondation" subtitle={`${phase} · période de retour ${returnPeriod} ans`} />
+            <CardHeader icon={<Waves className="w-4 h-4" />} accent="sky" title="Zone potentiellement inondable" subtitle={`${phase} · période de retour ${returnPeriod} ans`} />
             <Badge tone={severity} dot>
-              {severity === 'rose' ? 'Vigilance rouge' : severity === 'amber' ? 'Vigilance orange' : 'Vigilance jaune'}
+              {severity === 'rose' ? 'Exposition estimée élevée' : severity === 'amber' ? 'Exposition estimée modérée' : 'Exposition estimée faible'}
             </Badge>
           </div>
           <InteractiveMap
@@ -152,7 +152,7 @@ export function FloodView() {
               icon={<AlertTriangle className="w-4 h-4" />}
               accent="rose"
               title="Enjeux exposés"
-              subtitle="Bâti en zone inondée, ponts dont le tirant d’air est dépassé"
+              subtitle="Enjeux fictifs en zone potentiellement inondable, ponts dont le tirant d’air estimé est dépassé"
             />
             <div className="flex flex-col gap-2 mt-4">
               {terrain.pois.map((p) => {
@@ -177,7 +177,7 @@ export function FloodView() {
                         {p.clearanceM !== undefined ? ` · tirant d’air ${fmt(p.clearanceM, 1)} m` : ` · ${fmt(terrain.hand[p.cell], 1)} m au-dessus du cours d’eau`}
                       </div>
                     </div>
-                    {hit ? <Badge tone="rose">Touché</Badge> : hitPeak ? <Badge tone="amber">À la pointe</Badge> : <Badge tone="teal">Hors d’eau</Badge>}
+                    {hit ? <Badge tone="rose">Potentiellement touché</Badge> : hitPeak ? <Badge tone="amber">À la pointe</Badge> : <Badge tone="teal">Hors emprise estimée</Badge>}
                   </div>
                 );
               })}
@@ -201,7 +201,7 @@ export function FloodView() {
       </div>
 
       <p className="text-[11px] text-ink-500 leading-relaxed">
-        Modèle simplifié à visée pédagogique et d’aide à la décision préliminaire : {def.name}, n = {def.manningN}, largeur de lit {def.channelWidthM} m à
+        Estimation simplifiée à visée pédagogique sur un bassin synthétique de démonstration (ce n’est pas une simulation hydraulique) : hydrogramme = débit de base + ruissellement de la méthode rationnelle, appliquée ici hors de son domaine usuel (bassins ≤ 10 km²), emprise par la méthode HAND : {def.name}, n = {def.manningN}, largeur de lit {def.channelWidthM} m à
         l’exutoire, coefficients de Montana a = {fmt(def.montanaA100 * (RETURN_PERIODS.find((r) => r.years === returnPeriod)?.ratio ?? 1), 1)} ; b ={' '}
         {def.montanaB}. Ne remplace pas une modélisation hydraulique 2D réglementaire (PPRI).
       </p>

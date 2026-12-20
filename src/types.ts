@@ -16,7 +16,8 @@ export interface ZoneDefinition {
   label: string;
   code: string;
   name: string;
-  status: 'Actif' | 'Inventorié' | 'Prioritaire';
+  /** Tous les zonages de cette version sont fictifs (démonstration). */
+  status: 'Fictif';
 }
 
 /** Paramètres de génération et de modélisation d'un bassin versant. */
@@ -24,27 +25,22 @@ export interface BasinDefinition {
   id: string;
   code: string;
   name: string;
-  hucCode: string;
   region: string;
   description: string;
   seed: number;
   minElevationM: number;
   maxElevationM: number;
   targetAreaKm2: number;
-  centerLat: number;
-  centerLon: number;
-  projection: string;
-  demResolution: string;
   /** Exposant appliqué à l'altitude relative : < 1 = bassin « jeune », > 1 = bassin érodé. */
   hypsoGamma: number;
   shape: { elongation: number; rotation: number; irregularity: number; outletX: number };
   /** Facteurs d'anthropisation (0-1) influençant l'occupation du sol. */
   urbanization: number;
   agriculture: number;
-  /** Coefficients de Montana pour T = 100 ans : i (mm/h) = a · t(h)^-b */
+  /** Coefficients de Montana illustratifs pour T = 100 ans : i (mm/h) = a · t(h)^-b */
   montanaA100: number;
   montanaB: number;
-  /** Débit d'étiage de référence (Q90) à l'exutoire, m³/s */
+  /** Débit de base à l'exutoire (m³/s) — paramètre de démonstration, non mesuré */
   baseflowM3s: number;
   manningN: number;
   channelWidthM: number;
@@ -100,6 +96,8 @@ export interface SavedReport {
   /** Paramètres de modélisation figés au moment de la génération */
   streamThresholdKm2: number;
   floodReturnPeriod: number;
+  /** Version du moteur ayant produit le rapport (absente pour les rapports antérieurs à la V4). */
+  engineVersion?: string;
 }
 
 export interface StationReading {
