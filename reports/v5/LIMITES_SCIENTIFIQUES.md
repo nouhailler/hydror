@@ -87,6 +87,9 @@ Aucune limite connue n'est omise volontairement.
 | Volume sous-estimé en contrôle sur les 5 bassins (−3,9 % à −19,4 %) | Causes non départagées : pluie ponctuelle, ETP de régime, non-stationnarité, structure |
 | Pointes annuelles journalières sous-estimées (écart médian de −29 % à −5 %), sauf la Seiche (+19 %) | Débits journaliers, pas instantanés |
 | Brenne : KGE de 0,83 en calage, 0,67 en contrôle | Dégradation marquée entre périodes |
+| *V6.2 :* KGE de contrôle médian de 0,61 sur 411 bassins CAMELS du domaine visé (0,68 en climat humide, 96 % ≥ 0,5) | États-Unis seulement, pluie ERA5-Land, un seul découpage de périodes (`reports/v6/ECHANTILLON_ELARGI.md`) |
+| *V6.2 :* climat aride : KGE médian de 0,22, perte de 0,32 entre calage et contrôle ; volume surestimé de 43 à 401 % sur les 10 plus mauvais bassins | Cours d'eau intermittents : GR4J calé sur une période ne se transpose pas |
+| *V6.2 :* part nivale ≥ 30 % : KGE médian de 0,30 ; NSE supérieur à la référence « régime » dans 13 % des bassins | Neige non représentée ; le calage compense par X4 (borne de 20 j atteinte dans 60 bassins nivaux) |
 
 **Non testé :**
 
@@ -108,7 +111,7 @@ Aucune limite connue n'est omise volontairement.
 | Technique (compilation, build, dépendances) | Oui |
 | Fonctionnel (parcours de bout en bout) | Oui, pour les 125 contrôles de parcours exécutés |
 | Numérique (formules, bilans, cas calculés à la main, exemples publiés) | Oui |
-| Sur données réelles | Partiellement : géométrie sur 6 bassins, fidélité des débits restitués, GR4J sur 5 bassins |
+| Sur données réelles | Partiellement : géométrie sur 6 bassins, fidélité des débits restitués, GR4J sur 5 bassins français (V5) et 644 bassins américains (V6.2) |
 | Scientifique (recoupement indépendant, domaine large, revue) | **Partiellement** : GR4J recoupé avec airGR (V6) ; domaine testé étroit ; aucune revue indépendante |
 
 Une application techniquement fonctionnelle n'est pas un outil scientifiquement validé.

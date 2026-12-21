@@ -1,7 +1,7 @@
 # HydroR — Feuille de route V6 (proposée, non implémentée)
 
 Ce document propose des évolutions. **Aucune n'était implémentée à la fin de la V5.** Mise à jour V6 : le recoupement avec airGR
-est réalisé (§ 1, marqué ✅). L'ordre suit ce que la V5 a mis en évidence : la crédibilité
+est réalisé (§ 1, marqué ✅) ; l'échantillon élargi l'est pour les États-Unis (◐, la France reste à faire). L'ordre suit ce que la V5 a mis en évidence : la crédibilité
 scientifique d'abord, la robustesse ensuite, l'extension enfin.
 
 Barèmes :
@@ -14,9 +14,9 @@ Barèmes :
 | Évolution | Pourquoi (constat V5) | Données / moyens | Complexité | Valeur |
 |---|---|---|---|---|
 | ✅ **Recoupement de GR4J avec airGR** sur une longue chronique (jeu L0123001, ou bassins de l'étape E) — **réalisé en V6.1** : écart ≤ 1,04e-6 mm/j, cause identifiée (`reports/v6/RECOUPEMENT_AIRGR.md`) | Seule vérification externe manquante. Elle a été bloquée en V5 (VALIDATION_MODELES § 7) | Environnement disposant de R et d'airGR, ou de hydrogr ; écart attendu au niveau de l'arrondi | F | ★★★ |
-| Validation sur un **échantillon plus large** de bassins (types climatiques, tailles de 10 à 5 000 km²) | 5 bassins océaniques seulement en V5 | Pluie de bassin de qualité (SAFRAN ou réanalyse) préparée hors de l'application ; Hub'Eau | M | ★★★ |
+| ◐ Validation sur un **échantillon plus large** de bassins (types climatiques, tailles de 10 à 5 000 km²) — **réalisée en V6.2 pour les États-Unis** : 671 bassins CAMELS, pluie de bassin ERA5-Land, débits USGS (`reports/v6/ECHANTILLON_ELARGI.md`). **Reste à faire pour la France** (SAFRAN / SIM2, hôte non autorisé dans cet environnement) | 5 bassins océaniques seulement en V5 | Pluie de bassin de qualité (SAFRAN ou réanalyse) préparée hors de l'application ; Hub'Eau | M | ★★★ |
 | **Pluie de bassin** plutôt que ponctuelle | Le volume est sous-estimé en contrôle sur les 5 bassins ; la pluie ponctuelle est une cause possible, non départagée | Moyenne de plusieurs pluviomètres (Thiessen) ou grille. Aucune source sans compte n'est accessible au navigateur aujourd'hui : il faudrait l'importer | M | ★★★ |
-| **CemaNeige** (couplé à GR4J) | GR4J seul est hors domaine en montagne nivale | Température journalière, hypsométrie (déjà calculée par le MNT) | M | ★★ |
+| **CemaNeige** (couplé à GR4J) | GR4J seul est hors domaine en montagne nivale. *V6.2 :* KGE de contrôle médian de 0,30 au-delà de 30 % de part nivale ; X4 bute sur 20 j dans 60 bassins, tous à part nivale ≥ 15 % | Température journalière, hypsométrie (déjà calculée par le MNT) | M | ★★ |
 | Calage **global** (SCE-UA ou multi-départs) et rapport d'équifinalité | Optimum local possible ; X2 compense des erreurs de données | Aucune | M | ★★ |
 | Incertitude **probabiliste** justifiée (GLUE ou bayésien, avec lois documentées) | V5 : sensibilité locale seulement, volontairement | Choix et justification des lois ; temps de calcul (Worker) | É | ★★ |
 

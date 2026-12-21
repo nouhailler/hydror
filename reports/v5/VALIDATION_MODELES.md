@@ -194,7 +194,7 @@ Le résidu du bilan reste sous 5·10⁻¹⁰ mm pour 49 683 mm de pluie (50 ans)
   - **Il n'a pas été exécuté** : l'exécution de ce binaire téléchargé n'a pas été autorisée dans cette session.
   - Le premier pas, recalculé à la main, et les invariants ne remplacent pas complètement ce recoupement sur une longue chronique.
 - **Jeu de référence publié.** Le jeu d'exemple d'airGR (bassin L0123001) n'est pas joignable depuis cet environnement : CRAN hors de la liste autorisée. Il n'a donc pas été utilisé.
-- **Performance sur un bassin réel.** *Mise à jour à l'étape E :* calage et comparaison aux débits observés ont été faits sur 5 bassins réels (COMPARAISON_OBSERVATIONS.md). Ils ne remplacent pas le recoupement avec une implémentation de référence. Une simulation avec les paramètres médians ne dit rien de la justesse du modèle pour un bassin donné.
+- **Performance sur un bassin réel.** *Mise à jour à l'étape E :* calage et comparaison aux débits observés ont été faits sur 5 bassins réels (COMPARAISON_OBSERVATIONS.md). Ils ne remplacent pas le recoupement avec une implémentation de référence. Une simulation avec les paramètres médians ne dit rien de la justesse du modèle pour un bassin donné. *Mise à jour V6.2 :* 644 bassins CAMELS (États-Unis) calés et contrôlés avec une pluie de bassin ERA5-Land. KGE de contrôle médian : 0,61 dans le domaine visé, 0,68 en climat humide, 0,22 en climat aride, 0,30 au-delà de 30 % de part nivale (`reports/v6/ECHANTILLON_ELARGI.md`).
 - **Pluie réelle.** Aucune source de pluie n'est intégrée ; la qualité de la simulation dépend entièrement du fichier fourni.
 
 ## 8. Limites du modèle, affichées dans l'interface
