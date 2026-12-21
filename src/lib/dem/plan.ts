@@ -15,8 +15,10 @@ export const BAND_SOURCE_CELLS = 4_000_000;
 /**
  * Octets par cellule d'analyse : tableaux du modèle de terrain (altitudes,
  * accumulation, pente, HAND, directions, masques, ordre de tri…) plus les
- * tampons temporaires du comblement et du réseau. Valeur mesurée : voir
- * reports/v5/AUDIT_PERFORMANCES.md.
+ * tampons temporaires du comblement et du réseau. Mesure (Node 22, grille
+ * 1024², 21/12/2026) : modèle conservé 42 o/cellule, pic de RSS pendant
+ * l'analyse ≈ 92 o/cellule. Hors décodage GeoTIFF et rendu : voir
+ * reports/v5/IMPORT_MNT.md §6.
  */
 export const BYTES_PER_ANALYSIS_CELL = 96;
 

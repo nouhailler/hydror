@@ -436,10 +436,13 @@ export function DemImportDialog() {
                     {fmt(plan.plan.dxKm * 1000, 1)} × {fmt(plan.plan.dyKm * 1000, 1)} m
                     {(plan.plan.fx > 1 || plan.plan.fy > 1) && <span className="text-ink-400"> (agrégation {plan.plan.fx} × {plan.plan.fy})</span>}
                   </span>
-                  <span className="text-ink-400">Mémoire estimée</span>
+                  <span className="text-ink-400">Mémoire de calcul estimée</span>
                   <span className="text-ink-50 font-mono">
                     ≈ {fmt(plan.plan.analysisMB + plan.plan.bandMB)} Mo{' '}
                     <span className="text-ink-400">(analyse {fmt(plan.plan.analysisMB)} + lecture par bandes {fmt(plan.plan.bandMB)})</span>
+                    <span className="block text-ink-400 font-sans">
+                      Hors décodage des tuiles et rendu de la carte : le navigateur peut consommer 2 à 3 fois plus.
+                    </span>
                   </span>
                 </div>
               )}
