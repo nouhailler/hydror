@@ -182,6 +182,13 @@ Le résidu du bilan reste sous 5·10⁻¹⁰ mm pour 49 683 mm de pluie (50 ans)
 
 ## 7. Ce qui n'est pas vérifié
 
+> **Mise à jour V6 (recoupement réalisé).** GR4J HydroR a été comparé à airGR 1.7.9 (INRAE), compilé depuis ses sources :
+> 14 cas, 115 056 jours (jeu L0123001 d'airGR et 5 bassins réels de l'étape E, valeurs extrêmes, états initiaux variés).
+> Écart maximal sur le débit : 1,04e-6 mm/j ; écart relatif de l'ordre de 1e-7. La cause est identifiée : airGR déclare le
+> coefficient 0,9 en simple précision ; avec ce coefficient reproduit, l'écart tombe à 8e-14 mm/j. Les calages KGE et NSE des
+> deux outils sur L0123001 atteignent le même optimum (à 1e-4 près). Détails, reproduction et test de non-régression :
+> `reports/v6/RECOUPEMENT_AIRGR.md`. Les deux premiers points ci-dessous décrivent la situation à la fin de la V5.
+
 - **Recoupement avec une implémentation indépendante.**
   - Un essai était prévu avec le cœur compilé de hydrogr (Python/Rust, port d'airGR, licence GPL v2), utilisé seulement comme référence externe, hors du dépôt.
   - **Il n'a pas été exécuté** : l'exécution de ce binaire téléchargé n'a pas été autorisée dans cette session.
@@ -206,5 +213,8 @@ Tests :
 ```bash
 npm test -- src/__tests__/gr4j.test.ts
 ```
+
+Recoupement avec airGR (V6) : `npm test -- src/__tests__/gr4jAirgr.test.ts` ; procédure complète au § 6 de
+`reports/v6/RECOUPEMENT_AIRGR.md`.
 
 Performances : appeler `runGr4j` sur `syntheticForcing(45, 10)` (fichier `src/lib/models/forcing.ts`).

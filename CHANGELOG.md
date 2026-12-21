@@ -2,6 +2,19 @@
 
 Les versions correspondent à `ENGINE_VERSION` (`src/data/provenance.ts`). Cette constante est enregistrée dans chaque rapport et chaque export.
 
+## Non publié — V6
+
+### Vérifié
+
+- **Recoupement de GR4J avec airGR 1.7.9** (INRAE), compilé depuis ses sources : 14 cas, 115 056 jours (jeu L0123001 et 5 bassins
+  réels), écart maximal 1,04e-6 mm/j sur le débit. L'écart vient du coefficient 0,9 déclaré en simple précision dans airGR ; le
+  moteur HydroR n'est pas modifié. Calages KGE et NSE : même optimum à 1e-4 près. `reports/v6/RECOUPEMENT_AIRGR.md`.
+
+### Ajouté
+
+- `scripts/validation/airgr-reference.R` et `scripts/validation/airgr-recoupement.mts` (reproduction du recoupement).
+- Test de non-régression `src/__tests__/gr4jAirgr.test.ts` sur un extrait de sorties d'airGR (forçage GHCN du domaine public).
+
 ## 5.0.0 — 21 décembre 2026
 
 Données réelles, modélisation pluie–débit et validation. Aucune fonctionnalité V4 n'a été retirée. La sortie numérique des
