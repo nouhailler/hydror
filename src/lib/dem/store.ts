@@ -2,8 +2,9 @@
  * Stockage local des MNT importés (IndexedDB, navigateur uniquement) : la
  * grille d'analyse (altitudes Float64), son géoréférencement et la fiche du
  * bassin. Aucun serveur. `localStorage` (≈ 5 Mo) ne suffit pas pour un MNT.
- * Deux magasins : `defs` (fiches légères, listées au démarrage) et `grids`
- * (grilles, lues à la demande).
+ * Magasins : `defs` (fiches légères, listées au démarrage), `grids`
+ * (grilles, lues à la demande) et, depuis la version 2, `obs` (cache des
+ * stations et chroniques hydrométriques, voir lib/obs/cache.ts).
  */
 import type { GridSpec } from '../hydro';
 import type { BasinDefinition, DemGeoref } from '../../types';
@@ -17,7 +18,7 @@ export interface StoredDem {
 }
 
 const DB = 'hydrosphere';
-const VERSION = 1;
+const VERSION = 2;
 
 export const idbAvailable = () => typeof indexedDB !== 'undefined';
 
@@ -28,6 +29,7 @@ function open(): Promise<IDBDatabase> {
       const db = req.result;
       if (!db.objectStoreNames.contains('defs')) db.createObjectStore('defs', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('grids')) db.createObjectStore('grids', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('obs')) db.createObjectStore('obs', { keyPath: 'key' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('IndexedDB indisponible'));
@@ -35,7 +37,7 @@ function open(): Promise<IDBDatabase> {
   });
 }
 
-async function run<T>(stores: string[], mode: IDBTransactionMode, fn: (t: IDBTransaction) => IDBRequest<T> | void): Promise<T | undefined> {
+export async function run<T>(stores: string[], mode: IDBTransactionMode, fn: (t: IDBTransaction) => IDBRequest<T> | void): Promise<T | undefined> {
   const db = await open();
   try {
     return await new Promise<T | undefined>((resolve, reject) => {

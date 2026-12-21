@@ -6,7 +6,7 @@
 import { IMPORTED_DEFAULTS, listImportedBasins, registerImportedBasin, unregisterImportedBasin } from '../../data/basins';
 import { dropTerrain, peekTerrain, setImportedTerrain } from '../reportData';
 import type { TerrainModel } from '../hydro';
-import type { BasinDefinition, DemGeoref } from '../../types';
+import type { BasinDefinition, DemGeoref, ImportedDemInfo } from '../../types';
 import { analyzeInWorker, type Progress } from './client';
 import type { ImportResult } from './protocol';
 import { deleteDem, idbAvailable, listStoredDefs, loadDem, saveDef, saveDem } from './store';
@@ -151,7 +151,13 @@ export async function ensureImportedTerrain(def: BasinDefinition, progress?: Pro
  * Nouvel exutoire : cellule du réseau choisie sur la carte (aucun recalage
  * supplémentaire, `snapRadiusCells` = 0), ou null pour l'exutoire automatique.
  */
-export async function setImportedOutlet(def: BasinDefinition, cell: number | null, progress?: Progress, snapRadiusCells = 0) {
+export async function setImportedOutlet(
+  def: BasinDefinition,
+  cell: number | null,
+  progress?: Progress,
+  snapRadiusCells = 0,
+  station?: NonNullable<ImportedDemInfo['outletStation']>,
+) {
   const stored = await loadDem(def.id);
   if (!stored) throw new Error('MNT introuvable dans le stockage local');
   const t = await analyzeInWorker(
@@ -161,7 +167,7 @@ export async function setImportedOutlet(def: BasinDefinition, cell: number | nul
   const next: BasinDefinition = {
     ...def,
     targetAreaKm2: t.stats.areaKm2,
-    imported: { ...def.imported!, outlet: cell === null ? null : t.outlet, outletMode: cell === null ? 'auto' : 'user' },
+    imported: { ...def.imported!, outlet: cell === null ? null : t.outlet, outletMode: cell === null ? 'auto' : 'user', outletStation: cell === null ? undefined : station },
   };
   await saveDef(next);
   registerImportedBasin(next);

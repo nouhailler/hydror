@@ -22,7 +22,8 @@ import { formatLocalKm, LOCAL_CRS } from '../../data/provenance';
 import { exportGeoJson, exportPng, exportSvg, exportTelemetryCsv } from '../../lib/export';
 import { LAND_COVER_CLASSES } from '../../data/basins';
 import { LayerState } from '../../types';
-import { basinBounds, MapSvg, niceScale } from './MapSvg';
+import { basinBounds, MapSvg, niceScale, symbolUnit } from './MapSvg';
+import { ObsStationMarkers } from './ObsStationMarkers';
 import { LayerPanel } from './LayerPanel';
 import { MapLegend } from './MapLegend';
 import { Terrain3D } from './Terrain3D';
@@ -105,7 +106,8 @@ export function InteractiveMap({
   // Recentrage au changement de bassin ou au premier affichage
   const fittedFor = useRef<string>('');
   useEffect(() => {
-    const key = `${terrain.basinId}`;
+    // MNT importé : recadrage aussi quand l'exutoire (donc le bassin) change.
+    const key = terrain.source === 'imported' ? `${terrain.basinId}|${terrain.outlet}` : `${terrain.basinId}`;
     if (fittedFor.current !== key && size.w > 10) {
       fittedFor.current = key;
       setView(fitView());
@@ -116,10 +118,18 @@ export function InteractiveMap({
   const v = view ?? fitView();
   const fit = fitView();
   const vb = `${v.cx - size.w / (2 * v.s)} ${v.cy - size.h / (2 * v.s)} ${size.w / v.s} ${size.h / v.s}`;
-  const symbolScale = v.s / (fit.s || 1);
+  // Échelle des symboles. Bassins de démonstration : relative au cadrage du
+  // bassin (comportement V4). MNT importé : relative à une grille de référence
+  // de 144 cellules sur la plus petite dimension de la carte, pour une taille
+  // à l'écran constante quel que soit le bassin délimité.
+  const gridFit = size.w > 10 && size.h > 10 ? Math.min(size.w / terrain.grid.w, size.h / terrain.grid.h) : fit.s;
+  const symbolScale =
+    terrain.source === 'imported' && size.w > 10 && size.h > 10 ? (v.s * symbolUnit(terrain)) / (Math.min(size.w, size.h) / 144) : v.s / (fit.s || 1);
+  // MNT importé : on peut dézoomer jusqu'à l'emprise entière (stations hors bassin).
+  const minScale = (terrain.source === 'imported' ? Math.min(fit.s, gridFit) : fit.s) * 0.6;
 
   const clampView = (nv: View): View => {
-    const s = Math.min(fit.s * 10, Math.max(fit.s * 0.6, nv.s));
+    const s = Math.min(fit.s * 10, Math.max(minScale, nv.s));
     return { s, cx: Math.min(terrain.grid.w, Math.max(0, nv.cx)), cy: Math.min(terrain.grid.h, Math.max(0, nv.cy)) };
   };
 
@@ -162,7 +172,7 @@ export function InteractiveMap({
       const py = clientY !== undefined ? clientY - r.top : size.h / 2;
       const gx = c.cx + (px - size.w / 2) / c.s;
       const gy = c.cy + (py - size.h / 2) / c.s;
-      const s = Math.min(fit.s * 10, Math.max(fit.s * 0.6, c.s * factor));
+      const s = Math.min(fit.s * 10, Math.max(minScale, c.s * factor));
       return clampView({ s, cx: gx - (px - size.w / 2) / s, cy: gy - (py - size.h / 2) / s });
     });
   };
@@ -302,6 +312,7 @@ export function InteractiveMap({
           onPointerLeave={() => setHover(null)}
           onDoubleClick={() => mapTool === 'pan' || mapTool === 'identify' ? zoomAt(1.6) : undefined}
         >
+          {terrain.source === 'imported' && layers.stations && <ObsStationMarkers k={symbolScale / symbolUnit(terrain)} />}
           {measure.length > 0 && (
             <g>
               <polyline

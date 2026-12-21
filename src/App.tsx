@@ -1,6 +1,7 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppStateProvider, useAppState } from './state/AppState';
+import { ObsStateProvider } from './state/ObsState';
 import { MobileNav, Sidebar, Toasts, TopBar } from './components/shell/Shell';
 import { CommandPalette } from './components/shell/CommandPalette';
 import { StationDrawer } from './components/StationDrawer';
@@ -65,7 +66,9 @@ function Layout() {
 export default function App() {
   return (
     <AppStateProvider>
-      <Layout />
+      <ObsStateProvider>
+        <Layout />
+      </ObsStateProvider>
     </AppStateProvider>
   );
 }

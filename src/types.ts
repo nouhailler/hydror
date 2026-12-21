@@ -73,6 +73,8 @@ export interface ImportedDemInfo {
   /** Exutoire : cellule de la grille d'analyse ; 'auto' = sortie la plus drainante */
   outlet: number | null;
   outletMode: 'auto' | 'user';
+  /** Station hydrométrique sur laquelle l'exutoire a été placé (V5.2) */
+  outletStation?: { provider: 'hubeau' | 'usgs'; id: string; name: string; areaKm2: number | null };
   /** Coefficient de ruissellement retenu (hypothèse de l'utilisateur) */
   runoffC: number;
 }

@@ -153,7 +153,20 @@ function importedCatalog(def: BasinDefinition, t: TerrainModel): DatasetMeta[] {
     none('observed-rain', 'Pluviométrie observée', 'Aucune série de pluie observée n’est chargée', 'mm'),
     hyp('baseflow', 'Débit de base à l’exutoire', `${def.baseflowM3s.toLocaleString('fr-FR')} m³/s saisi par l’utilisateur`, 'm³/s'),
     hyp('channel', 'Lit mineur (Manning)', `n = ${def.manningN}, largeur ${def.channelWidthM} m à l’exutoire, saisis par l’utilisateur`, 's·m⁻¹ᐟ³, m'),
-    none('telemetry', 'Stations et télémétrie', 'Aucune station associée à ce bassin', 'm³/s'),
+    i.outletStation
+      ? {
+          id: 'telemetry',
+          label: 'Station hydrométrique à l’exutoire',
+          status: 'reelle',
+          source: `${i.outletStation.name} (${i.outletStation.id}) — ${i.outletStation.provider === 'hubeau' ? 'Hub’Eau, API Hydrométrie' : 'USGS Water Data OGC API'}${i.outletStation.areaKm2 !== null ? ` ; surface publiée ${i.outletStation.areaKm2.toLocaleString('fr-FR')} km²` : ''}. Débits observés consultables dans l’onglet Stations ; non utilisés par l’estimation de crue`,
+          retrievedAt: null,
+          validity: null,
+          resolution: 'débit moyen journalier',
+          unit: 'm³/s',
+          crs: 'WGS 84 (position de la station)',
+          transformations: ['Exutoire recalé sur la cellule la plus drainante à moins de 300 m de la station'],
+        }
+      : none('telemetry', 'Stations hydrométriques', 'Aucune station retenue comme exutoire ; stations Hub’Eau ou USGS consultables à la demande (onglet Stations)', 'm³/s'),
     none('pois', 'Enjeux (bourgs, ponts, équipements)', 'Aucun enjeu n’est inventé pour un MNT importé'),
   ];
 }

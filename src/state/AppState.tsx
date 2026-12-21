@@ -5,6 +5,7 @@ import { getTerrain, km2ToCells, peekTerrain, setImportedTerrain } from '../lib/
 import { buildHydrograph, floodExtent, FloodResult, Hydrograph, peakDischarge } from '../lib/flood';
 import {
   BasinDefinition,
+  ImportedDemInfo,
   LayerState,
   ReportConfig,
   SavedReport,
@@ -161,7 +162,7 @@ interface AppStateValue {
   /** Ajoute un bassin importé déjà analysé et le sélectionne */
   addImportedBasin: (def: BasinDefinition) => void;
   /** Exutoire d'un bassin importé : cellule de la grille, ou null pour l'exutoire automatique */
-  changeOutlet: (cell: number | null) => Promise<void>;
+  changeOutlet: (cell: number | null, opt?: { snapRadiusCells?: number; station?: NonNullable<ImportedDemInfo['outletStation']> }) => Promise<void>;
   updateHydroParams: (p: HydroParams) => Promise<void>;
   deleteImportedBasin: (id: string) => Promise<void>;
   demImportOpen: boolean;
@@ -369,11 +370,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   );
 
   const changeOutlet = useCallback(
-    async (cell: number | null) => {
+    async (cell: number | null, opt?: { snapRadiusCells?: number; station?: NonNullable<ImportedDemInfo['outletStation']> }) => {
       if (def.source !== 'imported') return;
       setBusy({ label: 'Délimitation depuis le nouvel exutoire', fraction: 0 });
       try {
-        const { terrain: t } = await setImportedOutlet(def, cell, (label, fraction) => setBusy({ label, fraction }));
+        const { terrain: t } = await setImportedOutlet(def, cell, (label, fraction) => setBusy({ label, fraction }), opt?.snapRadiusCells ?? 0, opt?.station);
         setRegistryRev((r) => r + 1);
         notify(
           cell === null

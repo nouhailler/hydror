@@ -3,6 +3,7 @@
  */
 import { BasinDefinition, StationLive } from '../types';
 import { StreamNetwork, TerrainModel } from './hydro';
+import type { ObsSeries } from './obs/types';
 import { gridToLonLat } from './render';
 import { crsLabel, datasetCatalog, DEMO_ANCHOR, ENGINE_VERSION } from '../data/provenance';
 import { webMercatorXToLon, webMercatorYToLat } from './dem/geodesy';
@@ -261,4 +262,33 @@ export function buildMorphometryCsv(def: BasinDefinition, t: TerrainModel, net: 
 
 export function exportMorphometryCsv(def: BasinDefinition, t: TerrainModel, net: StreamNetwork) {
   downloadBlob(new Blob([buildMorphometryCsv(def, t, net)], { type: 'text/csv;charset=utf-8' }), `hydrosphere-${def.id}-morphometrie.csv`);
+}
+
+// ---------------------------------------------------------------------------
+// Chroniques observées (V5.2) : une ligne par jour, statut par observation
+// ---------------------------------------------------------------------------
+const obsSlug = (s: ObsSeries) => `${s.provider}-${s.stationId}-${s.start}_${s.end}`.replace(/[^a-zA-Z0-9_.-]/g, '_');
+
+export function buildObsSeriesCsv(s: ObsSeries) {
+  const head: (string | number)[][] = [
+    ['# station', `${s.stationName} (${s.stationId})`],
+    ['# source', s.provenance.source],
+    ['# licence', s.provenance.licence],
+    ['# recupere_le', s.provenance.retrievedAt],
+    ['# unite_source', `${s.provenance.sourceUnit} (×${s.provenance.toM3s} → m3/s)`],
+    ...s.provenance.processing.map((p) => ['# traitement', p]),
+    ...s.provenance.requests.map((r) => ['# requete', r]),
+    ['date', 'debit_m3s', 'statut', 'validation', 'qualite_producteur'],
+  ];
+  const rows = s.points.map((p) => [p.date, p.q === null ? '' : Number(p.q.toPrecision(6)), p.q === null ? 'lacune' : (p.status ?? ''), p.validation ?? '', p.quality ?? '']);
+  return toCsv([...head, ...rows]);
+}
+
+export function exportObsSeriesCsv(s: ObsSeries) {
+  downloadBlob(new Blob([buildObsSeriesCsv(s)], { type: 'text/csv;charset=utf-8' }), `hydror-debits-${obsSlug(s)}.csv`);
+}
+
+export function exportObsSeriesJson(s: ObsSeries) {
+  const doc = { format: 'hydror-serie-observee', version: 1, engineVersion: ENGINE_VERSION, ...s };
+  downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }), `hydror-debits-${obsSlug(s)}.json`);
 }

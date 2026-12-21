@@ -225,3 +225,13 @@ describe('erreurs réseau explicites', () => {
     await expect(p).rejects.toMatchObject({ kind: 'annule' });
   });
 });
+
+describe('période par défaut', () => {
+  it('10 dernières années civiles complètes, bornées par la période publiée', async () => {
+    const { defaultPeriod } = await import('../lib/obs/daily');
+    const now = new Date('2026-12-21T10:00:00Z');
+    expect(defaultPeriod(null, now)).toEqual({ start: '2016-01-01', end: '2025-12-31' });
+    expect(defaultPeriod({ begin: '1944-10-01', end: '1949-10-05' }, now)).toEqual({ start: '1944-10-01', end: '1949-10-05' });
+    expect(defaultPeriod({ begin: '2020-03-01', end: null }, now)).toEqual({ start: '2020-03-01', end: '2025-12-31' });
+  });
+});

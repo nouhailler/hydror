@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
   Clock,
@@ -15,6 +15,8 @@ import {
   Waves,
 } from 'lucide-react';
 import { STREAM_THRESHOLD_RANGE, useAppState } from '../state/AppState';
+import { useObs } from '../state/ObsState';
+import { ObservedStationsPanel } from '../components/ObservedStationsPanel';
 import { LAND_COVER_CLASSES } from '../data/basins';
 import { InteractiveMap } from '../components/map/InteractiveMap';
 import { ORDER_COLORS, STATUS_COLORS } from '../components/map/MapSvg';
@@ -52,6 +54,11 @@ export function MapView() {
 
 function AnalysisPanel() {
   const [tab, setTab] = useState<Tab>('synthese');
+  const { reveal } = useObs();
+  // Station observée sélectionnée sur la carte : afficher sa fiche.
+  useEffect(() => {
+    if (reveal > 0) setTab('stations');
+  }, [reveal]);
   return (
     <aside className="lg:w-[440px] xl:w-[480px] shrink-0 [&>*]:shrink-0 lg:overflow-y-auto px-3 sm:px-4 lg:px-4 pt-4 pb-28 lg:pb-6 flex flex-col gap-4 -mt-6 lg:mt-0 relative z-10 rounded-t-3xl lg:rounded-none bg-abyss-950 lg:bg-transparent">
       <div className="lg:hidden w-12 h-1.5 rounded-full bg-white/15 self-center" />
@@ -368,14 +375,11 @@ function NetworkTab() {
 
 function StationsTab() {
   const { def, telemetry, setSelectedStationId, terrain } = useAppState();
+  if (def.source === 'imported') return <ObservedStationsPanel />;
   return (
     <>
       <Card className="p-4">
-        {def.source === 'imported' ? (
-          <CardHeader icon={<Radio className="w-4 h-4" />} title="Réseau de mesure" subtitle="Aucune station n’est associée à ce MNT importé" />
-        ) : (
-          <CardHeader icon={<Radio className="w-4 h-4" />} title="Réseau de mesure" subtitle="Stations fictives · séries simulées, rafraîchies toutes les 5 s" actions={<Badge tone="amber" dot>Simulation</Badge>} />
-        )}
+        <CardHeader icon={<Radio className="w-4 h-4" />} title="Réseau de mesure" subtitle="Stations fictives · séries simulées, rafraîchies toutes les 5 s" actions={<Badge tone="amber" dot>Simulation</Badge>} />
       </Card>
       {def.stations.map((st) => {
         const live = telemetry.find((t) => t.id === st.id);

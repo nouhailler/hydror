@@ -33,10 +33,15 @@ const OVERLAYS: { key: keyof Omit<LayerState, 'base'>; label: string; hint: stri
 export function LayerPanel({ onClose }: { onClose: () => void }) {
   const { layers, setLayers, streamThresholdKm2, setStreamThresholdKm2, network, terrain } = useAppState();
   const imported = terrain.source === 'imported';
-  // MNT importé : ni occupation du sol, ni stations, ni zonages (rien n'est inventé)
+  // MNT importé : ni occupation du sol, ni zonages (rien n'est inventé) ; la
+  // couche « stations » y montre les stations réelles recherchées (V5.2).
   const bases = BASES.filter((b) => b.id !== 'landcover' || terrain.hasLandCover);
-  const overlays = OVERLAYS.filter((o) => !imported || (o.key !== 'stations' && o.key !== 'zones')).map((o) =>
-    imported && o.key === 'contours' ? { ...o, hint: 'Équidistance adaptée au relief' } : o,
+  const overlays = OVERLAYS.filter((o) => !imported || o.key !== 'zones').map((o) =>
+    imported && o.key === 'contours'
+      ? { ...o, hint: 'Équidistance adaptée au relief' }
+      : imported && o.key === 'stations'
+        ? { ...o, label: 'Stations observées', hint: 'Hub’Eau ou USGS · onglet Stations' }
+        : o,
   );
   return (
     <motion.div

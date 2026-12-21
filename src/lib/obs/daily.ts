@@ -80,3 +80,18 @@ export function gaps(points: ObsPoint[]): { start: string; end: string; days: nu
   }
   return out.sort((a, b) => b.days - a.days);
 }
+
+/**
+ * Période proposée par défaut : les `years` dernières années civiles complètes,
+ * bornées par la période publiée de la série si elle est connue.
+ */
+export function defaultPeriod(period: { begin: string; end: string | null } | null, now: Date, years = 10): { start: string; end: string } {
+  const lastFull = `${now.getUTCFullYear() - 1}-12-31`;
+  let end = lastFull;
+  if (period?.end && isValidDay(period.end) && period.end < end) end = period.end;
+  const e = new Date(parseDay(end));
+  let start = isoDay(Date.UTC(e.getUTCFullYear() - years, e.getUTCMonth(), e.getUTCDate()) + DAY);
+  if (period?.begin && isValidDay(period.begin) && period.begin > start) start = period.begin;
+  if (start > end) start = end;
+  return { start, end };
+}
