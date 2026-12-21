@@ -1,0 +1,173 @@
+{
+ "_source": "Réponses réelles récupérées le 21/12/2026, réduites aux champs utilisés par HydroR. USGS OGC API time-series-metadata (00060, 00003) et monitoring-locations (site_type_code=ST), bbox=-115.6,46.0,-115.2,46.3 (limit=5).",
+ "series": {
+  "features": [
+   {
+    "id": "2acc089215214ca79bbb2fbaa764649f",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.290680003149,
+      46.0307458232445
+     ]
+    },
+    "properties": {
+     "monitoring_location_id": "USGS-13336100",
+     "begin": "1963-10-01T07:00:00+00:00",
+     "end": "1970-09-29T07:00:00+00:00",
+     "primary": "Primary",
+     "unit_of_measure": "ft^3/s"
+    }
+   },
+   {
+    "id": "45c06dd0c34e47fd8f5179e2be2d0a57",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.291944444444,
+      46.045
+     ]
+    },
+    "properties": {
+     "monitoring_location_id": "USGS-13336000",
+     "begin": "1944-10-01T07:00:00+00:00",
+     "end": "1949-10-05T08:00:00+00:00",
+     "primary": "Primary",
+     "unit_of_measure": "ft^3/s"
+    }
+   },
+   {
+    "id": "533a36d9996847d3a42897a6f0cef686",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.313888888889,
+      46.0575
+     ]
+    },
+    "properties": {
+     "monitoring_location_id": "USGS-13336300",
+     "begin": "1980-10-01T07:00:00+00:00",
+     "end": "1981-11-30T08:00:00+00:00",
+     "primary": "Primary",
+     "unit_of_measure": "ft^3/s"
+    }
+   },
+   {
+    "id": "8eb87637d31b482aacba65daa19f6161",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.587222222222,
+      46.1508333333333
+     ]
+    },
+    "properties": {
+     "monitoring_location_id": "USGS-13337000",
+     "begin": "1910-10-01T08:00:00+00:00",
+     "end": "2026-12-20T08:00:00+00:00",
+     "primary": "Primary",
+     "unit_of_measure": "ft^3/s"
+    }
+   },
+   {
+    "id": "c291ec39fe3a41b784d49103e96e26d7",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.513888888889,
+      46.0866666666667
+     ]
+    },
+    "properties": {
+     "monitoring_location_id": "USGS-13336500",
+     "begin": "1911-04-11T08:00:00+00:00",
+     "end": "2026-12-20T08:00:00+00:00",
+     "primary": "Primary",
+     "unit_of_measure": "ft^3/s"
+    }
+   }
+  ],
+  "links": []
+ },
+ "locations": {
+  "features": [
+   {
+    "id": "USGS-13336000",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.291944444444,
+      46.045
+     ]
+    },
+    "properties": {
+     "monitoring_location_name": "SELWAY RIVER AB MEADOW CREEK NR LOWELL ID",
+     "drainage_area": 1551.0,
+     "site_type_code": "ST"
+    }
+   },
+   {
+    "id": "USGS-13336100",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.290680003149,
+      46.0307458232445
+     ]
+    },
+    "properties": {
+     "monitoring_location_name": "MEADOW CREEK NR LOWELL ID",
+     "drainage_area": 241.0,
+     "site_type_code": "ST"
+    }
+   },
+   {
+    "id": "USGS-13336200",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.295402534329,
+      46.0457458712833
+     ]
+    },
+    "properties": {
+     "monitoring_location_name": "SELWAY RIVER BL MEADOW CREEK NR LOWELL ID",
+     "drainage_area": null,
+     "site_type_code": "ST"
+    }
+   },
+   {
+    "id": "USGS-13336300",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.313888888889,
+      46.0575
+     ]
+    },
+    "properties": {
+     "monitoring_location_name": "GEDNEY CREEK NR SELWAY FALLS GUARD STATION ID",
+     "drainage_area": 48.15,
+     "site_type_code": "ST"
+    }
+   },
+   {
+    "id": "USGS-13336450",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -115.494854328029,
+      46.08463104449
+     ]
+    },
+    "properties": {
+     "monitoring_location_name": "RACKCLIFF CREEK AT O'HARA GUARD STATION ID",
+     "drainage_area": 8.44,
+     "site_type_code": "ST"
+    }
+   }
+  ],
+  "links": []
+ }
+}

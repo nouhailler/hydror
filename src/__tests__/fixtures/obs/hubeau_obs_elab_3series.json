@@ -1,0 +1,104 @@
+{
+ "_source": "Réponses réelles récupérées le 21/12/2026, réduites aux champs utilisés par HydroR. Hub'Eau obs_elab code_entite=V5014010, QmnJ, extrait des 01-03/01/1990 : séries du site, de V501401001 et de V501401002 (valeurs ≈ 10 fois plus fortes).",
+ "rows": [
+  {
+   "code_site": "V5014010",
+   "code_station": "V501401001",
+   "date_obs_elab": "1990-01-01",
+   "resultat_obs_elab": 11303.0,
+   "code_statut": 16,
+   "libelle_statut": "Donnée validée",
+   "libelle_qualification": "Bonne",
+   "libelle_methode": "Expertisée",
+   "grandeur_hydro_elab": "QmnJ"
+  },
+  {
+   "code_site": "V5014010",
+   "code_station": "V501401001",
+   "date_obs_elab": "1990-01-02",
+   "resultat_obs_elab": 10479.0,
+   "code_statut": 16,
+   "libelle_statut": "Donnée validée",
+   "libelle_qualification": "Bonne",
+   "libelle_methode": "Expertisée",
+   "grandeur_hydro_elab": "QmnJ"
+  },
+  {
+   "code_site": "V5014010",
+   "code_station": "V501401001",
+   "date_obs_elab": "1990-01-03",
+   "resultat_obs_elab": 10804.0,
+   "code_statut": 16,
+   "libelle_statut": "Donnée validée",
+   "libelle_qualification": "Bonne",
+   "libelle_methode": "Expertisée",
+   "grandeur_hydro_elab": "QmnJ"
+  },
+  {
+   "code_site": "V5014010",
+   "code_station": "V501401002",
+   "date_obs_elab": "1990-01-01",
+   "resultat_obs_elab": 109700.0,
+   "code_statut": 12,
+   "libelle_statut": "Donnée pré-validée",
+   "libelle_qualification": "Douteuse",
+   "libelle_methode": "Expertisée",
+   "grandeur_hydro_elab": "QmnJ"
+  },
+  {
+   "code_site": "V5014010",
+   "code_station": "V501401002",
+   "date_obs_elab": "1990-01-02",
+   "resultat_obs_elab": 109700.0,
+   "code_statut": 12,
+   "libelle_statut": "Donnée pré-validée",
+   "libelle_qualification": "Douteuse",
+   "libelle_methode": "Expertisée",
+   "grandeur_hydro_elab": "QmnJ"
+  },
+  {
+   "code_site": "V5014010",
+   "code_station": "V501401002",
+   "date_obs_elab": "1990-01-03",
+   "resultat_obs_elab": 109700.0,
+   "code_statut": 12,
+   "libelle_statut": "Donnée pré-validée",
+   "libelle_qualification": "Douteuse",
+   "libelle_methode": "Expertisée",
+   "grandeur_hydro_elab": "QmnJ"
+  },
+  {
+   "code_site": "V5014010",
+   "code_station": null,
+   "date_obs_elab": "1990-01-01",
+   "resultat_obs_elab": 11303.0,
+   "code_statut": 16,
+   "libelle_statut": "Donnée validée",
+   "libelle_qualification": "Bonne",
+   "libelle_methode": "Expertisée",
+   "grandeur_hydro_elab": "QmnJ"
+  },
+  {
+   "code_site": "V5014010",
+   "code_station": null,
+   "date_obs_elab": "1990-01-02",
+   "resultat_obs_elab": 10479.0,
+   "code_statut": 16,
+   "libelle_statut": "Donnée validée",
+   "libelle_qualification": "Bonne",
+   "libelle_methode": "Expertisée",
+   "grandeur_hydro_elab": "QmnJ"
+  },
+  {
+   "code_site": "V5014010",
+   "code_station": null,
+   "date_obs_elab": "1990-01-03",
+   "resultat_obs_elab": 10804.0,
+   "code_statut": 16,
+   "libelle_statut": "Donnée validée",
+   "libelle_qualification": "Bonne",
+   "libelle_methode": "Expertisée",
+   "grandeur_hydro_elab": "QmnJ"
+  }
+ ]
+}
