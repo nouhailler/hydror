@@ -47,13 +47,19 @@ export const DEMO_ANCHOR = { lat: 0, lon: 0 } as const;
 export const LOCAL_CRS = 'Repère cartésien local en km (non géoréférencé)';
 
 export function demResolutionLabel(t: TerrainModel) {
-  return `Grille 144 × 144, maille ≈ ${Math.round(t.cellKm * 1000)} m`;
+  return `Grille ${t.grid.w} × ${t.grid.h}, maille ≈ ${cellLabelM(t)} m`;
+}
+
+/** Taille de maille en mètres, « dx×dy » si les mailles ne sont pas carrées. */
+export function cellLabelM(t: TerrainModel) {
+  const dx = Math.round(t.grid.dxKm * 1000);
+  const dy = Math.round(t.grid.dyKm * 1000);
+  return dx === dy ? `${dx}` : `${dx}×${dy}`;
 }
 
 /** Catalogue des jeux de données utilisés pour un bassin, avec leur statut réel. */
 export function datasetCatalog(def: BasinDefinition, t: TerrainModel): DatasetMeta[] {
-  const cellM = Math.round(t.cellKm * 1000);
-  const grid = `maille ≈ ${cellM} m (144 × 144)`;
+  const grid = `maille ≈ ${cellLabelM(t)} m (${t.grid.w} × ${t.grid.h})`;
   const generated = (label: string) => `Générée par HydroSphere (${label}, graine ${def.seed})`;
   return [
     {
@@ -186,7 +192,7 @@ export function datasetCatalog(def: BasinDefinition, t: TerrainModel): DatasetMe
 
 /** Coordonnées locales (km) d'un point de la grille : origine au coin sud-ouest, Y vers le nord. */
 export function gridToLocalKm(t: TerrainModel, x: number, y: number): [number, number] {
-  return [x * t.cellKm, (144 - y) * t.cellKm];
+  return [x * t.grid.dxKm, (t.grid.h - y) * t.grid.dyKm];
 }
 
 export function formatLocalKm(t: TerrainModel, x: number, y: number) {

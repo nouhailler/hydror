@@ -12,16 +12,38 @@
  *  8. Occupation du sol, zonages, stations et enjeux
  */
 import { createPerlin, fbm, ridged, smoothstep, clamp, mulberry32 } from './noise';
-import { BasinDefinition, StationRole } from '../types';
+import { BasinDefinition, DemGeoref, StationRole } from '../types';
 import { LAND_COVER_CLASSES } from '../data/basins';
 
+/** Côté de la grille des bassins synthétiques (V4). Les MNT importés ont leurs propres dimensions. */
 export const GRID = 144;
 const N = GRID;
 const SIZE = N * N;
 
+/**
+ * Description d'une grille d'analyse : dimensions (cellules) et pas réels (km)
+ * en x (colonnes) et en y (lignes). Les pas peuvent différer (MNT en degrés).
+ */
+export interface GridSpec {
+  w: number;
+  h: number;
+  dxKm: number;
+  dyKm: number;
+}
+
+/** Dimensions seules, pour les algorithmes qui ne dépendent pas des distances. */
+export type GridDims = Pick<GridSpec, 'w' | 'h'>;
+const SYN: GridDims = { w: N, h: N };
+
 export const D8_DX = [1, 1, 0, -1, -1, -1, 0, 1];
 export const D8_DY = [0, 1, 1, 1, 0, -1, -1, -1];
 const D8_DIST = [1, Math.SQRT2, 1, Math.SQRT2, 1, Math.SQRT2, 1, Math.SQRT2];
+
+/** Longueurs réelles (km) des 8 pas D8 pour des pas dx, dy. */
+export function d8LengthsKm(dxKm: number, dyKm: number) {
+  const diag = Math.hypot(dxKm, dyKm);
+  return [dxKm, diag, dyKm, diag, dxKm, diag, dyKm, diag];
+}
 
 const idx = (x: number, y: number) => y * N + x;
 
@@ -86,29 +108,55 @@ class MinHeap {
  * Les directions d'écoulement sont issues de l'arbre de propagation : dans les
  * zones comblées, elles suivent le front d'inondation depuis le point de
  * débordement, ce qui évite les écoulements parallèles artificiels.
+ *
+ * `valid` (facultatif) : 1 pour une cellule renseignée, 0 pour NoData. Les
+ * cellules NoData sont traitées comme l'extérieur de la grille : les cellules
+ * valides qui les bordent sont des exutoires possibles (direction -1), et les
+ * cellules NoData reçoivent l'altitude NaN.
  */
-export function priorityFlood(dem: Float64Array, eps = 1e-5): { filled: Float64Array; dir: Int8Array } {
+export function priorityFlood(
+  dem: Float64Array,
+  eps = 1e-5,
+  g: GridDims = SYN,
+  valid?: Uint8Array,
+): { filled: Float64Array; dir: Int8Array } {
+  const { w, h } = g;
+  const size = w * h;
   const out = Float64Array.from(dem);
-  const dir = new Int8Array(SIZE).fill(-1);
-  const closed = new Uint8Array(SIZE);
-  const heap = new MinHeap(SIZE);
-  for (let i = 0; i < SIZE; i++) {
-    const x = i % N;
-    const y = (i / N) | 0;
-    if (x === 0 || y === 0 || x === N - 1 || y === N - 1) {
+  const dir = new Int8Array(size).fill(-1);
+  const closed = new Uint8Array(size);
+  const heap = new MinHeap(size);
+  for (let i = 0; i < size; i++) {
+    if (valid && !valid[i]) {
+      closed[i] = 1;
+      out[i] = NaN;
+      continue;
+    }
+    const x = i % w;
+    const y = (i / w) | 0;
+    let border = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+    if (!border && valid) {
+      for (let k = 0; k < 8; k++) {
+        if (!valid[(y + D8_DY[k]) * w + x + D8_DX[k]]) {
+          border = true;
+          break;
+        }
+      }
+    }
+    if (border) {
       closed[i] = 1;
       heap.push(out[i], i);
     }
   }
   while (heap.size > 0) {
     const c = heap.pop();
-    const cx = c % N;
-    const cy = (c / N) | 0;
+    const cx = c % w;
+    const cy = (c / w) | 0;
     for (let k = 0; k < 8; k++) {
       const nx = cx + D8_DX[k];
       const ny = cy + D8_DY[k];
-      if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
-      const n = idx(nx, ny);
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const n = ny * w + nx;
       if (closed[n]) continue;
       closed[n] = 1;
       if (out[n] <= out[c]) out[n] = out[c] + eps * D8_DIST[k];
@@ -119,22 +167,27 @@ export function priorityFlood(dem: Float64Array, eps = 1e-5): { filled: Float64A
   return { filled: out, dir };
 }
 
-export function fillDepressions(dem: Float64Array, eps = 1e-5): Float64Array {
-  return priorityFlood(dem, eps).filled;
+export function fillDepressions(dem: Float64Array, eps = 1e-5, g: GridDims = SYN, valid?: Uint8Array): Float64Array {
+  return priorityFlood(dem, eps, g, valid).filled;
 }
 
-/** Directions D8 : indice 0-7 du voisin de plus grande pente, -1 si sortie de grille. */
-export function flowDirections(dem: Float64Array): Int8Array {
-  const dir = new Int8Array(SIZE).fill(-1);
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      if (x === 0 || y === 0 || x === N - 1 || y === N - 1) continue;
-      const i = idx(x, y);
+/**
+ * Directions D8 : indice 0-7 du voisin de plus grande pente, -1 si sortie de
+ * grille. Les pentes utilisent les longueurs réelles des pas (dx, dy).
+ */
+export function flowDirections(dem: Float64Array, g: GridSpec = { ...SYN, dxKm: 1, dyKm: 1 }): Int8Array {
+  const { w, h } = g;
+  const dist = d8LengthsKm(g.dxKm, g.dyKm);
+  const dir = new Int8Array(w * h).fill(-1);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) continue;
+      const i = y * w + x;
       let best = -1;
       let bestSlope = 0;
       for (let k = 0; k < 8; k++) {
-        const n = idx(x + D8_DX[k], y + D8_DY[k]);
-        const s = (dem[i] - dem[n]) / D8_DIST[k];
+        const n = (y + D8_DY[k]) * w + x + D8_DX[k];
+        const s = (dem[i] - dem[n]) / dist[k];
         if (s > bestSlope) {
           bestSlope = s;
           best = k;
@@ -146,68 +199,80 @@ export function flowDirections(dem: Float64Array): Int8Array {
   return dir;
 }
 
-export const downstream = (i: number, dir: Int8Array) => {
+/** Cellule aval de i (ou -1). `w` : largeur de la grille (144 par défaut). */
+export const downstream = (i: number, dir: Int8Array, w = N) => {
   const k = dir[i];
   if (k < 0) return -1;
-  return idx((i % N) + D8_DX[k], ((i / N) | 0) + D8_DY[k]);
+  return ((i / w) | 0) * w + D8_DY[k] * w + (i % w) + D8_DX[k];
 };
 
-/** Indices triés par altitude décroissante (ordre topologique amont → aval sur un MNT comblé). */
-function sortDescending(dem: Float64Array): Int32Array {
-  const order = new Int32Array(SIZE);
-  for (let i = 0; i < SIZE; i++) order[i] = i;
-  order.sort((a, b) => dem[b] - dem[a]);
+/** Indices triés par altitude décroissante (ordre topologique amont → aval sur un MNT comblé). NaN en dernier. */
+export function sortDescending(dem: Float64Array): Int32Array {
+  const size = dem.length;
+  const order = new Int32Array(size);
+  for (let i = 0; i < size; i++) order[i] = i;
+  const key = (i: number) => (Number.isNaN(dem[i]) ? -Infinity : dem[i]);
+  order.sort((a, b) => key(b) - key(a));
   return order;
 }
 
 /** Accumulation de flux (nombre de cellules drainées, cellule incluse). */
-export function flowAccumulation(dir: Int8Array, orderDesc: Int32Array): Float64Array {
-  const acc = new Float64Array(SIZE).fill(1);
-  for (let o = 0; o < SIZE; o++) {
+export function flowAccumulation(dir: Int8Array, orderDesc: Int32Array, w = N): Float64Array {
+  const size = dir.length;
+  const acc = new Float64Array(size).fill(1);
+  for (let o = 0; o < size; o++) {
     const i = orderDesc[o];
-    const d = downstream(i, dir);
+    const d = downstream(i, dir, w);
     if (d >= 0) acc[d] += acc[i];
   }
   return acc;
 }
 
+/** Voisins amont directs d'une cellule. */
+function upstreamNeighbors(cell: number, dir: Int8Array, g: GridDims): number[] {
+  const res: number[] = [];
+  const cx = cell % g.w;
+  const cy = (cell / g.w) | 0;
+  for (let k = 0; k < 8; k++) {
+    const nx = cx + D8_DX[k];
+    const ny = cy + D8_DY[k];
+    if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h) continue;
+    const n = ny * g.w + nx;
+    if (downstream(n, dir, g.w) === cell) res.push(n);
+  }
+  return res;
+}
+
 /** Cellules amont d'un exutoire (délimitation du bassin versant). */
-function upstreamMask(outlet: number, dir: Int8Array): Uint8Array {
-  const mask = new Uint8Array(SIZE);
+export function upstreamMask(outlet: number, dir: Int8Array, g: GridDims = SYN): Uint8Array {
+  const mask = new Uint8Array(g.w * g.h);
   const stack = [outlet];
   mask[outlet] = 1;
   while (stack.length) {
     const c = stack.pop()!;
-    const cx = c % N;
-    const cy = (c / N) | 0;
-    for (let k = 0; k < 8; k++) {
-      const nx = cx + D8_DX[k];
-      const ny = cy + D8_DY[k];
-      if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
-      const n = idx(nx, ny);
+    for (const n of upstreamNeighbors(c, dir, g)) {
       if (mask[n]) continue;
-      if (downstream(n, dir) === c) {
-        mask[n] = 1;
-        stack.push(n);
-      }
+      mask[n] = 1;
+      stack.push(n);
     }
   }
   return mask;
 }
 
 /** Height Above Nearest Drainage : dénivelé jusqu'au premier cours d'eau rencontré à l'aval. */
-function computeHand(dem: Float64Array, dir: Int8Array, isDrain: Uint8Array, orderDesc: Int32Array) {
-  const hand = new Float64Array(SIZE);
-  const drain = new Int32Array(SIZE).fill(-1);
+function computeHand(dem: Float64Array, dir: Int8Array, isDrain: Uint8Array, orderDesc: Int32Array, w = N) {
+  const size = dem.length;
+  const hand = new Float64Array(size);
+  const drain = new Int32Array(size).fill(-1);
   // Parcours de l'aval vers l'amont : la cellule aval est toujours résolue avant.
-  for (let o = SIZE - 1; o >= 0; o--) {
+  for (let o = size - 1; o >= 0; o--) {
     const i = orderDesc[o];
     if (isDrain[i]) {
       drain[i] = i;
       hand[i] = 0;
       continue;
     }
-    const d = downstream(i, dir);
+    const d = downstream(i, dir, w);
     if (d < 0 || drain[d] < 0) continue;
     drain[i] = drain[d];
     hand[i] = dem[i] - dem[drain[d]];
@@ -297,7 +362,15 @@ export interface Poi {
 
 export interface TerrainModel {
   basinId: string;
-  elev: Float64Array; // m
+  /** Origine du relief : généré (bassins de démonstration V4) ou importé (MNT réel) */
+  source: 'synthetic' | 'imported';
+  /** Grille d'analyse : dimensions et pas réels */
+  grid: GridSpec;
+  /** Cellules renseignées (1) / NoData (0) ; null si toutes sont valides */
+  valid: Uint8Array | null;
+  /** Géoréférencement (MNT importé seulement) */
+  georef: DemGeoref | null;
+  elev: Float64Array; // m (NaN pour NoData)
   dir: Int8Array;
   acc: Float64Array; // cellules
   mask: Uint8Array;
@@ -305,11 +378,15 @@ export interface TerrainModel {
   slopeDeg: Float32Array;
   hand: Float64Array;
   drain: Int32Array;
+  /** Classe d'occupation du sol (0-5), 255 si indisponible (MNT importé) */
   landCover: Uint8Array;
+  /** L'occupation du sol, les zonages, les stations et les enjeux existent-ils ? (synthétique seulement) */
+  hasLandCover: boolean;
   urbanGrowthOrder: Int32Array; // cellules candidates à l'urbanisation, par proximité
   zones: { natura2000: Uint8Array; znieff: Uint8Array; trameBleue: Uint8Array };
   outlet: number;
   accOutlet: number;
+  /** Pas moyen (km) = √(dx·dy) */
   cellKm: number;
   cellAreaKm2: number;
   maskCount: number;
@@ -345,7 +422,195 @@ export interface TerrainStats {
 }
 
 const FLOOD_DRAIN_ACC = 22; // seuil (cellules) du réseau servant à modeler les plaines alluviales
-const HAND_DRAIN_ACC = 70; // seuil (cellules) du réseau de référence pour le calcul HAND final
+const HAND_DRAIN_ACC = 70; // seuil (cellules) du réseau de référence pour le calcul HAND final (bassins synthétiques)
+
+/** Partie commune du modèle de terrain, indépendante de l'origine du relief. */
+type TerrainCore = Omit<TerrainModel, 'landCover' | 'hasLandCover' | 'urbanGrowthOrder' | 'zones' | 'stations' | 'pois' | 'stats'> & {
+  stats: Omit<TerrainStats, 'landCoverKm2' | 'landCoverPercent' | 'compositeC' | 'zonesKm2' | 'zonesPercent'>;
+};
+
+interface FinishInput {
+  basinId: string;
+  source: TerrainModel['source'];
+  grid: GridSpec;
+  valid: Uint8Array | null;
+  georef: DemGeoref | null;
+  filled: Float64Array;
+  dir: Int8Array;
+  orderDesc: Int32Array;
+  acc: Float64Array;
+  outlet: number;
+  mask: Uint8Array;
+  /** Seuil (cellules) du réseau de référence HAND */
+  handDrainCells: number;
+  /** Largeur des classes de l'histogramme altimétrique (m) */
+  binM: number;
+}
+
+/**
+ * Analyse commune à tout MNT conditionné (comblé, directions et accumulation
+ * calculées) : HAND, pentes de Horn, talweg principal, statistiques
+ * morphométriques. Les distances utilisent les pas réels dx, dy de la grille.
+ */
+function finishTerrain(f: FinishInput): TerrainCore {
+  const { grid, filled, dir, orderDesc, acc, outlet, mask } = f;
+  const { w, h } = grid;
+  const size = w * h;
+  const at = (x: number, y: number) => y * w + x;
+  const accOutlet = acc[outlet];
+  let maskCount = 0;
+  for (let i = 0; i < size; i++) maskCount += mask[i];
+  const cellAreaKm2 = grid.dxKm * grid.dyKm;
+  const cellKm = Math.sqrt(cellAreaKm2);
+  const dxM = grid.dxKm * 1000;
+  const dyM = grid.dyKm * 1000;
+  const stepKm = d8LengthsKm(grid.dxKm, grid.dyKm);
+
+  const isDrain = new Uint8Array(size);
+  for (let i = 0; i < size; i++) isDrain[i] = acc[i] >= f.handDrainCells ? 1 : 0;
+  const { hand, drain } = computeHand(filled, dir, isDrain, orderDesc, w);
+
+  // 7. Pentes (Horn) ; une cellule voisine NoData est remplacée par la cellule centrale
+  const slopeDeg = new Float32Array(size);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const c0 = filled[at(x, y)];
+      if (Number.isNaN(c0)) continue;
+      const z = (xx: number, yy: number) => {
+        const v = filled[at(clamp(xx, 0, w - 1), clamp(yy, 0, h - 1))];
+        return Number.isNaN(v) ? c0 : v;
+      };
+      const dzdx =
+        (z(x + 1, y - 1) + 2 * z(x + 1, y) + z(x + 1, y + 1) - (z(x - 1, y - 1) + 2 * z(x - 1, y) + z(x - 1, y + 1))) /
+        (8 * dxM);
+      const dzdy =
+        (z(x - 1, y + 1) + 2 * z(x, y + 1) + z(x + 1, y + 1) - (z(x - 1, y - 1) + 2 * z(x, y - 1) + z(x + 1, y - 1))) /
+        (8 * dyM);
+      slopeDeg[at(x, y)] = (Math.atan(Math.hypot(dzdx, dzdy)) * 180) / Math.PI;
+    }
+  }
+
+  // Talweg principal : remontée depuis l'exutoire selon l'accumulation maximale
+  const mainStemList: number[] = [];
+  {
+    let c = outlet;
+    while (c >= 0) {
+      mainStemList.push(c);
+      const ups = upstreamNeighbors(c, dir, grid);
+      if (!ups.length) break;
+      c = ups.reduce((a, b) => (acc[a] >= acc[b] ? a : b));
+    }
+  }
+  const mainStem = Int32Array.from(mainStemList);
+  let mainChannelLengthKm = 0;
+  for (let k = 1; k < mainStem.length; k++) mainChannelLengthKm += stepKm[dir[mainStem[k]]];
+  // Pente moyenne du talweg sur 10 %-85 % de la longueur (méthode classique)
+  const i10 = mainStem[Math.floor(mainStem.length * 0.1)];
+  const i85 = mainStem[Math.floor(mainStem.length * 0.85)];
+  const mainChannelSlope = Math.max(0.0008, (filled[i85] - filled[i10]) / Math.max(1e-9, mainChannelLengthKm * 750));
+
+  // Statistiques altimétriques ; périmètre = arêtes de cellules en bordure du masque
+  const elevs: number[] = [];
+  let slopeSum = 0;
+  let slopePctSum = 0;
+  let perimeterKmRaw = 0;
+  for (let i = 0; i < size; i++) {
+    if (!mask[i]) continue;
+    elevs.push(filled[i]);
+    slopeSum += slopeDeg[i];
+    slopePctSum += Math.tan((slopeDeg[i] * Math.PI) / 180) * 100;
+    const x = i % w;
+    const y = (i / w) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx;
+      const ny = y + dy;
+      // une arête verticale (voisin en x) mesure dy, une arête horizontale mesure dx
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || !mask[at(nx, ny)]) perimeterKmRaw += dx !== 0 ? grid.dyKm : grid.dxKm;
+    }
+  }
+  elevs.sort((a, b) => a - b);
+  const minE = elevs[0];
+  const maxE = elevs[elevs.length - 1];
+  const meanE = elevs.reduce((s, e) => s + e, 0) / elevs.length;
+  const medianE = elevs[Math.floor(elevs.length / 2)];
+  const areaKm2 = maskCount * cellAreaKm2;
+  // Correction de l'effet « escalier » du contour raster (facteur π/4)
+  const perimeterKm = perimeterKmRaw * (Math.PI / 4);
+  const graveliusKc = (0.282 * perimeterKm) / Math.sqrt(areaKm2);
+  const hypsometricCurve: TerrainStats['hypsometricCurve'] = [];
+  for (let k = 0; k <= 40; k++) {
+    const hRel = 1 - k / 40;
+    const alt = minE + hRel * (maxE - minE);
+    // proportion de surface au-dessus de alt
+    let lo = 0;
+    let hi = elevs.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (elevs[mid] < alt) lo = mid + 1;
+      else hi = mid;
+    }
+    hypsometricCurve.push({ aRel: (elevs.length - lo) / elevs.length, hRel, altM: alt });
+  }
+  const histogram: TerrainStats['elevationHistogram'] = [];
+  const binM = f.binM;
+  for (let from = Math.floor(minE / binM) * binM; from < maxE; from += binM) {
+    const count = elevs.filter((e) => e >= from && e < from + binM).length;
+    histogram.push({ fromM: from, toM: from + binM, areaKm2: count * cellAreaKm2 });
+  }
+  // Rectangle équivalent
+  const disc = 1 - Math.pow(1.128 / graveliusKc, 2);
+  const equivalentRectangle =
+    graveliusKc > 1.128
+      ? {
+          lengthKm: ((graveliusKc * Math.sqrt(areaKm2)) / 1.128) * (1 + Math.sqrt(disc)),
+          widthKm: ((graveliusKc * Math.sqrt(areaKm2)) / 1.128) * (1 - Math.sqrt(disc)),
+        }
+      : null;
+  // Temps de concentration de Giandotti (h)
+  const concentrationTimeH =
+    (4 * Math.sqrt(areaKm2) + 1.5 * mainChannelLengthKm) / (0.8 * Math.sqrt(Math.max(1, meanE - minE)));
+
+  return {
+    basinId: f.basinId,
+    source: f.source,
+    grid,
+    valid: f.valid,
+    georef: f.georef,
+    elev: filled,
+    dir,
+    acc,
+    mask,
+    orderDesc,
+    slopeDeg,
+    hand,
+    drain,
+    outlet,
+    accOutlet,
+    cellKm,
+    cellAreaKm2,
+    maskCount,
+    mainStem,
+    stats: {
+      areaKm2,
+      perimeterKm,
+      graveliusKc,
+      minElevationM: minE,
+      maxElevationM: maxE,
+      meanElevationM: meanE,
+      medianElevationM: medianE,
+      reliefM: maxE - minE,
+      meanSlopeDeg: slopeSum / maskCount,
+      meanSlopePercent: slopePctSum / maskCount,
+      hypsometricIntegral: (meanE - minE) / (maxE - minE),
+      hypsometricCurve,
+      elevationHistogram: histogram,
+      mainChannelLengthKm,
+      mainChannelSlope,
+      equivalentRectangle,
+      concentrationTimeH,
+    },
+  };
+}
 
 export function buildTerrain(def: BasinDefinition): TerrainModel {
   // 1-4. MNT brut, comblement, D8, accumulation
@@ -443,124 +708,26 @@ export function buildTerrain(def: BasinDefinition): TerrainModel {
   let maskCount = 0;
   for (let i = 0; i < SIZE; i++) maskCount += mask[i];
   const cellKm = Math.sqrt(def.targetAreaKm2 / maskCount);
-  const cellM = cellKm * 1000;
   const cellAreaKm2 = cellKm * cellKm;
 
-  const isDrain = new Uint8Array(SIZE);
-  for (let i = 0; i < SIZE; i++) isDrain[i] = acc[i] >= HAND_DRAIN_ACC ? 1 : 0;
-  const { hand, drain } = computeHand(filled, dir, isDrain, orderDesc);
-
-  // 7. Pentes (Horn)
-  const slopeDeg = new Float32Array(SIZE);
-  const z = (x: number, y: number) => filled[idx(clamp(x, 0, N - 1), clamp(y, 0, N - 1))];
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      const dzdx =
-        (z(x + 1, y - 1) + 2 * z(x + 1, y) + z(x + 1, y + 1) - (z(x - 1, y - 1) + 2 * z(x - 1, y) + z(x - 1, y + 1))) /
-        (8 * cellM);
-      const dzdy =
-        (z(x - 1, y + 1) + 2 * z(x, y + 1) + z(x + 1, y + 1) - (z(x - 1, y - 1) + 2 * z(x, y - 1) + z(x + 1, y - 1))) /
-        (8 * cellM);
-      slopeDeg[idx(x, y)] = (Math.atan(Math.hypot(dzdx, dzdy)) * 180) / Math.PI;
-    }
-  }
-
-  // Talweg principal : remontée depuis l'exutoire selon l'accumulation maximale
-  const mainStemList: number[] = [];
-  {
-    let c = outlet;
-    const upstreamNeighbors = (cell: number) => {
-      const res: number[] = [];
-      const cx = cell % N;
-      const cy = (cell / N) | 0;
-      for (let k = 0; k < 8; k++) {
-        const nx = cx + D8_DX[k];
-        const ny = cy + D8_DY[k];
-        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
-        const n = idx(nx, ny);
-        if (downstream(n, dir) === cell) res.push(n);
-      }
-      return res;
-    };
-    while (c >= 0) {
-      mainStemList.push(c);
-      const ups = upstreamNeighbors(c);
-      if (!ups.length) break;
-      c = ups.reduce((a, b) => (acc[a] >= acc[b] ? a : b));
-    }
-  }
-  const mainStem = Int32Array.from(mainStemList);
-  let mainLenCells = 0;
-  for (let k = 0; k < mainStem.length - 1; k++) {
-    const a = mainStem[k];
-    const b = mainStem[k + 1];
-    mainLenCells += (a % N !== b % N && ((a / N) | 0) !== ((b / N) | 0)) ? Math.SQRT2 : 1;
-  }
-  const mainChannelLengthKm = mainLenCells * cellKm;
-  // Pente moyenne du talweg sur 10 %-85 % de la longueur (méthode classique)
-  const i10 = mainStem[Math.floor(mainStem.length * 0.1)];
-  const i85 = mainStem[Math.floor(mainStem.length * 0.85)];
-  const mainChannelSlope = Math.max(0.0008, (filled[i85] - filled[i10]) / (mainChannelLengthKm * 750));
-
-  // Statistiques altimétriques
-  const elevs: number[] = [];
-  let slopeSum = 0;
-  let slopePctSum = 0;
-  let perimeterEdges = 0;
-  for (let i = 0; i < SIZE; i++) {
-    if (!mask[i]) continue;
-    elevs.push(filled[i]);
-    slopeSum += slopeDeg[i];
-    slopePctSum += Math.tan((slopeDeg[i] * Math.PI) / 180) * 100;
-    const x = i % N;
-    const y = (i / N) | 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx;
-      const ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= N || ny >= N || !mask[idx(nx, ny)]) perimeterEdges++;
-    }
-  }
-  elevs.sort((a, b) => a - b);
-  const minE = elevs[0];
-  const maxE = elevs[elevs.length - 1];
-  const meanE = elevs.reduce((s, e) => s + e, 0) / elevs.length;
-  const medianE = elevs[Math.floor(elevs.length / 2)];
-  const areaKm2 = maskCount * cellAreaKm2;
-  // Correction de l'effet « escalier » du contour raster (facteur π/4)
-  const perimeterKm = perimeterEdges * cellKm * (Math.PI / 4);
-  const graveliusKc = (0.282 * perimeterKm) / Math.sqrt(areaKm2);
-  const hypsometricCurve: TerrainStats['hypsometricCurve'] = [];
-  for (let k = 0; k <= 40; k++) {
-    const hRel = 1 - k / 40;
-    const alt = minE + hRel * (maxE - minE);
-    // proportion de surface au-dessus de alt
-    let lo = 0;
-    let hi = elevs.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (elevs[mid] < alt) lo = mid + 1;
-      else hi = mid;
-    }
-    hypsometricCurve.push({ aRel: (elevs.length - lo) / elevs.length, hRel, altM: alt });
-  }
-  const histogram: TerrainStats['elevationHistogram'] = [];
-  const binM = range > 2000 ? 200 : 150;
-  for (let from = Math.floor(minE / binM) * binM; from < maxE; from += binM) {
-    const count = elevs.filter((e) => e >= from && e < from + binM).length;
-    histogram.push({ fromM: from, toM: from + binM, areaKm2: count * cellAreaKm2 });
-  }
-  // Rectangle équivalent
-  const disc = 1 - Math.pow(1.128 / graveliusKc, 2);
-  const equivalentRectangle =
-    graveliusKc > 1.128
-      ? {
-          lengthKm: ((graveliusKc * Math.sqrt(areaKm2)) / 1.128) * (1 + Math.sqrt(disc)),
-          widthKm: ((graveliusKc * Math.sqrt(areaKm2)) / 1.128) * (1 - Math.sqrt(disc)),
-        }
-      : null;
-  // Temps de concentration de Giandotti (h)
-  const concentrationTimeH =
-    (4 * Math.sqrt(areaKm2) + 1.5 * mainChannelLengthKm) / (0.8 * Math.sqrt(Math.max(1, meanE - minE)));
+  const core = finishTerrain({
+    basinId: def.id,
+    source: 'synthetic',
+    grid: { w: N, h: N, dxKm: cellKm, dyKm: cellKm },
+    valid: null,
+    georef: null,
+    filled,
+    dir,
+    orderDesc,
+    acc,
+    outlet,
+    mask,
+    handDrainCells: HAND_DRAIN_ACC,
+    binM: range > 2000 ? 200 : 150,
+  });
+  const { hand, drain, slopeDeg, mainStem } = core;
+  const mainStemList = Array.from(mainStem);
+  const { minElevationM: minE, maxElevationM: maxE } = core.stats;
 
   // 8. Occupation du sol
   const lcNoise = createPerlin(def.seed * 3 + 101);
@@ -763,44 +930,15 @@ export function buildTerrain(def: BasinDefinition): TerrainModel {
   });
 
   return {
-    basinId: def.id,
-    elev: filled,
-    dir,
-    acc,
-    mask,
-    orderDesc,
-    slopeDeg,
-    hand,
-    drain,
+    ...core,
     landCover,
+    hasLandCover: true,
     urbanGrowthOrder,
     zones: { natura2000, znieff, trameBleue },
-    outlet,
-    accOutlet,
-    cellKm,
-    cellAreaKm2,
-    maskCount,
-    mainStem,
     stations,
     pois,
     stats: {
-      areaKm2,
-      perimeterKm,
-      graveliusKc,
-      minElevationM: minE,
-      maxElevationM: maxE,
-      meanElevationM: meanE,
-      medianElevationM: medianE,
-      reliefM: maxE - minE,
-      meanSlopeDeg: slopeSum / maskCount,
-      meanSlopePercent: slopePctSum / maskCount,
-      hypsometricIntegral: (meanE - minE) / (maxE - minE),
-      hypsometricCurve,
-      elevationHistogram: histogram,
-      mainChannelLengthKm,
-      mainChannelSlope,
-      equivalentRectangle,
-      concentrationTimeH,
+      ...core.stats,
       landCoverKm2,
       landCoverPercent,
       compositeC,
@@ -811,6 +949,126 @@ export function buildTerrain(def: BasinDefinition): TerrainModel {
         union: nUnion * cellAreaKm2,
       },
       zonesPercent: (nUnion / maskCount) * 100,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Analyse d'un MNT importé (aucune modification du relief)
+// ---------------------------------------------------------------------------
+export interface DemAnalysisInput {
+  id: string;
+  /** Altitudes (m), ligne par ligne depuis le haut ; NaN = NoData */
+  elev: Float64Array;
+  grid: GridSpec;
+  georef?: DemGeoref | null;
+  /** Exutoire (indice de cellule) ; recalé sur l'accumulation maximale à ±3 cellules. Défaut : sortie la plus drainante. */
+  outlet?: number;
+  /** Coefficient de ruissellement retenu (hypothèse de l'utilisateur : pas d'occupation du sol réelle) */
+  runoffC: number;
+  /** Surface drainée (km²) définissant le réseau de référence de la HAND (défaut 10 km²) */
+  handDrainKm2?: number;
+}
+
+/** Pas « ronds » pour l'histogramme altimétrique. */
+function niceBin(range: number) {
+  const raw = range / 12;
+  for (const b of [5, 10, 20, 25, 50, 100, 150, 200, 250, 500]) if (b >= raw) return b;
+  return 1000;
+}
+
+/** Choix ou recalage de l'exutoire d'un MNT importé. */
+export function pickOutlet(acc: Float64Array, dir: Int8Array, g: GridDims, valid: Uint8Array | null, requested?: number) {
+  if (requested !== undefined && requested >= 0) {
+    const rx = requested % g.w;
+    const ry = (requested / g.w) | 0;
+    let best = -1;
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const x = rx + dx;
+        const y = ry + dy;
+        if (x < 0 || y < 0 || x >= g.w || y >= g.h) continue;
+        const i = y * g.w + x;
+        if (valid && !valid[i]) continue;
+        if (best < 0 || acc[i] > acc[best]) best = i;
+      }
+    }
+    if (best >= 0) return best;
+  }
+  let best = -1;
+  for (let i = 0; i < acc.length; i++) {
+    if (dir[i] !== -1 || (valid && !valid[i])) continue;
+    if (best < 0 || acc[i] > acc[best]) best = i;
+  }
+  return best;
+}
+
+/**
+ * Analyse hydrologique d'un MNT réel : comblement (Priority-Flood), D8,
+ * accumulation, délimitation depuis l'exutoire, HAND, pentes, morphométrie.
+ * Le relief n'est ni incisé, ni lissé, ni remis à l'échelle. Aucune
+ * occupation du sol, aucun zonage ni enjeu n'est inventé.
+ */
+export function analyzeDem(input: DemAnalysisInput): TerrainModel {
+  const { grid } = input;
+  const size = grid.w * grid.h;
+  if (input.elev.length !== size) throw new Error(`Taille de grille incohérente : ${input.elev.length} valeurs pour ${grid.w} × ${grid.h}`);
+  if (!(grid.dxKm > 0) || !(grid.dyKm > 0)) throw new Error('Pas de grille invalide');
+  const valid = new Uint8Array(size);
+  let nValid = 0;
+  for (let i = 0; i < size; i++) {
+    if (Number.isFinite(input.elev[i])) {
+      valid[i] = 1;
+      nValid++;
+    }
+  }
+  if (nValid < 16) throw new Error('Le MNT ne contient pas assez de cellules renseignées');
+  const { filled, dir } = priorityFlood(input.elev, 1e-5, grid, nValid === size ? undefined : valid);
+  const orderDesc = sortDescending(filled);
+  const acc = flowAccumulation(dir, orderDesc, grid.w);
+  const validOrNull = nValid === size ? null : valid;
+  const outlet = pickOutlet(acc, dir, grid, validOrNull, input.outlet);
+  if (outlet < 0) throw new Error('Aucun exutoire trouvé');
+  const mask = upstreamMask(outlet, dir, grid);
+  const cellAreaKm2 = grid.dxKm * grid.dyKm;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i < size; i++) {
+    if (!mask[i]) continue;
+    if (filled[i] < lo) lo = filled[i];
+    if (filled[i] > hi) hi = filled[i];
+  }
+  const core = finishTerrain({
+    basinId: input.id,
+    source: 'imported',
+    grid,
+    valid: validOrNull,
+    georef: input.georef ?? null,
+    filled,
+    dir,
+    orderDesc,
+    acc,
+    outlet,
+    mask,
+    handDrainCells: Math.max(4, Math.round((input.handDrainKm2 ?? 10) / cellAreaKm2)),
+    binM: niceBin(Math.max(1, hi - lo)),
+  });
+  const empty = () => new Uint8Array(size);
+  return {
+    ...core,
+    landCover: new Uint8Array(size).fill(255),
+    hasLandCover: false,
+    urbanGrowthOrder: new Int32Array(0),
+    zones: { natura2000: empty(), znieff: empty(), trameBleue: empty() },
+    stations: [],
+    pois: [],
+    stats: {
+      ...core.stats,
+      landCoverKm2: new Array(6).fill(0),
+      landCoverPercent: new Array(6).fill(0),
+      compositeC: input.runoffC,
+      zonesKm2: { natura2000: 0, znieff: 0, trameBleue: 0, union: 0 },
+      zonesPercent: 0,
     },
   };
 }
@@ -839,6 +1097,9 @@ export interface StreamNetwork {
 }
 
 export function computeNetwork(t: TerrainModel, thresholdCells: number): StreamNetwork {
+  const { w } = t.grid;
+  const SIZE = t.mask.length;
+  const stepKm = d8LengthsKm(t.grid.dxKm, t.grid.dyKm);
   const isStream = new Uint8Array(SIZE);
   for (let i = 0; i < SIZE; i++) isStream[i] = t.mask[i] && t.acc[i] >= thresholdCells ? 1 : 0;
   const order = new Uint8Array(SIZE);
@@ -859,9 +1120,9 @@ export function computeNetwork(t: TerrainModel, thresholdCells: number): StreamN
     if (ord > maxOrder) maxOrder = ord;
     // début d'un tronçon d'ordre `ord` si aucun affluent n'a cet ordre
     if (inCount[i] === 0 || maxIn[i] < ord) countByOrder[ord] = (countByOrder[ord] ?? 0) + 1;
-    const d = downstream(i, t.dir);
+    const d = downstream(i, t.dir, w);
     const k = t.dir[i];
-    lengthByOrder[ord] = (lengthByOrder[ord] ?? 0) + (k >= 0 ? D8_DIST[k] : 1) * t.cellKm;
+    lengthByOrder[ord] = (lengthByOrder[ord] ?? 0) + (k >= 0 ? stepKm[k] : t.cellKm);
     if (d >= 0 && isStream[d]) {
       inCount[d]++;
       if (ord > maxIn[d]) {
@@ -882,11 +1143,11 @@ export function computeNetwork(t: TerrainModel, thresholdCells: number): StreamN
     let c = start;
     for (;;) {
       visited[c] = 1;
-      pts.push([(c % N) + 0.5, ((c / N) | 0) + 0.5]);
-      const d = downstream(c, t.dir);
+      pts.push([(c % w) + 0.5, ((c / w) | 0) + 0.5]);
+      const d = downstream(c, t.dir, w);
       if (d < 0 || !isStream[d]) break;
       if (visited[d] || order[d] !== ord) {
-        pts.push([(d % N) + 0.5, ((d / N) | 0) + 0.5]);
+        pts.push([(d % w) + 0.5, ((d / w) | 0) + 0.5]);
         break;
       }
       c = d;
@@ -932,13 +1193,14 @@ function chaikin(pts: [number, number][]): [number, number][] {
 // ---------------------------------------------------------------------------
 export function simulateLandCover(t: TerrainModel, urbanDeltaPoints: number): Uint8Array {
   const out = new Uint8Array(t.landCover);
+  if (!t.hasLandCover) return out;
   if (urbanDeltaPoints > 0) {
     const cells = Math.round((urbanDeltaPoints / 100) * t.maskCount);
     for (let k = 0; k < Math.min(cells, t.urbanGrowthOrder.length); k++) out[t.urbanGrowthOrder[k]] = 0;
   } else if (urbanDeltaPoints < 0) {
     // Désimperméabilisation : renaturation des cellules urbaines les plus périphériques
     const urban: number[] = [];
-    for (let i = 0; i < SIZE; i++) if (t.mask[i] && out[i] === 0) urban.push(i);
+    for (let i = 0; i < t.mask.length; i++) if (t.mask[i] && out[i] === 0) urban.push(i);
     urban.sort((a, b) => t.hand[b] - t.hand[a]);
     const cells = Math.min(urban.length, Math.round((-urbanDeltaPoints / 100) * t.maskCount));
     for (let k = 0; k < cells; k++) out[urban[k]] = k % 3 === 0 ? 1 : 2;
@@ -948,7 +1210,10 @@ export function simulateLandCover(t: TerrainModel, urbanDeltaPoints: number): Ui
 
 export function landCoverStats(t: TerrainModel, lc: Uint8Array) {
   const count = new Array(6).fill(0);
-  for (let i = 0; i < SIZE; i++) if (t.mask[i]) count[lc[i]]++;
+  if (!t.hasLandCover) {
+    return { percent: count.slice(), km2: count.slice(), compositeC: t.stats.compositeC };
+  }
+  for (let i = 0; i < lc.length; i++) if (t.mask[i]) count[lc[i]]++;
   const percent = count.map((c) => (c / t.maskCount) * 100);
   const km2 = count.map((c) => c * t.cellAreaKm2);
   const compositeC = count.reduce((s, c, k) => s + c * LC_C[k], 0) / t.maskCount;
@@ -961,8 +1226,9 @@ export function landCoverStats(t: TerrainModel, lc: Uint8Array) {
 export function cellInfo(t: TerrainModel, x: number, y: number) {
   const cx = Math.floor(x);
   const cy = Math.floor(y);
-  if (cx < 0 || cy < 0 || cx >= N || cy >= N) return null;
-  const i = idx(cx, cy);
+  if (cx < 0 || cy < 0 || cx >= t.grid.w || cy >= t.grid.h) return null;
+  const i = cy * t.grid.w + cx;
+  if (t.valid && !t.valid[i]) return null;
   return {
     i,
     inside: !!t.mask[i],
@@ -976,4 +1242,5 @@ export function cellInfo(t: TerrainModel, x: number, y: number) {
 }
 
 export const gridIndex = idx;
+/** Nombre de cellules de la grille synthétique 144 × 144 (V4). Pour un modèle donné, utiliser `t.mask.length`. */
 export const GRID_SIZE = SIZE;

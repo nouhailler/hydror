@@ -5,7 +5,7 @@
  */
 import { BasinDefinition } from '../types';
 import { RETURN_PERIODS } from '../data/basins';
-import { GRID_SIZE, TerrainModel } from './hydro';
+import { TerrainModel } from './hydro';
 
 /** Superficie au-delà de laquelle la méthode rationnelle est appliquée hors de son domaine usuel. */
 export const RATIONAL_METHOD_MAX_AREA_KM2 = 10;
@@ -156,7 +156,7 @@ const MIN_FLOOD_DRAIN = 70; // cellules : on ne cartographie pas l'inondation de
  * (Δh croît avec q).
  */
 export function floodExtent(t: TerrainModel, def: BasinDefinition, q: number, qBase: number): FloodResult {
-  const depth = new Float32Array(GRID_SIZE);
+  const depth = new Float32Array(t.mask.length);
   const riseCache = new Map<number, number>();
   const riseAt = (d: number) => {
     let r = riseCache.get(d);
@@ -175,7 +175,7 @@ export function floodExtent(t: TerrainModel, def: BasinDefinition, q: number, qB
   let urban = 0;
   let agri = 0;
   let maxDepth = 0;
-  for (let i = 0; i < GRID_SIZE; i++) {
+  for (let i = 0; i < t.mask.length; i++) {
     if (!t.mask[i]) continue;
     const d = t.drain[i];
     if (d < 0 || t.acc[d] < MIN_FLOOD_DRAIN) continue;

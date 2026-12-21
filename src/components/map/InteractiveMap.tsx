@@ -16,7 +16,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
-import { cellInfo, GRID } from '../../lib/hydro';
+import { cellInfo } from '../../lib/hydro';
 import { formatLocalKm, LOCAL_CRS } from '../../data/provenance';
 import { exportGeoJson, exportPng, exportSvg, exportTelemetryCsv } from '../../lib/export';
 import { LAND_COVER_CLASSES } from '../../data/basins';
@@ -27,7 +27,6 @@ import { MapLegend } from './MapLegend';
 import { Terrain3D } from './Terrain3D';
 import { cx, fmt, IconButton } from '../ui/ui';
 
-const N = GRID;
 
 interface View {
   cx: number;
@@ -117,7 +116,7 @@ export function InteractiveMap({
 
   const clampView = (nv: View): View => {
     const s = Math.min(fit.s * 10, Math.max(fit.s * 0.6, nv.s));
-    return { s, cx: Math.min(N, Math.max(0, nv.cx)), cy: Math.min(N, Math.max(0, nv.cy)) };
+    return { s, cx: Math.min(terrain.grid.w, Math.max(0, nv.cx)), cy: Math.min(terrain.grid.h, Math.max(0, nv.cy)) };
   };
 
   const toGrid = (clientX: number, clientY: number) => {
@@ -209,12 +208,15 @@ export function InteractiveMap({
   const info = hover ? cellInfo(terrain, hover.x, hover.y) : null;
   const measureKm = useMemo(() => {
     let d = 0;
-    for (let i = 1; i < measure.length; i++) d += Math.hypot(measure[i][0] - measure[i - 1][0], measure[i][1] - measure[i - 1][1]);
-    return d * terrain.cellKm;
-  }, [measure, terrain.cellKm]);
+    const { dxKm, dyKm } = terrain.grid;
+    for (let i = 1; i < measure.length; i++)
+      d += Math.hypot((measure[i][0] - measure[i - 1][0]) * dxKm, (measure[i][1] - measure[i - 1][1]) * dyKm);
+    return d;
+  }, [measure, terrain.grid]);
 
-  const scaleKm = niceScale((110 / v.s) * terrain.cellKm);
-  const scalePx = (scaleKm / terrain.cellKm) * v.s;
+  // Échelle horizontale : une unité SVG = une colonne de largeur dxKm
+  const scaleKm = niceScale((110 / v.s) * terrain.grid.dxKm);
+  const scalePx = (scaleKm / terrain.grid.dxKm) * v.s;
   const fname = `hydrosphere-${def.id}-carte`;
 
   const doExport = async (kind: 'svg' | 'png' | 'geojson' | 'csv') => {
@@ -426,7 +428,7 @@ export function InteractiveMap({
               </div>
             </div>
             <span className="font-mono text-[10px] text-ink-400 hidden sm:inline" title={LOCAL_CRS}>
-              Repère local · maille {Math.round(terrain.cellKm * 1000)} m
+              {terrain.source === 'imported' ? 'MNT importé' : 'Repère local'} · maille {Math.round(terrain.grid.dxKm * 1000)}{terrain.grid.dyKm !== terrain.grid.dxKm ? `×${Math.round(terrain.grid.dyKm * 1000)}` : ''} m
             </span>
           </div>
         </div>

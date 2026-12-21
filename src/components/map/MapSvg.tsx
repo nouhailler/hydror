@@ -1,5 +1,5 @@
 import React, { useId, useMemo } from 'react';
-import { GRID, StreamNetwork, TerrainModel } from '../../lib/hydro';
+import { StreamNetwork, TerrainModel } from '../../lib/hydro';
 import { floodDataUrl, streamPath } from '../../lib/render';
 import { getBaseRaster, getBoundary, getContours, getZoneOutlines } from '../../state/useMapAssets';
 import { BasinDefinition, LayerState, StationLive, StationStatus } from '../../types';
@@ -13,7 +13,12 @@ export const STATUS_COLORS: Record<StationStatus, string> = {
 export const ORDER_COLORS = ['#bae6fd', '#93c5fd', '#7dd3fc', '#38bdf8', '#22d3ee', '#67e8f9', '#a5f3fc', '#cffafe'];
 export const ORDER_WIDTH = (o: number) => 0.7 + o * 0.75;
 
-const N = GRID;
+/**
+ * Unité graphique : les symboles (stations, exutoire, flèches, décorations)
+ * sont dessinés en unités de grille et calibrés pour la grille 144 × 144 ;
+ * on les agrandit proportionnellement pour les grilles importées plus grandes.
+ */
+export const symbolUnit = (t: TerrainModel) => Math.max(t.grid.w, t.grid.h) / 144;
 
 export interface MapSvgProps {
   def: BasinDefinition;
@@ -52,7 +57,7 @@ export function MapSvg({
   terrain,
   network,
   layers,
-  viewBox = `0 0 ${N} ${N}`,
+  viewBox,
   symbolScale = 1,
   baseRasterOverride,
   floodDepth,
@@ -68,23 +73,29 @@ export function MapSvg({
   print,
   ...handlers
 }: MapSvgProps) {
+  const W = terrain.grid.w;
+  const H = terrain.grid.h;
+  const u = symbolUnit(terrain);
+  const vb = viewBox ?? `0 0 ${W} ${H}`;
   const raster = baseRasterOverride ?? getBaseRaster(terrain, layers.base);
   const boundary = getBoundary(terrain);
   const contours = layers.contours ? getContours(terrain) : [];
   const zones = layers.zones ? getZoneOutlines(terrain) : null;
-  const floodUrl = useMemo(() => (floodDepth ? floodDataUrl(floodDepth) : null), [floodDepth]);
+  const floodUrl = useMemo(() => (floodDepth ? floodDataUrl(floodDepth, terrain.grid) : null), [floodDepth, terrain.grid]);
   const reactId = useId();
   const uid = `${def.id}-${reactId.replace(/[^a-zA-Z0-9]/g, '')}`;
-  const k = symbolScale;
+  const k = symbolScale / u;
 
   const flowArrows = useMemo(() => {
     if (!layers.flowDirections) return [];
     const res: { x: number; y: number; a: number; w: number }[] = [];
-    for (let y = 2; y < N; y += 4) {
-      for (let x = 2; x < N; x += 4) {
-        const i = y * N + x;
+    const step = Math.max(4, Math.round(4 * u));
+    const accRef = Math.log10(Math.max(10, terrain.accOutlet)) / 1.3;
+    for (let y = 2; y < H; y += step) {
+      for (let x = 2; x < W; x += step) {
+        const i = y * W + x;
         if (!terrain.mask[i] || terrain.dir[i] < 0) continue;
-        res.push({ x: x + 0.5, y: y + 0.5, a: terrain.dir[i] * 45, w: Math.min(1, Math.log10(terrain.acc[i]) / 3) });
+        res.push({ x: x + 0.5, y: y + 0.5, a: terrain.dir[i] * 45, w: Math.min(1, Math.log10(terrain.acc[i]) / accRef) });
       }
     }
     return res;
@@ -97,12 +108,13 @@ export function MapSvg({
   }, [network]);
 
   const stationsById = new Map(telemetry?.map((t) => [t.id, t]) ?? []);
-  const scaleKm = staticDecorations?.scale ? niceScale(terrain.cellKm * 36) : 0;
+  const scaleKm = staticDecorations?.scale ? niceScale(terrain.grid.dxKm * W * 0.25) : 0;
+  const scaleLen = scaleKm / terrain.grid.dxKm;
 
   return (
     <svg
       ref={svgRef}
-      viewBox={viewBox}
+      viewBox={vb}
       xmlns="http://www.w3.org/2000/svg"
       xmlnsXlink="http://www.w3.org/1999/xlink"
       className={className}
@@ -128,15 +140,15 @@ export function MapSvg({
         </pattern>
       </defs>
 
-      <rect x={-N} y={-N} width={N * 3} height={N * 3} fill={print ? '#eef2f7' : '#050c18'} />
+      <rect x={-W} y={-H} width={W * 3} height={H * 3} fill={print ? '#eef2f7' : '#050c18'} />
 
       {/* Fond raster */}
       <image
         href={raster}
         x={0}
         y={0}
-        width={N}
-        height={N}
+        width={W}
+        height={H}
         preserveAspectRatio="none"
         clipPath={layers.outside ? undefined : `url(#clip-${uid})`}
         style={{ imageRendering: layers.base === 'landcover' || layers.base === 'accumulation' ? 'pixelated' : 'auto' }}
@@ -169,7 +181,7 @@ export function MapSvg({
 
       {/* Emprise inondée */}
       {layers.flood && floodUrl && (
-        <image href={floodUrl} x={0} y={0} width={N} height={N} preserveAspectRatio="none" style={{ imageRendering: 'auto' }} opacity={0.92} />
+        <image href={floodUrl} x={0} y={0} width={W} height={H} preserveAspectRatio="none" style={{ imageRendering: 'auto' }} opacity={0.92} />
       )}
 
       {/* Limite du bassin versant */}
@@ -184,7 +196,7 @@ export function MapSvg({
       {layers.flowDirections && (
         <g fill={print ? '#0f172a' : '#e0f2fe'}>
           {flowArrows.map((a, i) => (
-            <path key={i} d={ARROW} transform={`translate(${a.x} ${a.y}) rotate(${a.a}) scale(${0.7 + a.w * 0.6})`} opacity={0.45 + a.w * 0.45} />
+            <path key={i} d={ARROW} transform={`translate(${a.x} ${a.y}) rotate(${a.a}) scale(${(0.7 + a.w * 0.6) * u})`} opacity={0.45 + a.w * 0.45} />
           ))}
         </g>
       )}
@@ -247,7 +259,7 @@ export function MapSvg({
         })}
 
       {/* Exutoire */}
-      <g transform={`translate(${(terrain.outlet % N) + 0.5} ${Math.floor(terrain.outlet / N) - 1.5}) scale(${0.6 / k})`}>
+      <g transform={`translate(${(terrain.outlet % W) + 0.5} ${Math.floor(terrain.outlet / W) + 0.5 - 2 * u}) scale(${0.6 / k})`}>
         <path d="M0 3.2 L-2.6 -1.6 L2.6 -1.6 Z" fill="#5eead4" stroke="#020617" strokeWidth="0.6" />
       </g>
 
@@ -289,7 +301,7 @@ export function MapSvg({
       {staticDecorations && (
         <g fontFamily="Inter Variable, Inter, sans-serif">
           {staticDecorations.north && (
-            <g transform={`translate(${N - 10} 11)`}>
+            <g transform={`translate(${W - 10 * u} ${11 * u}) scale(${u})`}>
               <circle r="6.2" fill={print ? '#ffffff' : '#0b1628'} fillOpacity="0.9" stroke={print ? '#94a3b8' : '#334155'} strokeWidth="0.4" />
               <path d="M0 -4.6 L2 1.4 L0 0.4 L-2 1.4 Z" fill={print ? '#0f172a' : '#e2e8f0'} />
               <path d="M0 0.4 L2 1.4 L0 4.4 L-2 1.4 Z" fill={print ? '#94a3b8' : '#475569'} />
@@ -299,14 +311,14 @@ export function MapSvg({
             </g>
           )}
           {staticDecorations.scale && (
-            <g transform={`translate(6 ${N - 7})`}>
-              <rect x={-2} y={-6} width={scaleKm / terrain.cellKm + 4} height={9} rx={1.5} fill={print ? '#ffffff' : '#0b1628'} fillOpacity="0.85" />
-              <rect x={0} y={0} width={scaleKm / terrain.cellKm / 2} height={1.4} fill={print ? '#0f172a' : '#e2e8f0'} />
-              <rect x={scaleKm / terrain.cellKm / 2} y={0} width={scaleKm / terrain.cellKm / 2} height={1.4} fill={print ? '#94a3b8' : '#64748b'} />
-              <text x={0} y={-1.6} fontSize="3" fill={print ? '#0f172a' : '#e2e8f0'}>
+            <g transform={`translate(${6 * u} ${H - 7 * u})`}>
+              <rect x={-2 * u} y={-6 * u} width={scaleLen + 4 * u} height={9 * u} rx={1.5 * u} fill={print ? '#ffffff' : '#0b1628'} fillOpacity="0.85" />
+              <rect x={0} y={0} width={scaleLen / 2} height={1.4 * u} fill={print ? '#0f172a' : '#e2e8f0'} />
+              <rect x={scaleLen / 2} y={0} width={scaleLen / 2} height={1.4 * u} fill={print ? '#94a3b8' : '#64748b'} />
+              <text x={0} y={-1.6 * u} fontSize={3 * u} fill={print ? '#0f172a' : '#e2e8f0'}>
                 0
               </text>
-              <text x={scaleKm / terrain.cellKm} y={-1.6} fontSize="3" textAnchor="end" fill={print ? '#0f172a' : '#e2e8f0'}>
+              <text x={scaleLen} y={-1.6 * u} fontSize={3 * u} textAnchor="end" fill={print ? '#0f172a' : '#e2e8f0'}>
                 {scaleKm} km
               </text>
             </g>
@@ -318,24 +330,26 @@ export function MapSvg({
 }
 
 export function niceScale(targetKm: number) {
-  const steps = [0.5, 1, 2, 5, 10, 20, 25, 50, 100];
+  const steps = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200];
   return steps.reduce((best, s) => (Math.abs(s - targetKm) < Math.abs(best - targetKm) ? s : best), steps[0]);
 }
 
 /** Emprise (en unités de grille) du bassin, avec marge. */
-export function basinBounds(t: TerrainModel, margin = 6) {
-  let x0 = N;
-  let y0 = N;
+export function basinBounds(t: TerrainModel, margin = 6 * symbolUnit(t)) {
+  const W = t.grid.w;
+  const H = t.grid.h;
+  let x0 = W;
+  let y0 = H;
   let x1 = 0;
   let y1 = 0;
   for (let i = 0; i < t.mask.length; i++) {
     if (!t.mask[i]) continue;
-    const x = i % N;
-    const y = (i / N) | 0;
+    const x = i % W;
+    const y = (i / W) | 0;
     if (x < x0) x0 = x;
     if (x > x1) x1 = x;
     if (y < y0) y0 = y;
     if (y > y1) y1 = y;
   }
-  return { x0: x0 - margin, y0: y0 - margin, x1: x1 + 1 + margin, y1: Math.min(N, y1 + 1 + margin) };
+  return { x0: x0 - margin, y0: y0 - margin, x1: x1 + 1 + margin, y1: Math.min(H, y1 + 1 + margin) };
 }

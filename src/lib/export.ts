@@ -2,7 +2,7 @@
  * Exports : SVG/PNG de figures, GeoJSON du bassin et du réseau, CSV de télémétrie.
  */
 import { BasinDefinition, StationLive } from '../types';
-import { GRID, StreamNetwork, TerrainModel } from './hydro';
+import { StreamNetwork, TerrainModel } from './hydro';
 import { gridToLonLat } from './render';
 import { DEMO_ANCHOR, ENGINE_VERSION } from '../data/provenance';
 import { contours } from 'd3-contour';
@@ -81,7 +81,7 @@ export function exportMetadata(def: BasinDefinition) {
 /** Construit la FeatureCollection GeoJSON (RFC 7946, WGS 84) du bassin, du réseau et des stations. */
 export function buildGeoJson(def: BasinDefinition, t: TerrainModel, net: StreamNetwork) {
   const toLL = (x: number, y: number) => gridToLonLat(t, DEMO_ANCHOR.lat, DEMO_ANCHOR.lon, x, y);
-  const [outline] = contours().size([GRID, GRID]).thresholds([0.5])(Array.from(t.mask));
+  const [outline] = contours().size([t.grid.w, t.grid.h]).thresholds([0.5])(Array.from(t.mask));
   const features: unknown[] = [];
   if (outline) {
     features.push({

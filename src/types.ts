@@ -20,6 +20,22 @@ export interface ZoneDefinition {
   status: 'Fictif';
 }
 
+/** Géoréférencement d'un MNT importé (unités du système de coordonnées). */
+export interface DemGeoref {
+  /** Code EPSG du système de coordonnées, s'il est déclaré dans le fichier */
+  epsg: number | null;
+  /** Libellé lisible (citation GeoTIFF ou description) */
+  crsName: string;
+  kind: 'projected' | 'geographic';
+  /** Unité des coordonnées horizontales : 'm' (projeté métrique) ou '°' (géographique) */
+  horizontalUnit: 'm' | '°';
+  /** Coordonnées du coin haut-gauche de la grille d'analyse et pas en x, y (unités du CRS) */
+  originX: number;
+  originY: number;
+  pixelX: number;
+  pixelY: number;
+}
+
 /** Paramètres de génération et de modélisation d'un bassin versant. */
 export interface BasinDefinition {
   id: string;

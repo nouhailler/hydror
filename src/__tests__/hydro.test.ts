@@ -108,7 +108,7 @@ describe('Ordre de Strahler (réseau construit à la main)', () => {
   for (let i = 0; i < GRID_SIZE; i++) if (mask[i]) z[i] = pathLength(i, dir);
   const od = orderDesc(z);
   const acc = flowAccumulation(dir, od);
-  const t = { dir, mask, acc, orderDesc: od, cellKm: 1, stats: { areaKm2: 100 } } as unknown as TerrainModel;
+  const t = { dir, mask, acc, orderDesc: od, cellKm: 1, grid: { w: 144, h: 144, dxKm: 1, dyKm: 1 }, stats: { areaKm2: 100 } } as unknown as TerrainModel;
   const net = computeNetwork(t, 1);
 
   it('deux tronçons d’ordre 1 donnent un ordre 2 ; un affluent d’ordre 1 ne l’élève pas', () => {

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { getBasinDefinition, LAND_COVER_CLASSES } from '../../data/basins';
-import { computeNetwork, GRID, TerrainModel } from '../../lib/hydro';
+import { computeNetwork, TerrainModel } from '../../lib/hydro';
 import { buildHydrograph, floodExtent, peakDischarge } from '../../lib/flood';
 import { HYPSO_GRADIENT } from '../../lib/render';
 import { DATA_STATUS_LABEL, datasetCatalog, demResolutionLabel, ENGINE_VERSION, formatLocalKm, LOCAL_CRS } from '../../data/provenance';
@@ -101,7 +101,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
     boundary: true,
     outside: false,
   };
-  const outletXY = formatLocalKm(terrain, (terrain.outlet % GRID) + 0.5, Math.floor(terrain.outlet / GRID) + 0.5);
+  const outletXY = formatLocalKm(terrain, (terrain.outlet % terrain.grid.w) + 0.5, Math.floor(terrain.outlet / terrain.grid.w) + 0.5);
   const catalog = datasetCatalog(def, terrain);
 
   return (

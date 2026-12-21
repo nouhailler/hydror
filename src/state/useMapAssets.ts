@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { BaseLayer } from '../types';
 import { TerrainModel } from '../lib/hydro';
 import {
+  contourInterval,
   contourLines,
   ContourLine,
   maskOutline,
@@ -46,13 +47,13 @@ export function getBaseRaster(t: TerrainModel, base: BaseLayer) {
 
 export function getContours(t: TerrainModel) {
   const a = assetsFor(t);
-  if (!a.contours) a.contours = contourLines(t, t.stats.reliefM > 1800 ? 100 : 80);
+  if (!a.contours) a.contours = contourLines(t, t.source === 'synthetic' ? (t.stats.reliefM > 1800 ? 100 : 80) : contourInterval(t.stats.reliefM));
   return a.contours;
 }
 
 export function getBoundary(t: TerrainModel) {
   const a = assetsFor(t);
-  if (!a.boundary) a.boundary = maskOutline(t.mask);
+  if (!a.boundary) a.boundary = maskOutline(t.mask, t.grid);
   return a.boundary;
 }
 
@@ -60,9 +61,9 @@ export function getZoneOutlines(t: TerrainModel) {
   const a = assetsFor(t);
   if (!a.zones) {
     a.zones = {
-      natura2000: maskOutline(t.zones.natura2000),
-      znieff: maskOutline(t.zones.znieff),
-      trameBleue: maskOutline(t.zones.trameBleue),
+      natura2000: maskOutline(t.zones.natura2000, t.grid),
+      znieff: maskOutline(t.zones.znieff, t.grid),
+      trameBleue: maskOutline(t.zones.trameBleue, t.grid),
     };
   }
   return a.zones;

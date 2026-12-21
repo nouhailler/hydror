@@ -21,17 +21,18 @@ function Thumb({ basinId }: { basinId: string }) {
   const terrain = getTerrain(def);
   const raster = getBaseRaster(terrain, 'relief');
   const boundary = getBoundary(terrain);
+  const { w, h } = terrain.grid;
   return (
-    <svg viewBox="0 0 144 144" className="w-full h-full" aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-full" aria-hidden>
       <defs>
         <clipPath id={`thumb-${basinId}`}>
           <path d={boundary} />
         </clipPath>
       </defs>
-      <rect width="144" height="144" fill="#081426" />
-      <image href={raster} width="144" height="144" opacity="0.28" preserveAspectRatio="none" />
-      <image href={raster} width="144" height="144" clipPath={`url(#thumb-${basinId})`} preserveAspectRatio="none" />
-      <path d={boundary} fill="none" stroke="#67e8f9" strokeWidth="1.4" />
+      <rect width={w} height={h} fill="#081426" />
+      <image href={raster} width={w} height={h} opacity="0.28" preserveAspectRatio="none" />
+      <image href={raster} width={w} height={h} clipPath={`url(#thumb-${basinId})`} preserveAspectRatio="none" />
+      <path d={boundary} fill="none" stroke="#67e8f9" strokeWidth={1.4 * Math.max(w, h) / 144} />
     </svg>
   );
 }
