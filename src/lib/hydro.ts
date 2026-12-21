@@ -998,6 +998,14 @@ export interface DemAnalysisInput {
   handDrainKm2?: number;
   /** Rayon de recalage de l'exutoire demandé, en cellules (défaut 3) */
   snapRadiusCells?: number;
+  /**
+   * Surface publiée (km²) à l'exutoire demandé : le recalage retient alors,
+   * dans le rayon, la cellule dont la surface drainée en est la plus proche
+   * (rapport logarithmique) au lieu de la plus drainante. Évite de basculer
+   * d'un affluent sur la rivière voisine ; la surface délimitée n'est plus
+   * alors une vérification indépendante de la surface publiée.
+   */
+  snapTargetAreaKm2?: number;
 }
 
 /** Pas « ronds » pour l'histogramme altimétrique. */
@@ -1008,11 +1016,14 @@ function niceBin(range: number) {
 }
 
 /** Choix ou recalage de l'exutoire d'un MNT importé. */
-export function pickOutlet(acc: Float64Array, dir: Int8Array, g: GridDims, valid: Uint8Array | null, requested?: number, radius = 3) {
+export function pickOutlet(acc: Float64Array, dir: Int8Array, g: GridDims, valid: Uint8Array | null, requested?: number, radius = 3, targetCells?: number) {
   if (requested !== undefined && requested >= 0) {
     const rx = requested % g.w;
     const ry = (requested / g.w) | 0;
+    const byArea = targetCells !== undefined && targetCells > 0;
     let best = -1;
+    let bestScore = Infinity;
+    let bestD = Infinity;
     for (let dy = -radius; dy <= radius; dy++) {
       for (let dx = -radius; dx <= radius; dx++) {
         const x = rx + dx;
@@ -1020,7 +1031,15 @@ export function pickOutlet(acc: Float64Array, dir: Int8Array, g: GridDims, valid
         if (x < 0 || y < 0 || x >= g.w || y >= g.h) continue;
         const i = y * g.w + x;
         if (valid && !valid[i]) continue;
-        if (best < 0 || acc[i] > acc[best]) best = i;
+        const d = dx * dx + dy * dy;
+        // Surface publiée connue : rapport de surfaces le plus proche de 1 ; sinon accumulation maximale.
+        const score = byArea ? Math.abs(Math.log(acc[i] / targetCells!)) : -acc[i];
+        // Égalité : la plus proche en mode surface ; la première rencontrée sinon (comportement antérieur).
+        if (best < 0 || (byArea ? score < bestScore - 1e-12 || (Math.abs(score - bestScore) <= 1e-12 && d < bestD) : score < bestScore)) {
+          best = i;
+          bestScore = score;
+          bestD = d;
+        }
       }
     }
     if (best >= 0) return best;
@@ -1057,7 +1076,15 @@ export function analyzeDem(input: DemAnalysisInput): TerrainModel {
   const orderDesc = sortDescending(filled);
   const acc = flowAccumulation(dir, orderDesc, grid.w);
   const validOrNull = nValid === size ? null : valid;
-  const outlet = pickOutlet(acc, dir, grid, validOrNull, input.outlet, input.snapRadiusCells ?? 3);
+  const outlet = pickOutlet(
+    acc,
+    dir,
+    grid,
+    validOrNull,
+    input.outlet,
+    input.snapRadiusCells ?? 3,
+    input.snapTargetAreaKm2 ? input.snapTargetAreaKm2 / (grid.dxKm * grid.dyKm) : undefined,
+  );
   if (outlet < 0) throw new Error('Aucun exutoire trouvé');
   const mask = upstreamMask(outlet, dir, grid);
   const cellAreaKm2 = grid.dxKm * grid.dyKm;

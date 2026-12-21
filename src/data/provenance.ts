@@ -164,7 +164,11 @@ function importedCatalog(def: BasinDefinition, t: TerrainModel): DatasetMeta[] {
           resolution: 'débit moyen journalier',
           unit: 'm³/s',
           crs: 'WGS 84 (position de la station)',
-          transformations: ['Exutoire recalé sur la cellule la plus drainante à moins de 300 m de la station'],
+          transformations: [
+            i.outletStation.snap === 'surface'
+              ? 'Exutoire recalé à moins de 300 m de la station sur la cellule dont la surface drainée est la plus proche de la surface publiée'
+              : 'Exutoire recalé sur la cellule la plus drainante à moins de 300 m de la station',
+          ],
         }
       : none('telemetry', 'Stations hydrométriques', 'Aucune station retenue comme exutoire ; stations Hub’Eau ou USGS consultables à la demande (onglet Stations)', 'm³/s'),
     none('pois', 'Enjeux (bourgs, ponts, équipements)', 'Aucun enjeu n’est inventé pour un MNT importé'),

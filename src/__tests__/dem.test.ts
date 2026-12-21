@@ -6,7 +6,7 @@
  * Ces tests vérifient la cohérence numérique, pas une validation sur données réelles.
  */
 import { describe, expect, it } from 'vitest';
-import { analyzeDem, buildTerrain, cellInfo, downstream, TerrainModel } from '../lib/hydro';
+import { analyzeDem, buildTerrain, cellInfo, downstream, pickOutlet, TerrainModel } from '../lib/hydro';
 import { BASINS } from '../data/basins';
 
 /** MNT à partir d'une fonction z(x, y) (x vers l'est, y vers le sud, en cellules). */
@@ -159,6 +159,47 @@ describe('analyzeDem — exutoire demandé', () => {
     expect(t.outlet).toBe(30 * W + 20);
     expect(t.maskCount).toBeGreaterThan(300);
     expect(t.edgeContactCells).toBe(0);
+  });
+});
+
+describe('pickOutlet — recalage sur une station (affluent près d’une rivière principale)', () => {
+  // Grille 9 × 9 : rivière principale en x = 6 (acc 5000), affluent en x = 3 (acc 120),
+  // station demandée sur l'affluent en (3, 4). Les autres cellules drainent peu.
+  const w = 9;
+  const h = 9;
+  const g = { w, h };
+  const acc = new Float64Array(w * h).fill(2);
+  for (let y = 0; y < h; y++) {
+    acc[y * w + 6] = 5000 + y;
+    acc[y * w + 3] = 100 + 5 * y;
+  }
+  const dir = new Int8Array(w * h);
+  const station = 4 * w + 3;
+
+  it('sans surface publiée : la plus drainante dans le rayon (rivière voisine)', () => {
+    expect(pickOutlet(acc, dir, g, null, station, 3)).toBe(7 * w + 6);
+  });
+
+  it('avec surface publiée : la cellule de surface la plus proche (affluent)', () => {
+    // Cible 120 cellules : acc 120 en (3, 4)
+    expect(pickOutlet(acc, dir, g, null, station, 3, 120)).toBe(station);
+    // Cible 131 : (3, 6) vaut 130, plus proche que (3, 7) = 135
+    expect(pickOutlet(acc, dir, g, null, station, 3, 131)).toBe(6 * w + 3);
+    // Cible proche de la rivière principale : la rivière est retenue
+    expect(pickOutlet(acc, dir, g, null, station, 3, 5003)).toBe(3 * w + 6);
+  });
+
+  it('égalité de rapport : la cellule la plus proche de la station', () => {
+    const flat = new Float64Array(w * h).fill(50);
+    expect(pickOutlet(flat, dir, g, null, station, 3, 50)).toBe(station);
+  });
+
+  it('cellules invalides ignorées', () => {
+    const valid = new Uint8Array(w * h).fill(1);
+    valid[station] = 0;
+    const r = pickOutlet(acc, dir, g, valid, station, 3, 120);
+    expect(r).not.toBe(station);
+    expect(r % w).toBe(3);
   });
 });
 

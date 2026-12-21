@@ -161,7 +161,16 @@ export async function setImportedOutlet(
   const stored = await loadDem(def.id);
   if (!stored) throw new Error('MNT introuvable dans le stockage local');
   const t = await analyzeInWorker(
-    { id: def.id, elev: stored.elev, grid: stored.grid, georef: stored.georef, runoffC: def.imported!.runoffC, outlet: cell ?? undefined, snapRadiusCells },
+    {
+      id: def.id,
+      elev: stored.elev,
+      grid: stored.grid,
+      georef: stored.georef,
+      runoffC: def.imported!.runoffC,
+      outlet: cell ?? undefined,
+      snapRadiusCells,
+      snapTargetAreaKm2: station?.snap === 'surface' && station.areaKm2 ? station.areaKm2 : undefined,
+    },
     progress,
   );
   const next: BasinDefinition = {

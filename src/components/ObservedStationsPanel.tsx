@@ -242,7 +242,9 @@ function StationDetail({ s }: { s: PlacedStation }) {
             </div>
           )}
           <p className="mt-2 text-[10px] text-ink-500 leading-relaxed">
-            Exutoire recalé sur la cellule la plus drainante à moins de 300 m de la station.
+            {def.imported?.outletStation?.snap === 'surface'
+              ? 'Exutoire recalé, à moins de 300 m de la station, sur la cellule dont la surface drainée est la plus proche de la surface publiée : l’écart n’est donc pas une vérification indépendante de cette surface.'
+              : 'Exutoire recalé sur la cellule la plus drainante à moins de 300 m de la station (surface non publiée) : vérifier qu’il ne bascule pas sur une rivière voisine.'}
             {terrain.edgeContactCells > 0 && ' Le bassin touche le bord du MNT ou du NoData : il est peut-être tronqué.'}
             {gap !== null && Math.abs(gap) > 10 && ' Écart important : vérifier la position de la station, le recalage et l’emprise du MNT.'}
           </p>

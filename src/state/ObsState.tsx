@@ -235,7 +235,7 @@ export function ObsStateProvider({ children }: { children: React.ReactNode }) {
       const cellM = Math.min(terrain.grid.dxKm, terrain.grid.dyKm) * 1000;
       await changeOutlet(st.cell, {
         snapRadiusCells: Math.max(1, Math.round(OUTLET_SNAP_M / cellM)),
-        station: { provider: st.provider, id: st.id, name: st.name, areaKm2: st.areaKm2 },
+        station: { provider: st.provider, id: st.id, name: st.name, areaKm2: st.areaKm2, snap: st.areaKm2 ? 'surface' : 'accumulation' },
       });
     },
     [changeOutlet, terrain.grid],

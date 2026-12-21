@@ -74,7 +74,14 @@ export interface ImportedDemInfo {
   outlet: number | null;
   outletMode: 'auto' | 'user';
   /** Station hydrométrique sur laquelle l'exutoire a été placé (V5.2) */
-  outletStation?: { provider: 'hubeau' | 'usgs'; id: string; name: string; areaKm2: number | null };
+  outletStation?: {
+    provider: 'hubeau' | 'usgs';
+    id: string;
+    name: string;
+    areaKm2: number | null;
+    /** Recalage : guidé par la surface publiée, ou sur la cellule la plus drainante */
+    snap: 'surface' | 'accumulation';
+  };
   /** Coefficient de ruissellement retenu (hypothèse de l'utilisateur) */
   runoffC: number;
 }
