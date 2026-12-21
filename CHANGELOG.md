@@ -14,8 +14,15 @@ Les versions correspondent à `ENGINE_VERSION` (`src/data/provenance.ts`). Cette
   KGE de contrôle médian : 0,61 dans le domaine visé, 0,68 en climat humide, 0,22 en climat aride, 0,30 au-delà de 30 % de part
   nivale. `reports/v6/ECHANTILLON_ELARGI.md`.
 
+### Non fait, bloqué
+
+- **Bassins français dans l'échantillon élargi.** Caravan-MultiMet ne contient aucun bassin français. La réanalyse SAFRAN (fichiers
+  SIM2 de Météo-France sur data.gouv) n'a pas pu être lue : l'hôte `object.files.data.gouv.fr`, autorisé pendant la session, est
+  resté injoignable (erreur 502 du proxy). À reprendre (CONTEXT.md).
+
 ### Ajouté
 
+- `CONTEXT.md` : état du projet et travail restant.
 - `scripts/validation/airgr-reference.R` et `scripts/validation/airgr-recoupement.mts` (reproduction du recoupement).
 - Test de non-régression `src/__tests__/gr4jAirgr.test.ts` sur un extrait de sorties d'airGR (forçage GHCN du domaine public).
 - `scripts/validation/caravan-extraction.py`, `gr4j-echantillon.mts`, `gr4j-echantillon-synthese.mts` (échantillon élargi) et
