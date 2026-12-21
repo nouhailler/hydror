@@ -339,3 +339,56 @@ export function exportGr4jJson(b: BasinDefinition, s: Gr4jSimulation) {
   };
   downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }), `hydror-${simSlug(b, s)}.json`);
 }
+
+// ---------------------------------------------------------------------------
+// Comparaison observé / simulé (V5.4)
+// ---------------------------------------------------------------------------
+export interface ComparisonExport {
+  station: { provider: string; id: string; name: string };
+  observedProvenance: ObsSeries['provenance'];
+  pairs: { dates: string[]; obs: number[]; sim: number[]; days: number; missingObs: number; coverage: number };
+  metrics: { ok: boolean; reason?: string; metrics?: Record<string, number> };
+  benchmarkNse: number | null;
+}
+
+export function buildComparisonCsv(b: BasinDefinition, s: Gr4jSimulation, c: ComparisonExport) {
+  const x = s.config.params;
+  const m = c.metrics.ok && c.metrics.metrics ? c.metrics.metrics : null;
+  const r4 = (v: number) => Number(v.toPrecision(4));
+  const head: (string | number)[][] = [
+    ['# comparaison', `Débit observé (${c.station.provider} ${c.station.id} ${c.station.name}) / débit simulé GR4J (calculé)`],
+    ['# bassin', `${b.name} (${b.id}) ; surface de conversion ${Number(s.config.areaKm2.toPrecision(6))} km²`],
+    ['# parametres', `X1=${x.x1} ; X2=${x.x2} ; X3=${x.x3} ; X4=${x.x4}`],
+    ['# periode', `${s.config.start} → ${s.config.end} ; ${c.pairs.dates.length} jours appariés sur ${c.pairs.days} (${(c.pairs.coverage * 100).toFixed(1)} %)`],
+    ['# observations', `${c.observedProvenance.source} ; licence ${c.observedProvenance.licence} ; récupérées le ${c.observedProvenance.retrievedAt}`],
+    ['# forcage', `${s.forcing.name} (${s.forcing.source})`],
+    ...(m
+      ? [
+          ['# indicateurs', `NSE=${r4(m.nse)} ; KGE=${r4(m.kge)} (r=${r4(m.r)}, alpha=${r4(m.alpha)}, beta=${r4(m.beta)}) ; RMSE=${r4(m.rmse)} m3/s ; MAE=${r4(m.mae)} m3/s ; biais=${r4(m.bias)} m3/s ; PBIAS=${r4(m.pbias)} % (>0 = surestimation)`],
+          ['# reference', `NSE du régime moyen observé sur la même période : ${c.benchmarkNse === null ? '—' : r4(c.benchmarkNse)}`],
+        ]
+      : [['# indicateurs', `non calculés : ${c.metrics.reason}`]]),
+    ['# limite', 'Indicateurs descriptifs de la période ; ils ne valident pas le modèle hors de cette période ni pour d’autres usages.'],
+    ['date', 'debit_observe_m3s', 'debit_simule_m3s', 'ecart_m3s'],
+  ];
+  const r6 = (v: number) => Number(v.toPrecision(6));
+  const rows = c.pairs.dates.map((d, i) => [d, r6(c.pairs.obs[i]), r6(c.pairs.sim[i]), r6(c.pairs.sim[i] - c.pairs.obs[i])]);
+  return toCsv([...head, ...rows]);
+}
+
+export function exportComparisonCsv(b: BasinDefinition, s: Gr4jSimulation, c: ComparisonExport) {
+  downloadBlob(new Blob([buildComparisonCsv(b, s, c)], { type: 'text/csv;charset=utf-8' }), `hydror-${simSlug(b, s)}-comparaison-${c.station.id}.csv`);
+}
+
+export function exportComparisonJson(b: BasinDefinition, s: Gr4jSimulation, c: ComparisonExport) {
+  const doc = {
+    format: 'hydror-comparaison',
+    version: 1,
+    engineVersion: ENGINE_VERSION,
+    basin: { id: b.id, name: b.name },
+    simulation: { model: 'GR4J', statut: 'calculee', config: s.config, warmupUsed: s.warmupUsed, forcing: s.forcing, computedAt: s.computedAt },
+    observation: { statut: 'reelle', station: c.station, provenance: c.observedProvenance },
+    ...c,
+  };
+  downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }), `hydror-${simSlug(b, s)}-comparaison-${c.station.id}.json`);
+}

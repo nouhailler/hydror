@@ -6,6 +6,12 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAppState } from './AppState';
+import { useObs } from './ObsState';
+import { loadSeries } from '../lib/obs/cache';
+import type { ObsSeries } from '../lib/obs/types';
+import { alignSeries, AlignedPairs, annualPeaks, computeMetrics, MetricsResult, PeakComparison, seasonalBenchmarkNse, volumesAndRegime } from '../lib/models/metrics';
+import { calibrateGr4j, CalibrationResult, Objective, splitPeriod } from '../lib/models/calibration';
+import { sensitivityGr4j, SensitivityResult } from '../lib/models/sensitivity';
 import { cellToLonLat } from '../lib/dem/georef';
 import { idbAvailable, run } from '../lib/dem/store';
 import { Forcing, ForcingError, parseForcingCsv, syntheticForcing } from '../lib/models/forcing';
@@ -21,6 +27,24 @@ export interface ModelConfig {
   end: string | null;
   /** Latitude saisie (bassins sans géoréférencement), pour l'ETP d'Oudin */
   latitudeDeg: number | null;
+  /** Surface de conversion mm/j → m³/s : délimitée sur le MNT ou publiée pour la station à l'exutoire */
+  areaSource: 'mnt' | 'publiee';
+  objective: Objective;
+}
+
+export interface Comparison {
+  station: { provider: string; id: string; name: string };
+  pairs: AlignedPairs;
+  metrics: MetricsResult;
+  benchmarkNse: number | null;
+  peaks: PeakComparison[];
+  volumes: ReturnType<typeof volumesAndRegime>;
+}
+
+export interface CalibrationOutcome {
+  calibration: CalibrationResult;
+  control: { start: string; end: string; metrics: MetricsResult; benchmarkNse: number | null };
+  areaKm2: number;
 }
 
 interface ModelRecord {
@@ -38,6 +62,8 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   start: null,
   end: null,
   latitudeDeg: null,
+  areaSource: 'mnt',
+  objective: 'kge',
 };
 
 interface ModelCtx {
@@ -56,6 +82,17 @@ interface ModelCtx {
   error: string | null;
   /** Période simulable par défaut : la plus longue sans lacune */
   completePeriods: { start: string; end: string; days: number }[];
+  /** Surface publiée de la station à l'exutoire, si elle existe */
+  publishedAreaKm2: number | null;
+  /** Chronique observée de la station à l'exutoire (cache local) */
+  observed: ObsSeries | null;
+  comparison: Comparison | null;
+  calibrate: () => void;
+  calibrating: boolean;
+  calibration: CalibrationOutcome | null;
+  applyCalibration: () => void;
+  analyseSensitivity: () => void;
+  sensitivity: SensitivityResult | null;
 }
 
 const Ctx = createContext<ModelCtx | null>(null);
@@ -108,6 +145,28 @@ function defaultRange(f: Forcing, warmup: number) {
 
 export function ModelStateProvider({ children }: { children: React.ReactNode }) {
   const { def, terrain, notify } = useAppState();
+  const obsCtx = useObs();
+  const outletSt = def.imported?.outletStation ?? null;
+  const [observed, setObserved] = useState<ObsSeries | null>(null);
+  const [calibrating, setCalibrating] = useState(false);
+  const [calibration, setCalibration] = useState<CalibrationOutcome | null>(null);
+  const [sensitivity, setSensitivity] = useState<SensitivityResult | null>(null);
+  const obsSeriesKey = obsCtx.series ? `${obsCtx.series.series.stationId}|${obsCtx.series.series.start}|${obsCtx.series.series.end}|${obsCtx.series.series.provenance.retrievedAt}` : '';
+
+  // Chronique de la station à l'exutoire, relue dans le cache à chaque téléchargement
+  useEffect(() => {
+    let alive = true;
+    if (!outletSt) {
+      setObserved(null);
+      return;
+    }
+    loadSeries(outletSt.provider, outletSt.id).then((s) => {
+      if (alive) setObserved(s ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [outletSt?.provider, outletSt?.id, obsSeriesKey]);
   const [forcing, setForcing] = useState<Forcing | null>(null);
   const [config, setConfigState] = useState<ModelConfig>(DEFAULT_MODEL_CONFIG);
   const [simulation, setSimulation] = useState<Gr4jSimulation | null>(null);
@@ -120,6 +179,8 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     setSimulation(null);
     setError(null);
     setLoadedFor(null);
+    setCalibration(null);
+    setSensitivity(null);
     loadRecord(def.id).then((r) => {
       if (!alive) return;
       setForcing(r?.forcing ?? null);
@@ -149,17 +210,28 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
   const setConfig = useCallback((c: Partial<ModelConfig>) => {
     setConfigState((o) => ({ ...o, ...c }));
     setSimulation(null);
+    setSensitivity(null);
+    if (c.start !== undefined || c.end !== undefined || c.areaSource !== undefined || c.objective !== undefined || c.warmupDays !== undefined) setCalibration(null);
   }, []);
   const setParams = useCallback((p: Partial<Gr4jParams>) => {
     setConfigState((o) => ({ ...o, params: { ...o.params, ...p } }));
     setSimulation(null);
+    setSensitivity(null);
   }, []);
+  const publishedAreaKm2 = outletSt?.areaKm2 ?? null;
+  const areaKm2 = config.areaSource === 'publiee' && publishedAreaKm2 ? publishedAreaKm2 : terrain.stats.areaKm2;
+  const obsDated = useMemo(
+    () => (observed ? { dates: observed.points.map((p) => p.date), values: observed.points.map((p) => p.q) } : null),
+    [observed],
+  );
 
   const adopt = useCallback(
     (f: Forcing) => {
       setForcing(f);
       setSimulation(null);
       setError(null);
+      setCalibration(null);
+      setSensitivity(null);
       setConfigState((o) => ({ ...o, ...defaultRange(f, o.warmupDays) }));
     },
     [],
@@ -192,6 +264,8 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     setForcing(null);
     setSimulation(null);
     setError(null);
+    setCalibration(null);
+    setSensitivity(null);
     setConfigState((o) => ({ ...o, start: null, end: null }));
   }, []);
 
@@ -203,7 +277,7 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     try {
       const s = simulateGr4j(forcing, {
         params: config.params,
-        areaKm2: terrain.stats.areaKm2,
+        areaKm2,
         start: config.start,
         end: config.end,
         warmupDays: config.warmupDays,
@@ -216,7 +290,80 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
       if (e instanceof SimulationError || e instanceof Gr4jError) setError(e.message);
       else throw e;
     }
-  }, [forcing, config, terrain.stats.areaKm2]);
+  }, [forcing, config, areaKm2]);
+
+  const comparison = useMemo<Comparison | null>(() => {
+    if (!simulation || !observed || !obsDated || !outletSt) return null;
+    const pairs = alignSeries({ dates: simulation.dates, values: simulation.qM3s }, obsDated);
+    const metrics = computeMetrics(pairs);
+    return {
+      station: { provider: outletSt.provider, id: outletSt.id, name: outletSt.name },
+      pairs,
+      metrics,
+      benchmarkNse: metrics.ok ? seasonalBenchmarkNse(pairs) : null,
+      peaks: annualPeaks(pairs),
+      volumes: volumesAndRegime(pairs),
+    };
+  }, [simulation, observed, obsDated, outletSt]);
+
+  const calibrate = useCallback(() => {
+    if (!forcing || !obsDated || !config.start || !config.end) {
+      setError('Calage impossible : forçages, période ou débit observé manquants.');
+      return;
+    }
+    const split = splitPeriod(forcing.dates, config.start, config.end);
+    if (!split) {
+      setError('Période trop courte pour être partagée en calage et contrôle.');
+      return;
+    }
+    setCalibrating(true);
+    setError(null);
+    // Laisse l'interface afficher l'état « calage en cours » avant le calcul (≈ 1 s)
+    window.setTimeout(() => {
+      try {
+        const base = { areaKm2, warmupDays: config.warmupDays, s0Ratio: config.s0Ratio, r0Ratio: config.r0Ratio };
+        const cal = calibrateGr4j(forcing, obsDated, { ...base, ...split.calibration, objective: config.objective });
+        const ctrl = simulateGr4j(forcing, { ...base, params: cal.params, ...split.control });
+        const pairs = alignSeries({ dates: ctrl.dates, values: ctrl.qM3s }, obsDated);
+        const metrics = computeMetrics(pairs);
+        setCalibration({
+          calibration: cal,
+          control: { ...split.control, metrics, benchmarkNse: metrics.ok ? seasonalBenchmarkNse(pairs) : null },
+          areaKm2,
+        });
+      } catch (e) {
+        if (e instanceof SimulationError || e instanceof Gr4jError) setError(e.message);
+        else setError(`Calage interrompu : ${(e as Error).message}`);
+      } finally {
+        setCalibrating(false);
+      }
+    }, 30);
+  }, [forcing, obsDated, config, areaKm2]);
+
+  const applyCalibration = useCallback(() => {
+    if (!calibration) return;
+    setConfigState((o) => ({ ...o, params: { ...calibration.calibration.params } }));
+    setSimulation(null);
+    setSensitivity(null);
+    notify('Paramètres calés appliqués : relancer la simulation', 'info');
+  }, [calibration, notify]);
+
+  const analyseSensitivity = useCallback(() => {
+    if (!forcing || !config.start || !config.end) return;
+    try {
+      setSensitivity(
+        sensitivityGr4j(
+          forcing,
+          { params: config.params, areaKm2, start: config.start, end: config.end, warmupDays: config.warmupDays, s0Ratio: config.s0Ratio, r0Ratio: config.r0Ratio },
+          obsDated,
+        ),
+      );
+      setError(null);
+    } catch (e) {
+      if (e instanceof SimulationError || e instanceof Gr4jError) setError(e.message);
+      else throw e;
+    }
+  }, [forcing, config, areaKm2, obsDated]);
 
   const periods = useMemo(() => (forcing ? completePeriods(forcing) : []), [forcing]);
 
@@ -226,7 +373,7 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     setConfig,
     setParams,
     latitude,
-    areaKm2: terrain.stats.areaKm2,
+    areaKm2,
     importCsv,
     loadSynthetic,
     clearForcing,
@@ -234,6 +381,15 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     simulation,
     error,
     completePeriods: periods,
+    publishedAreaKm2,
+    observed,
+    comparison,
+    calibrate,
+    calibrating,
+    calibration,
+    applyCalibration,
+    analyseSensitivity,
+    sensitivity,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
