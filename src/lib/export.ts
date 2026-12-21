@@ -6,6 +6,7 @@ import { StreamNetwork, TerrainModel } from './hydro';
 import type { ObsSeries } from './obs/types';
 import type { Gr4jSimulation } from './models/simulation';
 import { GR4J_HYPOTHESES, GR4J_LIMITS } from './models/simulation';
+import type { Gr4jScenario, ScenarioOutcome } from './models/scenarios';
 import { gridToLonLat } from './render';
 import { crsLabel, datasetCatalog, DEMO_ANCHOR, ENGINE_VERSION } from '../data/provenance';
 import { webMercatorXToLon, webMercatorYToLat } from './dem/geodesy';
@@ -391,4 +392,72 @@ export function exportComparisonJson(b: BasinDefinition, s: Gr4jSimulation, c: C
     ...c,
   };
   downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }), `hydror-${simSlug(b, s)}-comparaison-${c.station.id}.json`);
+}
+
+// ---------------------------------------------------------------------------
+// Scénarios GR4J (V5.6)
+// ---------------------------------------------------------------------------
+const scenSlug = (b: BasinDefinition) => `${b.id}-gr4j-scenarios-${new Date().toISOString().slice(0, 10)}`.replace(/[^a-zA-Z0-9_.-]/g, '_');
+const inputsLabel = (s: Gr4jScenario) =>
+  s.inputs.pFactor === 1 && s.inputs.eFactor === 1 ? 'données telles quelles' : `hypothèse : pluie × ${s.inputs.pFactor} ; ETP × ${s.inputs.eFactor}`;
+
+/** Débits simulés des scénarios comparés, alignés par date (vide hors de la période d'un scénario). */
+export function buildScenariosCsv(b: BasinDefinition, outcomes: ScenarioOutcome[], obs?: { label: string; byDate: Map<string, number> } | null) {
+  const ok = outcomes.filter((o) => o.simulation);
+  const head: (string | number)[][] = [
+    ['# scenarios', `Comparaison de scénarios GR4J — résultats calculés (${b.name}, ${b.id})`],
+    ...outcomes.map((o, i) => {
+      const c = o.scenario.config;
+      const x = c.params;
+      return [
+        `# scenario_${i + 1}`,
+        `${o.scenario.name} ; X1=${x.x1} X2=${x.x2} X3=${x.x3} X4=${x.x4} ; ${c.start} → ${c.end} ; surface ${Number(c.areaKm2.toPrecision(6))} km² ; ${inputsLabel(o.scenario)} ; forçage ${o.scenario.forcing.name}` +
+          (o.error ? ` ; NON CALCULÉ : ${o.error}` : ''),
+      ];
+    }),
+    ...(obs ? [['# observation', obs.label]] : []),
+    ['# moteur', ENGINE_VERSION],
+    ['# limite', 'Les facteurs pluie / ETP sont des hypothèses de l’utilisateur, ni des projections climatiques ni des probabilités.'],
+    ['date', ...ok.map((o) => `scenario_${outcomes.indexOf(o) + 1}_m3s`), ...(obs ? ['debit_observe_m3s'] : [])],
+  ];
+  const dates = [...new Set(ok.flatMap((o) => o.simulation!.dates))].sort();
+  const maps = ok.map((o) => new Map(o.simulation!.dates.map((d, i) => [d, o.simulation!.qM3s[i]])));
+  const r6 = (v: number | undefined) => (v === undefined ? '' : Number(v.toPrecision(6)));
+  const rows = dates.map((d) => [d, ...maps.map((m) => r6(m.get(d))), ...(obs ? [r6(obs.byDate.get(d))] : [])]);
+  return toCsv([...head, ...rows]);
+}
+
+export function exportScenariosCsv(b: BasinDefinition, outcomes: ScenarioOutcome[], obs?: { label: string; byDate: Map<string, number> } | null) {
+  downloadBlob(new Blob([buildScenariosCsv(b, outcomes, obs)], { type: 'text/csv;charset=utf-8' }), `hydror-${scenSlug(b)}.csv`);
+}
+
+/** Définitions de tous les scénarios du bassin et résumé de ceux qui sont comparés. */
+export function buildScenariosJson(b: BasinDefinition, scenarios: Gr4jScenario[], outcomes: ScenarioOutcome[]) {
+  return {
+    format: 'hydror-scenarios-gr4j',
+    version: 1,
+    engineVersion: ENGINE_VERSION,
+    basin: { id: b.id, name: b.name, source: b.source ?? 'synthetic' },
+    note: 'Définitions de scénarios (paramètres, période, hypothèses d’entrée). Les résultats sont calculés ; les facteurs pluie / ETP différents de 1 sont des hypothèses.',
+    scenarios: scenarios.map((s) => ({ ...s, statutEntrees: s.inputs.pFactor === 1 && s.inputs.eFactor === 1 ? 'donnees' : 'hypothese' })),
+    compared: outcomes.map((o) => ({
+      id: o.scenario.id,
+      name: o.scenario.name,
+      statut: o.simulation ? 'calculee' : 'indisponible',
+      error: o.error,
+      peak: o.simulation?.peak ?? null,
+      volumeHm3: o.simulation?.volumeHm3 ?? null,
+      runoffMm: o.simulation?.runoffMm ?? null,
+      meanQM3s: o.simulation?.meanQM3s ?? null,
+      kge: o.kge,
+      nse: o.nse,
+      pbias: o.pbias,
+      metricsReason: o.metricsReason,
+      warnings: o.simulation?.warnings ?? [],
+    })),
+  };
+}
+
+export function exportScenariosJson(b: BasinDefinition, scenarios: Gr4jScenario[], outcomes: ScenarioOutcome[]) {
+  downloadBlob(new Blob([JSON.stringify(buildScenariosJson(b, scenarios, outcomes), null, 2)], { type: 'application/json' }), `hydror-${scenSlug(b)}.json`);
 }

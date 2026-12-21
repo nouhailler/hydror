@@ -11,6 +11,7 @@ import { forcingGaps } from '../lib/models/forcing';
 import { exportGr4jCsv, exportGr4jJson } from '../lib/export';
 import { isValidDay } from '../lib/obs/daily';
 import { ComparePanel, SensitivityPanel } from '../components/model/ComparePanels';
+import { ScenarioPanel } from '../components/model/ScenarioPanel';
 
 const Q_COLOR = '#38bdf8';
 const P_COLOR = '#818cf8';
@@ -323,6 +324,7 @@ export function ModelView() {
 
       <ComparePanel sim={m.simulation} />
       <SensitivityPanel />
+      <ScenarioPanel />
 
       <Card className="p-5" data-testid="model-limits">
         <CardHeader icon={<AlertTriangle className="w-4 h-4" />} accent="amber" title="Domaine d’application, hypothèses et limites" />

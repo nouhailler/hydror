@@ -17,6 +17,18 @@ import { idbAvailable, run } from '../lib/dem/store';
 import { Forcing, ForcingError, parseForcingCsv, syntheticForcing } from '../lib/models/forcing';
 import { Gr4jError, GR4J_MEDIAN_PARAMS, Gr4jParams } from '../lib/models/gr4j';
 import { Gr4jSimulation, simulateGr4j, SimulationError } from '../lib/models/simulation';
+import {
+  compareScenarios,
+  createScenario,
+  duplicateScenario,
+  forcingFingerprint,
+  Gr4jScenario,
+  MAX_COMPARED,
+  MAX_SCENARIOS,
+  sanitizeScenarios,
+  ScenarioError,
+  ScenarioOutcome,
+} from '../lib/models/scenarios';
 
 export interface ModelConfig {
   params: Gr4jParams;
@@ -52,6 +64,8 @@ interface ModelRecord {
   basinId: string;
   forcing: Forcing | null;
   config: ModelConfig;
+  /** Scénarios nommés (V5.6), ajoutés au même enregistrement */
+  scenarios?: Gr4jScenario[];
 }
 
 export const DEFAULT_MODEL_CONFIG: ModelConfig = {
@@ -93,6 +107,16 @@ interface ModelCtx {
   applyCalibration: () => void;
   analyseSensitivity: () => void;
   sensitivity: SensitivityResult | null;
+  /** Empreinte du forçage courant (compatibilité des scénarios) */
+  forcingFingerprint: string | null;
+  scenarios: Gr4jScenario[];
+  saveScenario: (s: { name: string; note: string; pFactor: number; eFactor: number; origin?: Gr4jScenario['origin']; params?: Gr4jParams }) => boolean;
+  duplicateScenario: (id: string) => void;
+  removeScenario: (id: string) => void;
+  loadScenario: (id: string) => void;
+  comparedIds: string[];
+  toggleCompared: (id: string) => void;
+  scenarioOutcomes: ScenarioOutcome[];
 }
 
 const Ctx = createContext<ModelCtx | null>(null);
@@ -172,6 +196,8 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
   const [simulation, setSimulation] = useState<Gr4jSimulation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [scenarios, setScenarios] = useState<Gr4jScenario[]>([]);
+  const [comparedIds, setComparedIds] = useState<string[]>([]);
 
   // Lecture du stockage local à chaque changement de bassin
   useEffect(() => {
@@ -185,6 +211,8 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
       if (!alive) return;
       setForcing(r?.forcing ?? null);
       setConfigState(r?.config ? { ...DEFAULT_MODEL_CONFIG, ...r.config } : DEFAULT_MODEL_CONFIG);
+      setScenarios(sanitizeScenarios(r?.scenarios));
+      setComparedIds([]);
       setLoadedFor(def.id);
     });
     return () => {
@@ -195,8 +223,8 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
   // Écriture après chaque modification (une fois l'enregistrement du bassin lu)
   useEffect(() => {
     if (loadedFor !== def.id) return;
-    void saveRecord({ key: key(def.id), basinId: def.id, forcing, config });
-  }, [forcing, config, loadedFor, def.id]);
+    void saveRecord({ key: key(def.id), basinId: def.id, forcing, config, scenarios });
+  }, [forcing, config, scenarios, loadedFor, def.id]);
 
   const latitude = useMemo<ModelCtx['latitude']>(() => {
     const g = terrain.georef;
@@ -366,6 +394,94 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
   }, [forcing, config, areaKm2, obsDated]);
 
   const periods = useMemo(() => (forcing ? completePeriods(forcing) : []), [forcing]);
+  const fingerprint = useMemo(() => (forcing ? forcingFingerprint(forcing) : null), [forcing]);
+
+  const saveScenario = useCallback<ModelCtx['saveScenario']>(
+    ({ name, note, pFactor, eFactor, origin = 'saisi', params }) => {
+      if (!forcing || !fingerprint || !config.start || !config.end) {
+        setError('Scénario impossible : forçages ou période manquants.');
+        return false;
+      }
+      if (scenarios.length >= MAX_SCENARIOS) {
+        setError(`${MAX_SCENARIOS} scénarios au plus par bassin : en supprimer un.`);
+        return false;
+      }
+      if (scenarios.some((x) => x.name === name.trim())) {
+        setError(`Un scénario « ${name.trim()} » existe déjà.`);
+        return false;
+      }
+      try {
+        const sc = createScenario(
+          forcing,
+          {
+            name,
+            note: note.trim(),
+            origin,
+            config: {
+              params: params ?? config.params,
+              areaKm2,
+              areaSource: config.areaSource,
+              start: config.start,
+              end: config.end,
+              warmupDays: config.warmupDays,
+              s0Ratio: config.s0Ratio,
+              r0Ratio: config.r0Ratio,
+            },
+            inputs: { pFactor, eFactor },
+          },
+          fingerprint,
+        );
+        setScenarios((l) => [...l, sc]);
+        setError(null);
+        notify(`Scénario « ${sc.name} » enregistré`, 'success');
+        return true;
+      } catch (e) {
+        if (e instanceof ScenarioError) {
+          setError(e.message);
+          return false;
+        }
+        throw e;
+      }
+    },
+    [forcing, fingerprint, config, areaKm2, scenarios, notify],
+  );
+  const duplicate = useCallback((id: string) => {
+    setScenarios((l) => {
+      const s = l.find((x) => x.id === id);
+      if (!s || l.length >= MAX_SCENARIOS) return l;
+      return [...l, duplicateScenario(s, l.map((x) => x.name))];
+    });
+  }, []);
+  const removeScenario = useCallback((id: string) => {
+    setScenarios((l) => l.filter((x) => x.id !== id));
+    setComparedIds((l) => l.filter((x) => x !== id));
+  }, []);
+  const loadScenario = useCallback(
+    (id: string) => {
+      const s = scenarios.find((x) => x.id === id);
+      if (!s) return;
+      const { params, start, end, warmupDays, s0Ratio, r0Ratio, areaSource } = s.config;
+      setConfigState((o) => ({ ...o, params: { ...params }, start, end, warmupDays, s0Ratio, r0Ratio, areaSource }));
+      setSimulation(null);
+      setSensitivity(null);
+      setCalibration(null);
+      notify(
+        s.inputs.pFactor !== 1 || s.inputs.eFactor !== 1
+          ? `Configuration de « ${s.name} » chargée ; ses facteurs pluie / ETP ne s’appliquent qu’en comparaison de scénarios`
+          : `Configuration de « ${s.name} » chargée : relancer la simulation`,
+        'info',
+      );
+    },
+    [scenarios, notify],
+  );
+  const toggleCompared = useCallback((id: string) => {
+    setComparedIds((l) => (l.includes(id) ? l.filter((x) => x !== id) : l.length >= MAX_COMPARED ? l : [...l, id]));
+  }, []);
+  const scenarioOutcomes = useMemo(() => {
+    if (!forcing || comparedIds.length === 0) return [];
+    const list = comparedIds.map((id) => scenarios.find((x) => x.id === id)).filter((x): x is Gr4jScenario => !!x);
+    return compareScenarios(forcing, list, obsDated);
+  }, [forcing, comparedIds, scenarios, obsDated]);
 
   const value: ModelCtx = {
     forcing,
@@ -390,6 +506,15 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     applyCalibration,
     analyseSensitivity,
     sensitivity,
+    forcingFingerprint: fingerprint,
+    scenarios,
+    saveScenario,
+    duplicateScenario: duplicate,
+    removeScenario,
+    loadScenario,
+    comparedIds,
+    toggleCompared,
+    scenarioOutcomes,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

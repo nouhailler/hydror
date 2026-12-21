@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, ArrowRight, Check, Download, Gauge, GitCompare, Loader2, SlidersHorizontal, Target } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Download, Gauge, GitCompare, Loader2, Save, SlidersHorizontal, Target } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
 import { CalibrationOutcome, Comparison, useModel } from '../../state/ModelState';
 import { Badge, Button, Card, CardHeader, cx, fmt, Segmented } from '../ui/ui';
@@ -336,6 +336,25 @@ function CalibrationBlock() {
             ))}
             <Button size="sm" className="mt-3" icon={<Check className="w-4 h-4" />} onClick={m.applyCalibration} data-testid="model-apply-calibration">
               Appliquer ces paramètres
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="mt-3 ml-1.5"
+              icon={<Save className="w-4 h-4" />}
+              onClick={() =>
+                m.saveScenario({
+                  name: `Calé ${cal.calibration.objective.toUpperCase()} ${cal.calibration.start.slice(0, 4)}–${cal.calibration.end.slice(0, 4)}`,
+                  note: `Calage ${cal.calibration.start} → ${cal.calibration.end} ; contrôle ${cal.control.start} → ${cal.control.end}`,
+                  pFactor: 1,
+                  eFactor: 1,
+                  origin: 'cale',
+                  params: cal.calibration.params,
+                })
+              }
+              data-testid="model-save-calibration"
+            >
+              Enregistrer comme scénario
             </Button>
           </div>
           <div>
