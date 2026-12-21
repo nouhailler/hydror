@@ -135,3 +135,19 @@ describe('Scénarios : stockage et exports', () => {
     expect(doc.compared[1].volumeHm3!).toBeGreaterThan(doc.compared[0].volumeHm3!);
   });
 });
+
+describe('Export puis réimport', () => {
+  it('le CSV d’une simulation GR4J se relit comme forçage (pluie, ETP) et redonne la même simulation', async () => {
+    const { buildGr4jCsv } = await import('../lib/export');
+    const { parseForcingCsv } = await import('../lib/models/forcing');
+    const sim = simulateGr4j(f, { ...config, warmupDays: 0 });
+    const csv = buildGr4jCsv(BASINS[0], sim);
+    const g = parseForcingCsv(csv, { name: 'reimport.csv' });
+    expect(g.dates).toEqual(sim.dates);
+    expect(g.counts.missingP + g.counts.missingE).toBe(0);
+    g.p.forEach((v, i) => expect(v!).toBeCloseTo(sim.p[i], 4));
+    const again = simulateGr4j(g, { ...config, warmupDays: 0, start: g.dates[0], end: g.dates[g.dates.length - 1] });
+    const rel = Math.max(...again.qM3s.map((q, i) => Math.abs(q - sim.qM3s[i]) / Math.max(1e-9, sim.qM3s[i])));
+    expect(rel).toBeLessThan(1e-4);
+  });
+});

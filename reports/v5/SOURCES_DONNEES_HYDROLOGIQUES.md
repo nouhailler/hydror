@@ -222,7 +222,7 @@ Le message nomme le service. Après une erreur, les résultats en cache restent 
 ## 7. Limites
 
 **Données couvertes :**
-- **Pas de pluie.** Aucune pluie observée n’est importée : la modélisation pluie-débit sur des données réelles (étape D, GR4J) devra en trouver une source.
+- **Pas de pluie.** Aucune pluie observée n’est téléchargée par HydroR. *Mise à jour aux étapes D et E :* GR4J lit la pluie et l’ETP dans un CSV fourni par l’utilisateur. La validation de l’étape E a utilisé NOAA GHCN-Daily, préparé hors de l’application (COMPARAISON_OBSERVATIONS.md § 4.1).
 - **Débits seulement.** Uniquement des débits moyens journaliers (QmnJ, 00060/00003) : ni hauteurs, ni débits instantanés, ni temps réel. Le temps réel n’est pas l’objet de HydroR, qui ne fait pas d’alerte.
 - **Deux producteurs seulement.** France (Hub’Eau) et États-Unis (USGS).
 
@@ -247,7 +247,7 @@ Le message nomme le service. Après une erreur, les résultats en cache restent 
 - **Méthode des producteurs inconnue.** La méthode des surfaces publiées n’est pas connue (carte, MNT, date). Un écart de quelques pour cent ne désigne pas une erreur de l’un ou de l’autre.
 - **Comparaison non indépendante en mode « surface ».** Voir § 5.5.
 
-**Portée des vérifications.** Elles portent sur la lecture, la conversion et la restitution fidèle des données publiées. **Elles ne valident aucun modèle hydrologique.** La comparaison simulé / observé fera l’objet de `COMPARAISON_OBSERVATIONS.md`, et les modèles de `VALIDATION_MODELES.md`.
+**Portée des vérifications.** Elles portent sur la lecture, la conversion et la restitution fidèle des données publiées. **Elles ne valident aucun modèle hydrologique.** La comparaison simulé / observé est décrite dans `COMPARAISON_OBSERVATIONS.md`, et les modèles dans `VALIDATION_MODELES.md`.
 
 ## 8. Reproduire
 

@@ -98,7 +98,8 @@ La spécification demande de séparer données d'entrée, paramètres, moteur, r
 | Données d'entrée : lecture CSV, lacunes, ETP d'Oudin, forçage synthétique | `src/lib/models/forcing.ts`, `oudin.ts` |
 | Paramètres, domaine, moteur, bilan | `src/lib/models/gr4j.ts` (pur, sans dépendance) |
 | Simulation : période, mise en route, conversion, pointe, volume, avertissements, hypothèses, limites | `src/lib/models/simulation.ts` |
-| Indicateurs de qualité (NSE, KGE…) | Étape E, à venir |
+| Indicateurs, calage, sensibilité, scénarios (étapes E et F) | `src/lib/models/metrics.ts`, `calibration.ts`, `sensitivity.ts`, `scenarios.ts` |
+| Présentation de la comparaison, de la sensibilité et des scénarios | `src/components/model/ComparePanels.tsx`, `ScenarioPanel.tsx` |
 | État et persistance locale (IndexedDB, magasin `models`) | `src/state/ModelState.tsx` |
 | Présentation | `src/views/ModelView.tsx` |
 | Exports CSV et JSON avec provenance | `src/lib/export.ts` (`exportGr4jCsv`, `exportGr4jJson`) |
@@ -186,7 +187,7 @@ Le résidu du bilan reste sous 5·10⁻¹⁰ mm pour 49 683 mm de pluie (50 ans)
   - **Il n'a pas été exécuté** : l'exécution de ce binaire téléchargé n'a pas été autorisée dans cette session.
   - Le premier pas, recalculé à la main, et les invariants ne remplacent pas complètement ce recoupement sur une longue chronique.
 - **Jeu de référence publié.** Le jeu d'exemple d'airGR (bassin L0123001) n'est pas joignable depuis cet environnement : CRAN hors de la liste autorisée. Il n'a donc pas été utilisé.
-- **Performance sur un bassin réel.** Aucun calage ni aucune comparaison aux débits observés n'ont été faits : ce sera l'étape E (indicateurs NSE, KGE, RMSE, MAE, biais, PBIAS, avec leurs conditions d'usage). D'ici là, une simulation avec les paramètres médians ne dit rien de la justesse du modèle pour un bassin donné.
+- **Performance sur un bassin réel.** *Mise à jour à l'étape E :* calage et comparaison aux débits observés ont été faits sur 5 bassins réels (COMPARAISON_OBSERVATIONS.md). Ils ne remplacent pas le recoupement avec une implémentation de référence. Une simulation avec les paramètres médians ne dit rien de la justesse du modèle pour un bassin donné.
 - **Pluie réelle.** Aucune source de pluie n'est intégrée ; la qualité de la simulation dépend entièrement du fichier fourni.
 
 ## 8. Limites du modèle, affichées dans l'interface

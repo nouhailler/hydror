@@ -1,56 +1,85 @@
-# HydroSphere — analyse de bassin versant
+# HydroR (HydroSphere) — analyse de bassin versant dans le navigateur
 
-HydroSphere est un SIG hydrologique **de démonstration** qui tourne entièrement dans le navigateur. Pour chaque bassin, il génère un modèle numérique de terrain procédural, en extrait le réseau hydrographique et calcule les indicateurs morphométriques. Il estime aussi le ruissellement et les zones potentiellement inondables, puis produit des rapports A4 imprimables.
+HydroR est un SIG hydrologique **local-first**. Il fonctionne entièrement dans le navigateur, sans serveur, sans compte et sans clé d'API.
 
-> **Statut des données.** Les trois bassins fournis (Démo A, B et C) sont **entièrement synthétiques**. Le relief, l'occupation du sol, les zonages, les enjeux, la pluie de projet et la télémétrie des stations sont générés ; aucun ne correspond à un lieu, une station ou une mesure réels. Les résultats sont des ordres de grandeur pédagogiques. Ils ne peuvent fonder aucune décision et ne remplacent pas une étude hydraulique. Voir [`reports/audit-v4/`](reports/audit-v4/AUDIT_GLOBAL.md).
+- La **V4** fournit trois bassins de démonstration synthétiques : relief procédural, réseau, morphométrie, estimation de crue par la méthode rationnelle et rapports A4.
+- La **V5** ajoute les données réelles :
+  - import de MNT GeoTIFF ;
+  - débits observés Hub'Eau (France) et USGS (États-Unis) ;
+  - modèle pluie–débit journalier **GR4J** ;
+  - comparaison observé / simulé (NSE, KGE, RMSE, MAE, biais, PBIAS), calage avec test en deux périodes ;
+  - analyse de sensibilité ;
+  - scénarios.
 
-Aucun serveur ni clé d'API n'est nécessaire : tous les calculs sont faits côté client.
+> **Ce que HydroR n'est pas.** HydroR ne convient ni à une étude réglementaire, ni à l'alerte de crue, ni à une décision
+> de sécurité. Les bassins de démonstration sont **entièrement synthétiques**. Avec des données réelles, les résultats restent ceux de
+> méthodes simplifiées : ils ont été vérifiés numériquement et confrontés à 5 bassins réels (`reports/v5/`), sans validation scientifique
+> indépendante. Voir [`reports/v5/LIMITES_SCIENTIFIQUES.md`](reports/v5/LIMITES_SCIENTIFIQUES.md).
 
 ## Démarrage
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
-npm run build    # build de production dans dist/
-npm run lint     # vérification TypeScript
-npm test         # tests automatisés (Vitest, 77 tests)
 ```
 
-## Fonctionnalités
+```bash
+npm run dev      # http://localhost:3000
+```
+
+```bash
+npm run build    # build de production dans dist/
+```
+
+```bash
+npm run lint     # vérification TypeScript (strict)
+```
+
+```bash
+npm test         # tests automatisés (Vitest, 229 tests)
+```
+
+## Écrans
 
 | Écran | Contenu |
 | --- | --- |
-| **Carte** | Carte interactive (déplacement, zoom à la molette ou au pincement), vue 3D du relief, couches (relief ombré, pentes, accumulation, occupation du sol, courbes de niveau, réseau de Strahler, directions D8, zonages fictifs, zone potentiellement inondable, stations simulées), outils de mesure et d'identification en repère local (km), exports PNG/SVG/GeoJSON/CSV. Un panneau donne la synthèse, le réseau (seuil de genèse réglable), les stations simulées et le statut de chaque jeu de données. |
-| **Relief** | Courbe hypsométrique et intégrale HI, histogramme altimétrique, réglette de seuil d'altitude, indice de Gravelius, rectangle équivalent, indice de pente globale. |
-| **Sols** | Occupation du sol procédurale (classes inspirées de CORINE), coefficient de ruissellement composite, simulateur d'urbanisation spatialisé et son effet sur la pointe de ruissellement. |
-| **Crues** | Pluie de projet de Montana (T10/T30/T100), méthode rationnelle avec abattement spatial (signalée hors domaine au-delà de 10 km²), hydrogramme animé (débit de base + ruissellement, volume conservé), zones potentiellement inondables (HAND + Manning-Strickler) et enjeux fictifs exposés. |
-| **Rapports** | Générateur de rapport A4 (portrait ou paysage) avec choix des chapitres, aperçu, impression ou PDF, export de la carte (PNG/SVG) et des données (JSON). Chaque rapport contient une section « Données d'entrée, paramètres et limites » et indique la version du moteur. Les rapports sont conservés dans le navigateur. |
+| **Carte** | Carte interactive et vue 3D, couches (relief, pentes, accumulation, occupation du sol, courbes, réseau de Strahler, D8, zonages, zone potentiellement inondable, stations), mesures, exports PNG/SVG/GeoJSON/CSV, statut de chaque jeu de données. Sur un MNT importé : fiche du MNT, exutoire, **stations hydrométriques observées** (recherche, fiche, chronique, exutoire à la station). |
+| **Relief** | Courbe hypsométrique, histogramme, Gravelius, rectangle équivalent. |
+| **Sols** | Occupation du sol procédurale (démonstration), coefficient de ruissellement, simulateur d'urbanisation. |
+| **Crues** | Méthode rationnelle (Montana, abattement, avertissement hors domaine au-delà de 10 km²), hydrogramme, zones potentiellement inondables (HAND + Manning). |
+| **Modèle pluie–débit (GR4J)** | Import de pluie et d'ETP (ou de température, avec ETP d'Oudin), simulation avec bilan hydrique, comparaison au débit observé, calage et contrôle, sensibilité locale, scénarios, exports. |
+| **Rapports** | Rapport A4 (méthode rationnelle) avec choix des chapitres, impression ou PDF, export JSON ; version du moteur indiquée. |
 
-Raccourci : <kbd>Ctrl</kbd>+<kbd>K</kbd> ouvre la palette de commandes (navigation, couches, stations, exports, changement de bassin).
+Raccourci : <kbd>Ctrl</kbd>+<kbd>K</kbd> ouvre la palette de commandes.
 
-## Moteur hydrologique (`src/lib`)
+## Guides
 
-- `hydro.ts` : MNT procédural (bruit fBm et ridged) sur une grille de 144 × 144. Comblement des dépressions (Priority-Flood + ε), directions D8, incision itérative des talwegs, accumulation de flux et délimitation du bassin depuis l'exutoire. Calcule aussi les ordres de Strahler, les polylignes du réseau, la densité de drainage, le rapport de confluence, les pentes (Horn), la HAND, l'hypsométrie, le temps de concentration (Giandotti) et l'occupation du sol.
-- `flood.ts` : intensité de Montana, coefficient d'abattement, débit de pointe rationnel, hydrogramme synthétique (loi gamma, tp = tc / K(m) pour conserver le volume), hauteur normale de Manning et estimation des zones potentiellement inondables (HAND). Ce n'est pas une simulation hydraulique.
-- `reportData.ts` : calcul partagé des résultats d'un rapport et export JSON (statuts, méthodes, unités).
-- `render.ts` : rendus raster (teinte hypsométrique, ombrage, pentes, accumulation, occupation du sol, hauteurs d'eau) et courbes de niveau (d3-contour).
-- `export.ts` : exports SVG, PNG à la résolution choisie, GeoJSON (ancrage fictif 0° N, 0° E, métadonnées de statut) et CSV (colonne `nature` pour la télémétrie simulée).
-- `src/data/provenance.ts` : catalogue des jeux de données (statut, source, résolution, unité, repère, transformations) et version du moteur.
-- `src/state/telemetry.ts` : télémétrie simulée, déterministe par horodatage.
+- [Importer un MNT](docs/guides/IMPORT_MNT.md)
+- [Stations hydrométriques et débits observés](docs/guides/STATIONS.md)
+- [Simulation GR4J, comparaison, calage, sensibilité, scénarios](docs/guides/COMPARAISON.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Journal des versions](CHANGELOG.md)
 
-Les trois bassins fournis (`src/data/basins.ts`) sont générés à partir de paramètres de démonstration : superficie imposée, altitudes, forme, coefficients de pluie et occupation du sol. La superficie est un paramètre d'entrée ; la maille (380 à 450 m) en est déduite.
+## Méthodes et sources
 
-## Limites principales
+| Domaine | Méthode | Documentation |
+|---|---|---|
+| Terrain | Priority-Flood + ε, D8, accumulation, Strahler, pentes de Horn (dx ≠ dy), HAND | `src/lib/hydro.ts`, `reports/v5/IMPORT_MNT.md` |
+| Crue (démonstration et hypothèses) | Méthode rationnelle, Montana, hydrogramme gamma, Manning | `src/lib/flood.ts`, `reports/audit-v4/VALIDATION_SCIENTIFIQUE.md` |
+| Pluie–débit | GR4J (Perrin, Michel et Andréassian, 2003), ETP d'Oudin (2005) | `src/lib/models/`, `reports/v5/VALIDATION_MODELES.md` |
+| Comparaison | NSE, KGE, RMSE, MAE, biais, PBIAS, référence « régime moyen », test en deux périodes | `reports/v5/COMPARAISON_OBSERVATIONS.md` |
+| Sensibilité | Locale, un facteur à la fois (non probabiliste) | `reports/v5/ANALYSE_SENSIBILITE.md` |
+| Débits observés | Hub'Eau Hydrométrie v2, USGS Water Data OGC API | `reports/v5/SOURCES_DONNEES_HYDROLOGIQUES.md` |
 
-- Méthode rationnelle appliquée à des bassins d'environ 1 000 km², bien au-delà de son domaine usuel (≤ 10 km²) : ordre de grandeur seulement.
-- Zones inondables estimées par HAND et Manning, en régime permanent : pas de laminage ni d'ouvrages. Fortement surestimées en terrain plat.
-- Coefficients de Montana illustratifs ; aucune pédologie ; aucune donnée observée ; aucun import de MNT.
-- Rapports recalculés à l'ouverture avec le moteur courant (version indiquée en pied de page).
+Chaque donnée porte un statut de provenance (`reelle`, `importee`, `calculee`, `hypothese`, `synthetique`, `procedurale`…).
+Ce statut figure dans l'interface, les rapports et tous les exports.
 
-## Audit V4
+## Rapports d'audit
 
-Le dossier [`reports/audit-v4/`](reports/audit-v4/) contient l'audit fonctionnel, géographique, scientifique, de la télémétrie, de l'interface, des exports et des tests. Il contient aussi la liste des corrections, l'évaluation des évolutions V5 et le bilan final.
+- [`reports/audit-v4/`](reports/audit-v4/) : audit et consolidation de la V4.
+- [`reports/v5/`](reports/v5/) : audit initial, import de MNT, sources, validation des modèles, comparaison aux observations,
+  sensibilité, performances, tests, limites scientifiques, corrections, bilan final et feuille de route V6.
 
 ## Stack
 
-React 19, TypeScript, Vite 6, Tailwind CSS 4, Motion, lucide-react, d3-contour, polices Inter, Space Grotesk et JetBrains Mono (auto-hébergées). Tests : Vitest.
+React 19, TypeScript, Vite 6, Tailwind CSS 4, Motion, lucide-react, d3-contour, geotiff (lecture des MNT, dans un Web Worker).
+Polices Inter, Space Grotesk et JetBrains Mono, auto-hébergées. Tests : Vitest. Stockage local : localStorage et IndexedDB.
