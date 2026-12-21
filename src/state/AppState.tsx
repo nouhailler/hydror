@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BASINS, DEFAULT_BASIN_ID, getBasinDefinition } from '../data/basins';
+import { BASINS, DEFAULT_BASIN_ID, getBasinDefinition, isKnownBasin, listImportedBasins } from '../data/basins';
 import { computeNetwork, StreamNetwork, TerrainModel } from '../lib/hydro';
-import { getTerrain, km2ToCells } from '../lib/reportData';
+import { getTerrain, km2ToCells, peekTerrain, setImportedTerrain } from '../lib/reportData';
 import { buildHydrograph, floodExtent, FloodResult, Hydrograph, peakDischarge } from '../lib/flood';
 import {
   BasinDefinition,
@@ -13,6 +13,13 @@ import {
 } from '../types';
 import { advanceTelemetry, initialTelemetry } from './telemetry';
 import { ENGINE_VERSION } from '../data/provenance';
+import {
+  ensureImportedTerrain,
+  removeImportedBasin,
+  setImportedOutlet,
+  updateImportedParams,
+  type HydroParams,
+} from '../lib/dem/importedBasins';
 
 // ---------------------------------------------------------------------------
 // Persistance locale
@@ -75,7 +82,7 @@ export function sanitizeReports(raw: unknown): SavedReport[] {
     return (
       typeof o.id === 'string' &&
       typeof o.basinId === 'string' &&
-      BASINS.some((b) => b.id === o.basinId) &&
+      isKnownBasin(o.basinId) &&
       typeof o.createdAt === 'string' &&
       !Number.isNaN(Date.parse(o.createdAt)) &&
       !!cfg &&
@@ -139,7 +146,7 @@ export interface Toast {
 // ---------------------------------------------------------------------------
 // Contexte global
 // ---------------------------------------------------------------------------
-export type MapTool = 'pan' | 'measure' | 'identify';
+export type MapTool = 'pan' | 'measure' | 'identify' | 'outlet';
 
 interface AppStateValue {
   screen: ScreenType;
@@ -147,6 +154,18 @@ interface AppStateValue {
 
   basinId: string;
   setBasinId: (id: string) => void;
+  /** Bassins disponibles : démonstration (V4) puis MNT importés (V5) */
+  basins: BasinDefinition[];
+  /** Tâche longue en cours (chargement/analyse d'un MNT importé) */
+  busy: { label: string; fraction: number } | null;
+  /** Ajoute un bassin importé déjà analysé et le sélectionne */
+  addImportedBasin: (def: BasinDefinition) => void;
+  /** Exutoire d'un bassin importé : cellule de la grille, ou null pour l'exutoire automatique */
+  changeOutlet: (cell: number | null) => Promise<void>;
+  updateHydroParams: (p: HydroParams) => Promise<void>;
+  deleteImportedBasin: (id: string) => Promise<void>;
+  demImportOpen: boolean;
+  setDemImportOpen: (v: boolean) => void;
   def: BasinDefinition;
   terrain: TerrainModel;
   network: StreamNetwork;
@@ -207,10 +226,31 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [screen, setScreen] = useState<ScreenType>('map');
   const [basinId, setBasinIdRaw] = useState<string>(() => {
     const stored = load<{ id: string }>(STORAGE.basin, { id: DEFAULT_BASIN_ID }).id;
-    return BASINS.some((b) => b.id === stored) ? stored : DEFAULT_BASIN_ID;
+    // Un bassin importé n'est retenu que si son MNT a été chargé au démarrage (main.tsx)
+    if (!isKnownBasin(stored)) return DEFAULT_BASIN_ID;
+    const d = getBasinDefinition(stored);
+    return d.source === 'imported' && !peekTerrain(d.id) ? DEFAULT_BASIN_ID : stored;
   });
-  const def = getBasinDefinition(basinId);
-  const terrain = useMemo(() => getTerrain(def), [def]);
+  // Révision du registre des bassins importés (exutoire, paramètres, ajout, suppression)
+  const [registryRev, setRegistryRev] = useState(0);
+  const def = useMemo(() => getBasinDefinition(basinId), [basinId, registryRev]);
+  const basins = useMemo(() => [...BASINS, ...listImportedBasins()], [registryRev]);
+  // Le cache ne garde qu'un MNT importé : si celui du bassin actif a été libéré
+  // (ouverture d'un rapport d'un autre MNT), il est réinséré depuis l'état courant.
+  const terrainRef = useRef<TerrainModel | null>(null);
+  const terrain = useMemo(() => {
+    const cached = peekTerrain(def.id);
+    let t: TerrainModel;
+    if (cached) t = cached;
+    else if (def.source === 'imported' && terrainRef.current?.basinId === def.id) {
+      t = { ...terrainRef.current, stats: { ...terrainRef.current.stats, compositeC: def.imported?.runoffC ?? terrainRef.current.stats.compositeC } };
+      setImportedTerrain(def, t);
+    } else t = getTerrain(def);
+    terrainRef.current = t;
+    return t;
+  }, [def]);
+  const [busy, setBusy] = useState<{ label: string; fraction: number } | null>(null);
+  const [demImportOpen, setDemImportOpen] = useState(false);
 
   const [streamThresholdKm2, setStreamThresholdRaw] = useState<number>(() =>
     sanitizeThreshold(load<{ v: number }>(STORAGE.threshold, { v: STREAM_THRESHOLD_RANGE.default }).v),
@@ -292,16 +332,96 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [dismissToast],
   );
 
-  const setBasinId = useCallback(
-    (id: string) => {
+  const applyBasin = useCallback(
+    (id: string, message: string) => {
       setBasinIdRaw(id);
       save(STORAGE.basin, { id });
       setUrbanDelta(0);
       setFloodPlaying(false);
       setSelectedStationId(null);
-      notify(`Bassin « ${getBasinDefinition(id).name} » chargé — chaîne hydrologique recalculée`, 'info');
+      notify(message, 'info');
     },
     [notify],
+  );
+
+  const setBasinId = useCallback(
+    (id: string) => {
+      const d = getBasinDefinition(id);
+      if (d.source !== 'imported' || peekTerrain(id)) {
+        applyBasin(id, `Bassin « ${d.name} » chargé — chaîne hydrologique recalculée`);
+        return;
+      }
+      setBusy({ label: `Analyse du MNT « ${d.name} »`, fraction: 0 });
+      ensureImportedTerrain(d, (label, fraction) => setBusy({ label, fraction }))
+        .then(() => applyBasin(id, `MNT « ${d.name} » analysé — chaîne hydrologique recalculée`))
+        .catch((e: Error) => notify(`Chargement impossible : ${e.message}`, 'error'))
+        .finally(() => setBusy(null));
+    },
+    [applyBasin, notify],
+  );
+
+  const addImportedBasin = useCallback(
+    (d: BasinDefinition) => {
+      setRegistryRev((r) => r + 1);
+      applyBasin(d.id, `MNT « ${d.name} » importé et analysé`);
+    },
+    [applyBasin],
+  );
+
+  const changeOutlet = useCallback(
+    async (cell: number | null) => {
+      if (def.source !== 'imported') return;
+      setBusy({ label: 'Délimitation depuis le nouvel exutoire', fraction: 0 });
+      try {
+        const { terrain: t } = await setImportedOutlet(def, cell, (label, fraction) => setBusy({ label, fraction }));
+        setRegistryRev((r) => r + 1);
+        notify(
+          cell === null
+            ? `Exutoire automatique rétabli — ${t.stats.areaKm2.toFixed(1).replace('.', ',')} km²`
+            : `Nouvel exutoire — bassin de ${t.stats.areaKm2.toFixed(1).replace('.', ',')} km²${t.edgeContactCells > 0 ? ' (touche le bord du MNT : peut être tronqué)' : ''}`,
+          t.edgeContactCells > 0 ? 'warning' : 'success',
+        );
+      } catch (e) {
+        notify(`Délimitation impossible : ${(e as Error).message}`, 'error');
+      } finally {
+        setBusy(null);
+      }
+    },
+    [def, notify],
+  );
+
+  const updateHydroParams = useCallback(
+    async (p: HydroParams) => {
+      if (def.source !== 'imported') return;
+      try {
+        await updateImportedParams(def, p);
+        setRegistryRev((r) => r + 1);
+        notify('Paramètres hydrologiques enregistrés (hypothèses)', 'success');
+      } catch (e) {
+        notify(`Enregistrement impossible : ${(e as Error).message}`, 'error');
+      }
+    },
+    [def, notify],
+  );
+
+  const deleteImportedBasin = useCallback(
+    async (id: string) => {
+      const name = getBasinDefinition(id).name;
+      if (id === basinId) applyBasin(DEFAULT_BASIN_ID, `Bassin « ${getBasinDefinition(DEFAULT_BASIN_ID).name} » chargé`);
+      try {
+        await removeImportedBasin(id);
+        setRegistryRev((r) => r + 1);
+        setReports((list) => {
+          const next = list.filter((r) => r.basinId !== id);
+          save(STORAGE.reports, next);
+          return next;
+        });
+        notify(`MNT « ${name} » supprimé du stockage local`, 'info');
+      } catch (e) {
+        notify(`Suppression impossible : ${(e as Error).message}`, 'error');
+      }
+    },
+    [basinId, applyBasin, notify],
   );
 
   const setStreamThresholdKm2 = useCallback((v: number) => {
@@ -352,6 +472,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setScreen,
     basinId,
     setBasinId,
+    basins,
+    busy,
+    addImportedBasin,
+    changeOutlet,
+    updateHydroParams,
+    deleteImportedBasin,
+    demImportOpen,
+    setDemImportOpen,
     def,
     terrain,
     network,

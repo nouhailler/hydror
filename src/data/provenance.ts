@@ -7,11 +7,21 @@
 import type { TerrainModel } from '../lib/hydro';
 import type { BasinDefinition } from '../types';
 
-export type DataStatus = 'reelle' | 'importee' | 'synthetique' | 'procedurale' | 'indisponible' | 'non_verifiee';
+export type DataStatus =
+  | 'reelle'
+  | 'importee'
+  | 'calculee'
+  | 'hypothese'
+  | 'synthetique'
+  | 'procedurale'
+  | 'indisponible'
+  | 'non_verifiee';
 
 export const DATA_STATUS_LABEL: Record<DataStatus, string> = {
   reelle: 'Donnée réelle',
   importee: 'Importée par l’utilisateur',
+  calculee: 'Calculée (à partir de données importées ou réelles)',
+  hypothese: 'Hypothèse saisie par l’utilisateur',
   synthetique: 'Synthétique (calculée par le logiciel)',
   procedurale: 'Procédurale (démonstration)',
   indisponible: 'Indisponible',
@@ -57,8 +67,100 @@ export function cellLabelM(t: TerrainModel) {
   return dx === dy ? `${dx}` : `${dx}×${dy}`;
 }
 
+/** Libellé du système de coordonnées d'un bassin. */
+export function crsLabel(def: BasinDefinition) {
+  const i = def.imported;
+  if (!i) return LOCAL_CRS;
+  return i.epsg !== null && !i.crsName.includes(`EPSG:${i.epsg}`) ? `${i.crsName} (EPSG:${i.epsg})` : i.crsName;
+}
+
+/** Catalogue d'un bassin issu d'un MNT importé : altitudes importées, dérivés calculés, paramètres = hypothèses. */
+function importedCatalog(def: BasinDefinition, t: TerrainModel): DatasetMeta[] {
+  const i = def.imported!;
+  const grid = `maille ${cellLabelM(t)} m (${t.grid.w} × ${t.grid.h})`;
+  const crs = crsLabel(def);
+  const none = (id: string, label: string, source: string, unit = '—'): DatasetMeta => ({
+    id,
+    label,
+    status: 'indisponible',
+    source,
+    retrievedAt: null,
+    validity: null,
+    resolution: '—',
+    unit,
+    crs: '—',
+    transformations: [],
+  });
+  const hyp = (id: string, label: string, source: string, unit: string, validity: string | null = null): DatasetMeta => ({
+    id,
+    label,
+    status: 'hypothese',
+    source,
+    retrievedAt: null,
+    validity,
+    resolution: '—',
+    unit,
+    crs: '—',
+    transformations: [],
+  });
+  const demTransfo = [
+    `Fichier source ${i.sourceWidth} × ${i.sourceHeight} pixels de ${i.sourcePixel} (${i.dataType}, compression ${i.compression})`,
+  ];
+  const [x0, y0, x1, y1] = i.window;
+  if (x0 || y0 || x1 !== i.sourceWidth || y1 !== i.sourceHeight) demTransfo.push(`Découpage : pixels [${x0} ; ${x1}[ × [${y0} ; ${y1}[`);
+  if (i.fx > 1 || i.fy > 1) demTransfo.push(`Agrégation ${i.fx} × ${i.fy} pixels (moyenne des pixels valides)`);
+  if (i.crsKind === 'geographic') demTransfo.push('Degrés convertis en mètres à la latitude centrale (ellipsoïde WGS 84)');
+  if (i.crsKind === 'web-mercator') demTransfo.push('Pas Web Mercator corrigés du facteur cos(φ)');
+  if (i.verticalScale !== 1) demTransfo.push(`Altitudes multipliées par ${i.verticalScale} (unité choisie à l’import)`);
+  if (i.noDataCells) demTransfo.push(`${i.noDataCells} cellules NoData exclues`);
+  demTransfo.push('Analyse : comblement des dépressions (Priority-Flood + ε) ; relief non modifié par ailleurs');
+  return [
+    {
+      id: 'dem',
+      label: 'Modèle numérique de terrain',
+      status: 'importee',
+      source: `Fichier « ${i.fileName} »${i.declaredSource ? ` — source déclarée : ${i.declaredSource}` : ' — source non déclarée'}${i.declaredLicence ? ` ; licence déclarée : ${i.declaredLicence}` : ' ; licence non déclarée'} (déclarations non vérifiées par le logiciel)`,
+      retrievedAt: i.importedAt,
+      validity: null,
+      resolution: grid,
+      unit: i.verticalUnit === 'non déclarée' ? 'm (supposé)' : 'm',
+      crs,
+      transformations: demTransfo,
+    },
+    {
+      id: 'basin',
+      label: 'Limite du bassin et réseau hydrographique',
+      status: 'calculee',
+      source: `Calculés sur le MNT importé (D8, accumulation, Strahler) ; exutoire ${i.outletMode === 'user' ? 'choisi par l’utilisateur sur le réseau hydrographique affiché' : 'automatique (sortie la plus drainante)'}${t.edgeContactCells > 0 ? ' ; le bassin touche le bord du MNT ou une zone NoData : il peut être tronqué' : ''}`,
+      retrievedAt: null,
+      validity: null,
+      resolution: grid,
+      unit: 'km, km²',
+      crs,
+      transformations: ['Lissage de Chaikin des tracés (affichage uniquement)'],
+    },
+    none('landcover', 'Occupation du sol', 'Aucune occupation du sol n’est associée à un MNT importé'),
+    hyp('runoff-c', 'Coefficient de ruissellement C', `C = ${i.runoffC.toLocaleString('fr-FR')} saisi par l’utilisateur, uniforme sur le bassin`, '—'),
+    none('soils', 'Caractéristiques pédologiques', 'Aucune donnée de sol'),
+    none('zones', 'Zonages environnementaux', 'Aucun zonage associé'),
+    hyp(
+      'design-storm',
+      'Pluie de projet (Montana)',
+      `Coefficients saisis (a₁₀₀ = ${def.montanaA100} mm/h, b = ${def.montanaB}) — valeurs par défaut illustratives tant qu’elles ne sont pas remplacées par des coefficients locaux`,
+      'mm/h',
+      'Périodes de retour 10, 30, 100 ans (rapports fixes 0,64 / 0,8 / 1)',
+    ),
+    none('observed-rain', 'Pluviométrie observée', 'Aucune série de pluie observée n’est chargée', 'mm'),
+    hyp('baseflow', 'Débit de base à l’exutoire', `${def.baseflowM3s.toLocaleString('fr-FR')} m³/s saisi par l’utilisateur`, 'm³/s'),
+    hyp('channel', 'Lit mineur (Manning)', `n = ${def.manningN}, largeur ${def.channelWidthM} m à l’exutoire, saisis par l’utilisateur`, 's·m⁻¹ᐟ³, m'),
+    none('telemetry', 'Stations et télémétrie', 'Aucune station associée à ce bassin', 'm³/s'),
+    none('pois', 'Enjeux (bourgs, ponts, équipements)', 'Aucun enjeu n’est inventé pour un MNT importé'),
+  ];
+}
+
 /** Catalogue des jeux de données utilisés pour un bassin, avec leur statut réel. */
 export function datasetCatalog(def: BasinDefinition, t: TerrainModel): DatasetMeta[] {
+  if (def.source === 'imported' && def.imported) return importedCatalog(def, t);
   const grid = `maille ≈ ${cellLabelM(t)} m (${t.grid.w} × ${t.grid.h})`;
   const generated = (label: string) => `Générée par HydroSphere (${label}, graine ${def.seed})`;
   return [

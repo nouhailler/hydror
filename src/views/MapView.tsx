@@ -19,6 +19,7 @@ import { LAND_COVER_CLASSES } from '../data/basins';
 import { InteractiveMap } from '../components/map/InteractiveMap';
 import { ORDER_COLORS, STATUS_COLORS } from '../components/map/MapSvg';
 import { DataStatusCard } from '../components/DataStatusCard';
+import { ImportedDemCard } from '../components/ImportedDemCard';
 import { Badge, Button, Card, CardHeader, cx, Eyebrow, fmt, ProgressBar, roundSig, Segmented, Slider, Stat } from '../components/ui/ui';
 import { Donut, Sparkline } from '../components/ui/charts';
 
@@ -74,6 +75,7 @@ function AnalysisPanel() {
 function SynthesisTab() {
   const { terrain, setScreen, setReportBuilderOpen, peak, hydrograph, returnPeriod, def, setLayers } = useAppState();
   const s = terrain.stats;
+  const imported = def.source === 'imported';
   const hiLabel = s.hypsometricIntegral > 0.6 ? 'Jeune (déséquilibre)' : s.hypsometricIntegral > 0.35 ? 'Mature (équilibre)' : 'Sénile (pénéplaine)';
   const curve = s.hypsometricCurve;
   return (
@@ -107,8 +109,8 @@ function SynthesisTab() {
           </div>
         </div>
         <p className="text-[11px] text-ink-400 leading-snug mt-3">
-          Méthode rationnelle appliquée hors de son domaine usuel (bassin de {fmt(s.areaKm2)} km²) : ordre de grandeur indicatif sur données
-          synthétiques.
+          {s.areaKm2 > 10 ? `Méthode rationnelle appliquée hors de son domaine usuel (bassin de ${fmt(s.areaKm2)} km²)` : 'Méthode rationnelle'} : ordre de grandeur
+          indicatif{imported ? ' — relief issu du MNT importé, paramètres hydrologiques saisis comme hypothèses.' : ' sur données synthétiques.'}
         </p>
         <div className="flex gap-2 mt-4">
           <Button variant="primary" size="sm" icon={<Waves className="w-4 h-4" />} onClick={() => setScreen('flood')} className="flex-1">
@@ -180,6 +182,10 @@ function SynthesisTab() {
         </div>
       </Card>
 
+      {imported ? (
+        <ImportedDemCard />
+      ) : (
+      <>
       <Card className="p-4">
         <CardHeader
           icon={<Trees className="w-4 h-4" />}
@@ -249,6 +255,8 @@ function SynthesisTab() {
           })}
         </div>
       </Card>
+      </>
+      )}
 
       <DataStatusCard />
     </>
@@ -363,7 +371,11 @@ function StationsTab() {
   return (
     <>
       <Card className="p-4">
-        <CardHeader icon={<Radio className="w-4 h-4" />} title="Réseau de mesure" subtitle="Stations fictives · séries simulées, rafraîchies toutes les 5 s" actions={<Badge tone="amber" dot>Simulation</Badge>} />
+        {def.source === 'imported' ? (
+          <CardHeader icon={<Radio className="w-4 h-4" />} title="Réseau de mesure" subtitle="Aucune station n’est associée à ce MNT importé" />
+        ) : (
+          <CardHeader icon={<Radio className="w-4 h-4" />} title="Réseau de mesure" subtitle="Stations fictives · séries simulées, rafraîchies toutes les 5 s" actions={<Badge tone="amber" dot>Simulation</Badge>} />
+        )}
       </Card>
       {def.stations.map((st) => {
         const live = telemetry.find((t) => t.id === st.id);

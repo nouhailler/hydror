@@ -7,19 +7,20 @@ import {
   CircleAlert,
   CircleCheck,
   FileText,
+  FileUp,
   Globe2,
   Info,
   Menu,
   Radio,
   Search,
+  Trash2,
   Trees,
   Waves,
   X,
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
-import { BASINS } from '../../data/basins';
 import { ENGINE_VERSION } from '../../data/provenance';
-import { ScreenType } from '../../types';
+import { BasinDefinition, ScreenType } from '../../types';
 import { cx, fmt, Kbd } from '../ui/ui';
 
 export const NAV_ITEMS: { id: ScreenType; label: string; short: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -131,8 +132,11 @@ export function MobileNav() {
 // Sélecteur de bassin
 // ---------------------------------------------------------------------------
 export function BasinSelector() {
-  const { def, setBasinId, terrain } = useAppState();
+  const { def, setBasinId, terrain, basins, setDemImportOpen, deleteImportedBasin } = useAppState();
   const [open, setOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const demo = basins.filter((b) => b.source !== 'imported');
+  const imported = basins.filter((b) => b.source === 'imported');
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -159,7 +163,7 @@ export function BasinSelector() {
         </div>
         <div className="hidden xl:block text-[11px] text-ink-400 pl-3 ml-1 border-l border-white/10">
           <div className="font-mono text-ink-200">{fmt(terrain.stats.areaKm2, 1)} km²</div>
-          <div className="text-amber-200/80">Bassin synthétique</div>
+          {def.source === 'imported' ? <div className="text-sky-200/80">MNT importé</div> : <div className="text-amber-200/80">Bassin synthétique</div>}
         </div>
       </button>
       <AnimatePresence>
@@ -168,41 +172,92 @@ export function BasinSelector() {
             initial={{ opacity: 0, y: -6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            className="absolute left-0 top-full mt-2 w-[340px] max-w-[calc(100vw-1.5rem)] glass rounded-2xl p-2 z-50"
+            className="absolute left-0 top-full mt-2 w-[360px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-6rem)] overflow-y-auto glass rounded-2xl p-2 z-50"
           >
             <div className="px-2 pt-1 pb-2 text-[11px] text-ink-400">
               Chaque bassin dispose de son propre MNT ; toute la chaîne d’analyse est recalculée à la sélection.
             </div>
-            {BASINS.map((b) => {
-              const active = b.id === def.id;
-              return (
-                <button
-                  key={b.id}
-                  onClick={() => {
-                    setOpen(false);
-                    if (!active) setBasinId(b.id);
-                  }}
-                  className={cx('w-full text-left flex items-start gap-3 p-2.5 rounded-xl transition-colors', active ? 'bg-cyan-300/[0.08]' : 'hover:bg-white/[0.05]')}
-                >
-                  <span className="mt-0.5 w-9 h-9 shrink-0 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/10 flex items-center justify-center font-mono text-[11px] text-cyan-200">
-                    {b.code}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-ink-50">{b.name}</span>
-                      {active && <Check className="w-4 h-4 text-cyan-300" />}
-                    </span>
-                    <span className="block text-[11px] text-ink-400">
-                      {b.region} · {fmt(b.targetAreaKm2, 1)} km² · {fmt(b.minElevationM)}–{fmt(b.maxElevationM)} m
-                    </span>
-                    <span className="block text-[11px] text-ink-300 mt-0.5 leading-snug">{b.description}</span>
-                  </span>
-                </button>
-              );
-            })}
+            <div className="px-2 pt-1 pb-1 text-[10px] uppercase tracking-[0.14em] text-amber-200/70 font-semibold">Démonstration (relief synthétique)</div>
+            {demo.map((b) => (
+              <BasinItem key={b.id} b={b} active={b.id === def.id} onPick={() => { setOpen(false); if (b.id !== def.id) setBasinId(b.id); }} />
+            ))}
+            <div className="px-2 pt-3 pb-1 text-[10px] uppercase tracking-[0.14em] text-sky-200/70 font-semibold">MNT importés (stockage local)</div>
+            {imported.length === 0 && <div className="px-2 pb-1 text-[11px] text-ink-400">Aucun MNT importé.</div>}
+            {imported.map((b) => (
+              <BasinItem
+                key={b.id}
+                b={b}
+                active={b.id === def.id}
+                onPick={() => { setOpen(false); if (b.id !== def.id) setBasinId(b.id); }}
+                onDelete={() => setConfirmDelete(b.id)}
+                confirming={confirmDelete === b.id}
+                onConfirmDelete={() => { setConfirmDelete(null); deleteImportedBasin(b.id); }}
+                onCancelDelete={() => setConfirmDelete(null)}
+              />
+            ))}
+            <button
+              onClick={() => { setOpen(false); setDemImportOpen(true); }}
+              className="mt-2 w-full flex items-center gap-2 justify-center h-10 rounded-xl bg-sky-300/[0.08] ring-1 ring-inset ring-sky-300/20 text-sky-100 text-sm hover:bg-sky-300/[0.14]"
+            >
+              <FileUp className="w-4 h-4" /> Importer un MNT (GeoTIFF)…
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+function BasinItem({
+  b,
+  active,
+  onPick,
+  onDelete,
+  confirming,
+  onConfirmDelete,
+  onCancelDelete,
+}: {
+  b: BasinDefinition;
+  active: boolean;
+  onPick: () => void;
+  onDelete?: () => void;
+  confirming?: boolean;
+  onConfirmDelete?: () => void;
+  onCancelDelete?: () => void;
+}) {
+  return (
+    <div className={cx('relative rounded-xl transition-colors', active ? 'bg-cyan-300/[0.08]' : 'hover:bg-white/[0.05]')}>
+      <button onClick={onPick} className="w-full text-left flex items-start gap-3 p-2.5 pr-10">
+        <span className="mt-0.5 w-9 h-9 shrink-0 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/10 flex items-center justify-center font-mono text-[10px] text-cyan-200">
+          {b.code.slice(0, 6)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-ink-50 truncate">{b.name}</span>
+            {active && <Check className="w-4 h-4 text-cyan-300 shrink-0" />}
+          </span>
+          <span className="block text-[11px] text-ink-400">
+            {b.region} · {fmt(b.targetAreaKm2, 1)} km² · {fmt(b.minElevationM)}–{fmt(b.maxElevationM)} m
+          </span>
+          {b.source !== 'imported' && <span className="block text-[11px] text-ink-300 mt-0.5 leading-snug">{b.description}</span>}
+        </span>
+      </button>
+      {onDelete && !confirming && (
+        <button
+          onClick={onDelete}
+          className="absolute right-2 top-2.5 w-7 h-7 rounded-lg flex items-center justify-center text-ink-400 hover:text-rose-200 hover:bg-rose-400/10"
+          aria-label={`Supprimer le MNT ${b.name}`}
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      )}
+      {confirming && (
+        <div className="flex items-center gap-2 px-2.5 pb-2.5 text-[11px] text-rose-100">
+          Supprimer ce MNT et ses rapports ?
+          <button onClick={onConfirmDelete} className="px-2 py-1 rounded-lg bg-rose-400/20 hover:bg-rose-400/30">Supprimer</button>
+          <button onClick={onCancelDelete} className="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.1]">Annuler</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -242,6 +297,7 @@ export function TopBar() {
         <Kbd>Ctrl</Kbd>
         <Kbd>K</Kbd>
       </button>
+      {online > 0 && (
       <button
         onClick={() => alerts[0] && setSelectedStationId(alerts[0].id)}
         className={cx(
@@ -259,6 +315,7 @@ export function TopBar() {
           {online} stations simulées · {alerts.length ? `${alerts.length} en vigilance` : 'nominal'}
         </span>
       </button>
+      )}
       <div className="hidden xl:block text-right">
         <div className="font-mono text-sm text-ink-100 tabular">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div>
         <div className="text-[10px] text-ink-400">{now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</div>

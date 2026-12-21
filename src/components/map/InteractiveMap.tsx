@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Box,
+  CircleDot,
   Download,
   FileJson,
   FileSpreadsheet,
@@ -69,7 +70,10 @@ export function InteractiveMap({
     setSelectedStationId,
     flood,
     notify,
+    changeOutlet,
+    busy,
   } = useAppState();
+  const imported = def.source === 'imported';
   const layers = useMemo(() => ({ ...globalLayers, ...layersOverride }), [globalLayers, layersOverride]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -117,6 +121,29 @@ export function InteractiveMap({
   const clampView = (nv: View): View => {
     const s = Math.min(fit.s * 10, Math.max(fit.s * 0.6, nv.s));
     return { s, cx: Math.min(terrain.grid.w, Math.max(0, nv.cx)), cy: Math.min(terrain.grid.h, Math.max(0, nv.cy)) };
+  };
+
+  /** Cellule du réseau hydrographique affiché la plus proche du point (rayon en cellules), ou -1. */
+  const nearestStreamCell = (gx: number, gy: number, radius: number) => {
+    const { w, h } = terrain.grid;
+    const cx0 = Math.floor(gx);
+    const cy0 = Math.floor(gy);
+    let best = -1;
+    let bestD = Infinity;
+    for (let dy = -radius; dy <= radius; dy++)
+      for (let dx = -radius; dx <= radius; dx++) {
+        const x = cx0 + dx;
+        const y = cy0 + dy;
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        const i = y * w + x;
+        if (!network.order[i]) continue;
+        const d = Math.hypot((x + 0.5 - gx) * terrain.grid.dxKm, (y + 0.5 - gy) * terrain.grid.dyKm);
+        if (d < bestD || (d === bestD && terrain.acc[i] > terrain.acc[best])) {
+          bestD = d;
+          best = i;
+        }
+      }
+    return best;
   };
 
   const toGrid = (clientX: number, clientY: number) => {
@@ -203,6 +230,15 @@ export function InteractiveMap({
       const g = toGrid(e.clientX, e.clientY);
       setMeasure((m) => [...m, [g.x, g.y]]);
     }
+    if (ds && !ds.moved && mapTool === 'outlet' && imported && !busy) {
+      const g = toGrid(e.clientX, e.clientY);
+      const cell = nearestStreamCell(g.x, g.y, Math.max(2, Math.ceil(24 / v.s)));
+      if (cell < 0) notify('Cliquez sur un cours d’eau du réseau affiché (ou à proximité immédiate) pour placer l’exutoire', 'warning');
+      else {
+        setMapTool('identify');
+        changeOutlet(cell);
+      }
+    }
   };
 
   const info = hover ? cellInfo(terrain, hover.x, hover.y) : null;
@@ -259,7 +295,7 @@ export function InteractiveMap({
           selectedStationId={selectedStationId}
           onStationClick={(id) => setSelectedStationId(id)}
           svgRef={svgRef}
-          className={cx('absolute inset-0 w-full h-full touch-none', mapTool === 'measure' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing')}
+          className={cx('absolute inset-0 w-full h-full touch-none', mapTool === 'measure' || mapTool === 'outlet' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing')}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -295,6 +331,20 @@ export function InteractiveMap({
       {/* Bandeau supérieur gauche */}
       <div className="absolute top-3 left-3 right-16 flex flex-wrap items-start gap-2 pointer-events-none z-10">
         {topLeft && <div className="pointer-events-auto">{topLeft}</div>}
+        {mapTool === 'outlet' && !show3D && (
+          <div className="pointer-events-auto glass rounded-xl px-3 py-2 flex items-center gap-3 text-xs" role="status">
+            <CircleDot className="w-4 h-4 text-sky-300" />
+            <div>
+              <div className="text-ink-50 font-semibold">Cliquez sur un cours d’eau pour placer l’exutoire</div>
+              <div className="text-[10px] text-ink-400">Le point est rattaché au cours d’eau affiché le plus proche · le bassin est redélimité</div>
+            </div>
+            {def.imported?.outletMode === 'user' && (
+              <button onClick={() => { setMapTool('identify'); changeOutlet(null); }} className="text-sky-200 hover:text-white whitespace-nowrap">
+                Exutoire automatique
+              </button>
+            )}
+          </div>
+        )}
         {mapTool === 'measure' && !show3D && (
           <div className="pointer-events-auto glass rounded-xl px-3 py-2 flex items-center gap-3 text-xs">
             <Ruler className="w-4 h-4 text-amber-300" />
@@ -337,7 +387,7 @@ export function InteractiveMap({
                 <Maximize className="w-[18px] h-[18px]" />
               </IconButton>
               <ToolbarDivider />
-              <IconButton label="Identifier / déplacer" active={mapTool !== 'measure'} onClick={() => setMapTool('identify')}>
+              <IconButton label="Identifier / déplacer" active={mapTool !== 'measure' && mapTool !== 'outlet'} onClick={() => setMapTool('identify')}>
                 <MousePointer2 className="w-[18px] h-[18px]" />
               </IconButton>
               <IconButton
@@ -351,6 +401,11 @@ export function InteractiveMap({
               >
                 <Ruler className="w-[18px] h-[18px]" />
               </IconButton>
+              {imported && (
+                <IconButton label="Placer l’exutoire" active={mapTool === 'outlet'} onClick={() => setMapTool(mapTool === 'outlet' ? 'identify' : 'outlet')}>
+                  <CircleDot className="w-[18px] h-[18px]" />
+                </IconButton>
+              )}
               <ToolbarDivider />
               <IconButton label="Exporter" active={exportOpen} onClick={() => setExportOpen((o) => !o)}>
                 <Download className="w-[18px] h-[18px]" />
@@ -409,7 +464,7 @@ export function InteractiveMap({
               <span>Écoulement</span>
               <span className="font-mono text-ink-50 text-right">{info.direction >= 0 ? DIRECTIONS[info.direction] : '—'}</span>
               <span>Occupation</span>
-              <span className="text-ink-50 text-right truncate">{LAND_COVER_CLASSES[info.landCover].shortName}</span>
+              <span className="text-ink-50 text-right truncate">{LAND_COVER_CLASSES[info.landCover]?.shortName ?? "non renseignée"}</span>
               <span className="col-span-2 pt-1 mt-1 border-t border-white/[0.06] font-mono text-[10px] text-ink-400">
                 {formatLocalKm(terrain, hover!.x, hover!.y)}
                 {info.inside ? '' : ' · hors bassin'}

@@ -11,6 +11,36 @@ import { Donut } from '../components/ui/charts';
 import { Page, PageHeader } from './PageHeader';
 
 export function LandCoverView() {
+  const { terrain } = useAppState();
+  return terrain.hasLandCover ? <LandCoverContent /> : <NoLandCover />;
+}
+
+/** MNT importé : aucune occupation du sol n'est disponible ni inventée. */
+function NoLandCover() {
+  const { def, setScreen } = useAppState();
+  return (
+    <Page>
+      <PageHeader
+        eyebrow="Hydrologie de surface"
+        title="Occupation du sol & ruissellement"
+        icon={<Trees className="w-6 h-6" />}
+        description="Aucune occupation du sol n’est associée à un MNT importé : le logiciel n’en invente pas."
+      />
+      <Card className="p-5 max-w-2xl" data-testid="no-landcover">
+        <CardHeader icon={<Droplets className="w-4 h-4" />} title="Ruissellement : coefficient saisi" subtitle={def.name} actions={<Badge tone="rose">Hypothèse</Badge>} />
+        <p className="text-sm text-ink-300 leading-relaxed mt-3">
+          Le coefficient de ruissellement est uniforme sur le bassin : C = <span className="font-mono text-ink-50">{fmt(def.imported?.runoffC ?? 0, 2)}</span>, valeur saisie par
+          l’utilisateur. La simulation d’imperméabilisation, qui suppose une carte d’occupation du sol, n’est pas disponible pour ce bassin.
+        </p>
+        <Button size="sm" className="mt-4" onClick={() => setScreen('map')}>
+          Modifier les hypothèses (fiche du MNT)
+        </Button>
+      </Card>
+    </Page>
+  );
+}
+
+function LandCoverContent() {
   const { def, terrain, urbanDelta, setUrbanDelta, returnPeriod, setLayers, setScreen } = useAppState();
   const s = terrain.stats;
   const deferredDelta = useDeferredValue(urbanDelta);

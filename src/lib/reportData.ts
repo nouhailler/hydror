@@ -9,16 +9,37 @@ import { buildHydrograph, floodExtent, peakDischarge } from './flood';
 import { initialTelemetry } from '../state/telemetry';
 import { BasinDefinition, SavedReport, StationLive } from '../types';
 
-// Cache des modèles de terrain (calcul ~100 ms par bassin)
+// Cache des modèles de terrain (calcul ~100 ms par bassin synthétique)
 const terrainCache = new Map<string, TerrainModel>();
+
+/**
+ * Modèle de terrain d'un bassin. Bassin synthétique : généré à la demande.
+ * Bassin importé : doit avoir été chargé (ensureImportedTerrain) — l'analyse
+ * d'un MNT réel est asynchrone (Worker).
+ */
 export function getTerrain(def: BasinDefinition) {
   let t = terrainCache.get(def.id);
   if (!t) {
+    if (def.source === 'imported') throw new Error(`MNT importé « ${def.name} » non chargé`);
     t = buildTerrain(def);
     terrainCache.set(def.id, t);
   }
   return t;
 }
+
+/** Modèle déjà en mémoire (sans calcul), ou null. */
+export const peekTerrain = (id: string) => terrainCache.get(id) ?? null;
+
+/**
+ * Enregistre le modèle d'un bassin importé. Un seul MNT importé est gardé en
+ * mémoire (≈ 100 Mo pour 1 million de cellules) : les autres sont libérés.
+ */
+export function setImportedTerrain(def: BasinDefinition, t: TerrainModel) {
+  for (const [id, m] of terrainCache) if (m.source === 'imported' && id !== def.id) terrainCache.delete(id);
+  terrainCache.set(def.id, t);
+}
+
+export const dropTerrain = (id: string) => terrainCache.delete(id);
 
 /** Conversion d'un seuil de surface drainée (km²) en nombre de cellules (minimum 4). */
 export const km2ToCells = (t: TerrainModel, km2: number) => Math.max(4, Math.round(km2 / t.cellAreaKm2));
@@ -50,10 +71,24 @@ export function buildReportJson(report: SavedReport, data: ReportData) {
       engineVersionUsed: ENGINE_VERSION,
     },
     dataStatus: {
-      summary: 'Bassin de démonstration entièrement synthétique : aucune valeur observée.',
+      summary:
+        def.source === 'imported'
+          ? 'Relief issu d’un MNT importé ; limite, réseau et indices calculés ; paramètres hydrologiques saisis (hypothèses) ; aucun résultat comparé à des observations.'
+          : 'Bassin de démonstration entièrement synthétique : aucune valeur observée.',
       datasets: datasetCatalog(def, terrain).map((d) => ({ id: d.id, label: d.label, status: d.status, statusLabel: DATA_STATUS_LABEL[d.status], source: d.source })),
     },
-    basin: { id: def.id, code: def.code, name: def.name, georeferenced: false, cellSizeM: Math.round(terrain.cellKm * 1000) },
+    basin: {
+      id: def.id,
+      code: def.code,
+      name: def.name,
+      source: def.source ?? 'synthetic',
+      georeferenced: terrain.georef !== null,
+      crs: terrain.georef ? { name: terrain.georef.crsName, epsg: terrain.georef.epsg } : null,
+      cellSizeM: Math.round(terrain.cellKm * 1000),
+      cellSizeXYM: [Math.round(terrain.grid.dxKm * 1000 * 10) / 10, Math.round(terrain.grid.dyKm * 1000 * 10) / 10],
+      possiblyTruncated: terrain.edgeContactCells > 0,
+      ...(def.imported ? { importedDem: def.imported } : {}),
+    },
     parameters: {
       streamThresholdKm2: report.streamThresholdKm2,
       floodReturnPeriodYears: report.floodReturnPeriod,
@@ -64,7 +99,7 @@ export function buildReportJson(report: SavedReport, data: ReportData) {
     },
     morphometry: {
       areaKm2: s.areaKm2,
-      areaIsInputParameter: true,
+      areaIsInputParameter: def.source !== 'imported',
       perimeterKm: s.perimeterKm,
       graveliusKc: s.graveliusKc,
       elevationM: { min: s.minElevationM, mean: s.meanElevationM, median: s.medianElevationM, max: s.maxElevationM },
@@ -81,8 +116,11 @@ export function buildReportJson(report: SavedReport, data: ReportData) {
       drainageDensityKmPerKm2: network.drainageDensity,
       bifurcationRatio: network.bifurcationRatio,
     },
-    landCover: { percent: s.landCoverPercent, km2: s.landCoverKm2, compositeC: s.compositeC, status: 'procedurale' },
-    zonesKm2: { ...s.zonesKm2, status: 'fictifs' },
+    landCover:
+      def.source === 'imported'
+        ? { status: 'indisponible', compositeC: s.compositeC, compositeCStatus: 'hypothese' }
+        : { percent: s.landCoverPercent, km2: s.landCoverKm2, compositeC: s.compositeC, status: 'procedurale' },
+    zonesKm2: def.source === 'imported' ? { status: 'indisponible' } : { ...s.zonesKm2, status: 'fictifs' },
     flood: {
       method: 'rationnelle (hors domaine de validité) + hydrogramme gamma + emprise HAND/Manning',
       rationalMethodOutOfDomain: peak.outOfDomain,

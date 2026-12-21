@@ -5,6 +5,8 @@ import { MobileNav, Sidebar, Toasts, TopBar } from './components/shell/Shell';
 import { CommandPalette } from './components/shell/CommandPalette';
 import { StationDrawer } from './components/StationDrawer';
 import { ReportBuilder } from './components/reports/ReportBuilder';
+import { DemImportDialog } from './components/DemImportDialog';
+import { BusyOverlay } from './components/BusyOverlay';
 import { ReportViewer } from './components/reports/ReportViewer';
 import { MapView } from './views/MapView';
 import { HypsometryView } from './views/HypsometryView';
@@ -49,6 +51,8 @@ function Layout() {
       <StationDrawer />
       <CommandPalette />
       <ReportBuilder />
+      <DemImportDialog />
+      <BusyOverlay />
       </div>
       <ReportViewer />
       <div className="no-print">

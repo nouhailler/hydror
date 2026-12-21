@@ -32,6 +32,12 @@ const OVERLAYS: { key: keyof Omit<LayerState, 'base'>; label: string; hint: stri
 
 export function LayerPanel({ onClose }: { onClose: () => void }) {
   const { layers, setLayers, streamThresholdKm2, setStreamThresholdKm2, network, terrain } = useAppState();
+  const imported = terrain.source === 'imported';
+  // MNT importé : ni occupation du sol, ni stations, ni zonages (rien n'est inventé)
+  const bases = BASES.filter((b) => b.id !== 'landcover' || terrain.hasLandCover);
+  const overlays = OVERLAYS.filter((o) => !imported || (o.key !== 'stations' && o.key !== 'zones')).map((o) =>
+    imported && o.key === 'contours' ? { ...o, hint: 'Équidistance adaptée au relief' } : o,
+  );
   return (
     <motion.div
       initial={{ opacity: 0, x: 16, scale: 0.98 }}
@@ -52,7 +58,7 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
       <div>
         <Eyebrow className="mb-2">Fond de carte</Eyebrow>
         <div className="grid grid-cols-2 gap-2">
-          {BASES.map((b) => {
+          {bases.map((b) => {
             const active = layers.base === b.id;
             return (
               <button
@@ -77,7 +83,7 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
       <div>
         <Eyebrow className="mb-1">Surcouches</Eyebrow>
         <div className="flex flex-col">
-          {OVERLAYS.map((o) => (
+          {overlays.map((o) => (
             <label key={o.key} className="flex items-center justify-between gap-3 py-2 border-b border-white/[0.05] last:border-0 cursor-pointer">
               <span className="flex items-center gap-2.5 min-w-0">
                 <span className="w-2 h-2 rounded-full shrink-0" style={{ background: o.color, boxShadow: `0 0 10px ${o.color}` }} />

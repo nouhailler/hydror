@@ -201,7 +201,7 @@ export function FloodView() {
       </div>
 
       <p className="text-[11px] text-ink-500 leading-relaxed">
-        Estimation simplifiée à visée pédagogique sur un bassin synthétique de démonstration (ce n’est pas une simulation hydraulique) : hydrogramme = débit de base + ruissellement de la méthode rationnelle, appliquée ici hors de son domaine usuel (bassins ≤ 10 km²), emprise par la méthode HAND : {def.name}, n = {def.manningN}, largeur de lit {def.channelWidthM} m à
+        Estimation simplifiée à visée pédagogique {def.source === 'imported' ? 'sur un MNT importé, avec des paramètres hydrologiques saisis comme hypothèses' : 'sur un bassin synthétique de démonstration'} (ce n’est pas une simulation hydraulique) : hydrogramme = débit de base + ruissellement de la méthode rationnelle, appliquée ici hors de son domaine usuel (bassins ≤ 10 km²), emprise par la méthode HAND : {def.name}, n = {def.manningN}, largeur de lit {def.channelWidthM} m à
         l’exutoire, coefficients de Montana a = {fmt(def.montanaA100 * (RETURN_PERIODS.find((r) => r.years === returnPeriod)?.ratio ?? 1), 1)} ; b ={' '}
         {def.montanaB}. Ne remplace pas une modélisation hydraulique 2D réglementaire (PPRI).
       </p>

@@ -21,7 +21,6 @@ import {
   Waves,
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
-import { BASINS } from '../../data/basins';
 import { exportGeoJson, exportMorphometryCsv, exportTelemetryCsv } from '../../lib/export';
 import { cx, Kbd } from '../ui/ui';
 import { Logo } from './Shell';
@@ -104,17 +103,18 @@ export function CommandPalette() {
       { id: 'exp-morpho', group: 'Rapports & exports', title: 'Exporter les paramètres morphométriques', hint: 'Tableau CSV compatible Excel', icon: <FileSpreadsheet className="w-4 h-4" />, keywords: 'excel csv', run: () => { exportMorphometryCsv(s.def, s.terrain, s.network); s.notify('Paramètres morphométriques exportés'); } },
       { id: 'exp-tele', group: 'Rapports & exports', title: 'Exporter la télémétrie', hint: '24 h de valeurs simulées, toutes stations', icon: <Download className="w-4 h-4" />, keywords: 'excel csv', run: () => { exportTelemetryCsv(s.def, s.telemetry); s.notify('Télémétrie exportée'); } },
 
-      ...BASINS.filter((b) => b.id !== s.def.id).map((b) => ({
+      ...s.basins.filter((b) => b.id !== s.def.id).map((b) => ({
         id: `basin-${b.id}`,
         group: 'Bassins versants',
         title: `Charger ${b.name} (${b.code})`,
-        hint: `${b.region} · ${b.targetAreaKm2} km²`,
+        hint: `${b.region} · ${b.targetAreaKm2.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km²`,
         icon: <MapPin className="w-4 h-4" />,
         run: () => s.setBasinId(b.id),
       })),
+      { id: 'dem-import', group: 'Bassins versants', title: 'Importer un MNT (GeoTIFF)', hint: 'Modèle numérique de terrain réel, analysé localement', icon: <MapPin className="w-4 h-4" />, keywords: 'mnt dem geotiff tif import altitude', run: () => s.setDemImportOpen(true) },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [s.def, s.terrain, s.network, s.is3D, s.layers, s.reports.length, s.returnPeriod, s.telemetry],
+    [s.def, s.terrain, s.network, s.is3D, s.layers, s.reports.length, s.returnPeriod, s.telemetry, s.basins],
   );
 
   const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

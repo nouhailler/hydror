@@ -4,7 +4,8 @@
 import { BasinDefinition, StationLive } from '../types';
 import { StreamNetwork, TerrainModel } from './hydro';
 import { gridToLonLat } from './render';
-import { DEMO_ANCHOR, ENGINE_VERSION } from '../data/provenance';
+import { crsLabel, datasetCatalog, DEMO_ANCHOR, ENGINE_VERSION } from '../data/provenance';
+import { webMercatorXToLon, webMercatorYToLat } from './dem/geodesy';
 import { contours } from 'd3-contour';
 
 export function downloadBlob(blob: Blob, filename: string) {
@@ -65,7 +66,29 @@ export async function exportPng(svg: SVGSVGElement, filename: string, dpi = 150,
 }
 
 /** Métadonnées communes à tous les exports : statut des données et version du moteur. */
-export function exportMetadata(def: BasinDefinition) {
+export function exportMetadata(def: BasinDefinition, t?: TerrainModel) {
+  if (def.source === 'imported' && def.imported) {
+    const i = def.imported;
+    return {
+      application: 'HydroSphere (dépôt hydror)',
+      version_moteur: ENGINE_VERSION,
+      bassin_id: def.id,
+      bassin: def.name,
+      statut_donnees: 'mnt_importe',
+      mnt: {
+        fichier: i.fileName,
+        importe_le: i.importedAt,
+        source_declaree: i.declaredSource || null,
+        licence_declaree: i.declaredLicence || null,
+        crs: crsLabel(def),
+        epsg: i.epsg,
+      },
+      avertissement:
+        'Relief issu du MNT importé (source et licence déclarées par l’utilisateur, non vérifiées). Limite et réseau sont calculés ; ' +
+        'coefficient de ruissellement, pluie de projet, débit de base et lit mineur sont des hypothèses saisies. Aucun résultat n’est validé par des observations.',
+      ...(t ? { provenance: datasetCatalog(def, t).map(({ id, label, status, source }) => ({ id, label, statut: status, source })) } : {}),
+    };
+  }
   return {
     application: 'HydroSphere (dépôt hydror)',
     version_moteur: ENGINE_VERSION,
@@ -78,9 +101,36 @@ export function exportMetadata(def: BasinDefinition) {
   };
 }
 
-/** Construit la FeatureCollection GeoJSON (RFC 7946, WGS 84) du bassin, du réseau et des stations. */
+/**
+ * Coordonnées d'un point de la grille d'analyse d'un MNT importé : lon/lat
+ * WGS 84 pour un MNT géographique ou Web Mercator, unités du CRS sinon.
+ */
+function importedCoords(t: TerrainModel): { toXY: (x: number, y: number) => [number, number]; wgs84: boolean } {
+  const g = t.georef!;
+  const raw = (x: number, y: number): [number, number] => [g.originX + x * g.pixelX, g.originY - y * g.pixelY];
+  if (g.kind === 'geographic') return { toXY: (x, y) => raw(x, y).map((v) => Number(v.toFixed(7))) as [number, number], wgs84: true };
+  if (g.kind === 'web-mercator')
+    return {
+      toXY: (x, y) => {
+        const [mx, my] = raw(x, y);
+        return [Number(webMercatorXToLon(mx).toFixed(7)), Number(webMercatorYToLat(my).toFixed(7))];
+      },
+      wgs84: true,
+    };
+  return { toXY: (x, y) => raw(x, y).map((v) => Number(v.toFixed(2))) as [number, number], wgs84: false };
+}
+
+/**
+ * Construit la FeatureCollection GeoJSON du bassin, du réseau et des stations.
+ * Bassin synthétique ou MNT géographique : RFC 7946 (WGS 84). MNT projeté :
+ * coordonnées dans le CRS du fichier, déclaré par un membre « crs » (hors RFC 7946,
+ * faute de bibliothèque de projection).
+ */
 export function buildGeoJson(def: BasinDefinition, t: TerrainModel, net: StreamNetwork) {
-  const toLL = (x: number, y: number) => gridToLonLat(t, DEMO_ANCHOR.lat, DEMO_ANCHOR.lon, x, y);
+  const imported = def.source === 'imported' && t.georef !== null;
+  const ic = imported ? importedCoords(t) : null;
+  const toLL = ic ? ic.toXY : (x: number, y: number) => gridToLonLat(t, DEMO_ANCHOR.lat, DEMO_ANCHOR.lon, x, y);
+  const status = imported ? 'calcule (MNT importe)' : 'synthetique';
   const [outline] = contours().size([t.grid.w, t.grid.h]).thresholds([0.5])(Array.from(t.mask));
   const features: unknown[] = [];
   if (outline) {
@@ -90,12 +140,13 @@ export function buildGeoJson(def: BasinDefinition, t: TerrainModel, net: StreamN
         kind: 'bassin_versant',
         nom: def.name,
         code: def.code,
-        statut: 'synthetique',
+        statut: status,
         surface_km2: Number(t.stats.areaKm2.toFixed(1)),
         perimetre_km: Number(t.stats.perimeterKm.toFixed(1)),
         kc_gravelius: Number(t.stats.graveliusKc.toFixed(2)),
         integrale_hypsometrique: Number(t.stats.hypsometricIntegral.toFixed(2)),
         maille_m: Math.round(t.cellKm * 1000),
+        ...(imported ? { cellules_au_bord: t.edgeContactCells, troncature_possible: t.edgeContactCells > 0 } : {}),
       },
       geometry: {
         type: 'MultiPolygon',
@@ -106,7 +157,7 @@ export function buildGeoJson(def: BasinDefinition, t: TerrainModel, net: StreamN
   for (const chain of net.chains) {
     features.push({
       type: 'Feature',
-      properties: { kind: 'cours_eau', ordre_strahler: chain.order, statut: 'synthetique' },
+      properties: { kind: 'cours_eau', ordre_strahler: chain.order, statut: status },
       geometry: { type: 'LineString', coordinates: chain.points.map(([x, y]) => toLL(x, y)) },
     });
   }
@@ -119,12 +170,22 @@ export function buildGeoJson(def: BasinDefinition, t: TerrainModel, net: StreamN
       geometry: { type: 'Point', coordinates: toLL(p.x + 0.5, p.y + 0.5) },
     });
   }
-  return { type: 'FeatureCollection', name: `hydrosphere-${def.id}`, metadata: exportMetadata(def), features };
+  const out: Record<string, unknown> = { type: 'FeatureCollection', name: `hydrosphere-${def.id}`, metadata: exportMetadata(def, t), features };
+  if (ic && !ic.wgs84) {
+    const epsg = t.georef!.epsg;
+    out.crs = { type: 'name', properties: { name: epsg !== null ? `urn:ogc:def:crs:EPSG::${epsg}` : t.georef!.crsName } };
+    (out.metadata as Record<string, unknown>).note_crs =
+      `Coordonnées dans le système du MNT (${t.georef!.crsName}), non en WGS 84 : fichier hors RFC 7946, lisible par les SIG qui interprètent le membre « crs ».`;
+  }
+  return out;
 }
 
 export function exportGeoJson(def: BasinDefinition, t: TerrainModel, net: StreamNetwork) {
   const geojson = buildGeoJson(def, t, net);
-  downloadBlob(new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' }), `hydrosphere-${def.id}-demo.geojson`);
+  downloadBlob(
+    new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/geo+json' }),
+    `hydrosphere-${def.id}-${def.source === 'imported' ? 'mnt' : 'demo'}.geojson`,
+  );
 }
 
 const csvCell = (v: unknown) => {
@@ -154,6 +215,28 @@ export function exportTelemetryCsv(def: BasinDefinition, telemetry: StationLive[
 /** CSV morphométrique : distingue les paramètres d'entrée des grandeurs calculées. */
 export function buildMorphometryCsv(def: BasinDefinition, t: TerrainModel, net: StreamNetwork) {
   const s = t.stats;
+  if (def.source === 'imported') {
+    const c = 'calcule (MNT importe)';
+    const rows: [string, string | number, string, string][] = [
+      ['Surface', s.areaKm2.toFixed(2), 'km²', c + (t.edgeContactCells > 0 ? ', bassin possiblement tronque par le bord du MNT' : '')],
+      ['Maille d analyse', `${Math.round(t.grid.dxKm * 1000)} x ${Math.round(t.grid.dyKm * 1000)}`, 'm', 'MNT importe (agrege)'],
+      ['Périmètre', s.perimeterKm.toFixed(1), 'km', c],
+      ['Indice de compacité de Gravelius (Kc)', s.graveliusKc.toFixed(2), '-', c],
+      ['Altitude minimale', s.minElevationM.toFixed(0), 'm', c],
+      ['Altitude maximale', s.maxElevationM.toFixed(0), 'm', c],
+      ['Altitude moyenne', s.meanElevationM.toFixed(0), 'm', c],
+      ['Intégrale hypsométrique', s.hypsometricIntegral.toFixed(2), '-', c],
+      ['Pente moyenne', s.meanSlopeDeg.toFixed(1), '°', c + ', dependante de la maille'],
+      ['Longueur du talweg principal', s.mainChannelLengthKm.toFixed(1), 'km', c],
+      ['Pente du talweg principal', (s.mainChannelSlope * 100).toFixed(2), '%', c],
+      ['Temps de concentration (Giandotti)', s.concentrationTimeH.toFixed(1), 'h', c],
+      ['Densité de drainage', net.drainageDensity.toFixed(2), 'km/km²', c + ', dependante du seuil de reseau'],
+      ['Rapport de bifurcation moyen', net.bifurcationRatio.toFixed(2), '-', c],
+      ['Ordre de Strahler maximal', net.maxOrder, '-', c],
+      ['Coefficient de ruissellement', s.compositeC.toFixed(2), '-', 'hypothese saisie par l utilisateur'],
+    ];
+    return toCsv([['parametre', 'valeur', 'unite', 'origine'], ...rows]);
+  }
   const calc = 'calcule (MNT synthetique)';
   const rows: [string, string | number, string, string][] = [
     ['Surface', s.areaKm2.toFixed(1), 'km²', 'parametre impose (fixe la taille de maille)'],

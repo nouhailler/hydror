@@ -36,9 +36,53 @@ export interface DemGeoref {
   pixelY: number;
 }
 
+/** Anomalie relevée à l'import d'un MNT (copie sérialisable). */
+export interface ImportIssue {
+  level: 'error' | 'warning' | 'info';
+  code: string;
+  message: string;
+}
+
+/** Traçabilité d'un MNT importé par l'utilisateur. */
+export interface ImportedDemInfo {
+  fileName: string;
+  fileBytes: number;
+  importedAt: string;
+  /** Source et licence déclarées par l'utilisateur (non vérifiées par le logiciel) */
+  declaredSource: string;
+  declaredLicence: string;
+  crsName: string;
+  epsg: number | null;
+  crsKind: DemGeoref['kind'];
+  /** Dimensions et pas du fichier source */
+  sourceWidth: number;
+  sourceHeight: number;
+  sourcePixel: string;
+  compression: string;
+  dataType: string;
+  /** Fenêtre lue [x0, y0, x1, y1) et agrégation */
+  window: [number, number, number, number];
+  fx: number;
+  fy: number;
+  verticalUnit: string;
+  /** Facteur appliqué aux altitudes choisi par l'utilisateur (1 = mètres) */
+  verticalScale: number;
+  noData: number | null;
+  noDataCells: number;
+  issues: ImportIssue[];
+  /** Exutoire : cellule de la grille d'analyse ; 'auto' = sortie la plus drainante */
+  outlet: number | null;
+  outletMode: 'auto' | 'user';
+  /** Coefficient de ruissellement retenu (hypothèse de l'utilisateur) */
+  runoffC: number;
+}
+
 /** Paramètres de génération et de modélisation d'un bassin versant. */
 export interface BasinDefinition {
   id: string;
+  /** Origine du relief : procédural (V4, défaut) ou MNT importé (V5) */
+  source?: 'synthetic' | 'imported';
+  imported?: ImportedDemInfo;
   code: string;
   name: string;
   region: string;
