@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Box,
+  CircleDot,
   Download,
   FileJson,
   FileSpreadsheet,
@@ -16,18 +17,18 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
-import { cellInfo, GRID } from '../../lib/hydro';
+import { cellInfo } from '../../lib/hydro';
 import { formatLocalKm, LOCAL_CRS } from '../../data/provenance';
 import { exportGeoJson, exportPng, exportSvg, exportTelemetryCsv } from '../../lib/export';
 import { LAND_COVER_CLASSES } from '../../data/basins';
 import { LayerState } from '../../types';
-import { basinBounds, MapSvg, niceScale } from './MapSvg';
+import { basinBounds, MapSvg, niceScale, symbolUnit } from './MapSvg';
+import { ObsStationMarkers } from './ObsStationMarkers';
 import { LayerPanel } from './LayerPanel';
 import { MapLegend } from './MapLegend';
 import { Terrain3D } from './Terrain3D';
 import { cx, fmt, IconButton } from '../ui/ui';
 
-const N = GRID;
 
 interface View {
   cx: number;
@@ -70,7 +71,10 @@ export function InteractiveMap({
     setSelectedStationId,
     flood,
     notify,
+    changeOutlet,
+    busy,
   } = useAppState();
+  const imported = def.source === 'imported';
   const layers = useMemo(() => ({ ...globalLayers, ...layersOverride }), [globalLayers, layersOverride]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -102,7 +106,8 @@ export function InteractiveMap({
   // Recentrage au changement de bassin ou au premier affichage
   const fittedFor = useRef<string>('');
   useEffect(() => {
-    const key = `${terrain.basinId}`;
+    // MNT importé : recadrage aussi quand l'exutoire (donc le bassin) change.
+    const key = terrain.source === 'imported' ? `${terrain.basinId}|${terrain.outlet}` : `${terrain.basinId}`;
     if (fittedFor.current !== key && size.w > 10) {
       fittedFor.current = key;
       setView(fitView());
@@ -113,11 +118,42 @@ export function InteractiveMap({
   const v = view ?? fitView();
   const fit = fitView();
   const vb = `${v.cx - size.w / (2 * v.s)} ${v.cy - size.h / (2 * v.s)} ${size.w / v.s} ${size.h / v.s}`;
-  const symbolScale = v.s / (fit.s || 1);
+  // Échelle des symboles. Bassins de démonstration : relative au cadrage du
+  // bassin (comportement V4). MNT importé : relative à une grille de référence
+  // de 144 cellules sur la plus petite dimension de la carte, pour une taille
+  // à l'écran constante quel que soit le bassin délimité.
+  const gridFit = size.w > 10 && size.h > 10 ? Math.min(size.w / terrain.grid.w, size.h / terrain.grid.h) : fit.s;
+  const symbolScale =
+    terrain.source === 'imported' && size.w > 10 && size.h > 10 ? (v.s * symbolUnit(terrain)) / (Math.min(size.w, size.h) / 144) : v.s / (fit.s || 1);
+  // MNT importé : on peut dézoomer jusqu'à l'emprise entière (stations hors bassin).
+  const minScale = (terrain.source === 'imported' ? Math.min(fit.s, gridFit) : fit.s) * 0.6;
 
   const clampView = (nv: View): View => {
-    const s = Math.min(fit.s * 10, Math.max(fit.s * 0.6, nv.s));
-    return { s, cx: Math.min(N, Math.max(0, nv.cx)), cy: Math.min(N, Math.max(0, nv.cy)) };
+    const s = Math.min(fit.s * 10, Math.max(minScale, nv.s));
+    return { s, cx: Math.min(terrain.grid.w, Math.max(0, nv.cx)), cy: Math.min(terrain.grid.h, Math.max(0, nv.cy)) };
+  };
+
+  /** Cellule du réseau hydrographique affiché la plus proche du point (rayon en cellules), ou -1. */
+  const nearestStreamCell = (gx: number, gy: number, radius: number) => {
+    const { w, h } = terrain.grid;
+    const cx0 = Math.floor(gx);
+    const cy0 = Math.floor(gy);
+    let best = -1;
+    let bestD = Infinity;
+    for (let dy = -radius; dy <= radius; dy++)
+      for (let dx = -radius; dx <= radius; dx++) {
+        const x = cx0 + dx;
+        const y = cy0 + dy;
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        const i = y * w + x;
+        if (!network.order[i]) continue;
+        const d = Math.hypot((x + 0.5 - gx) * terrain.grid.dxKm, (y + 0.5 - gy) * terrain.grid.dyKm);
+        if (d < bestD || (d === bestD && terrain.acc[i] > terrain.acc[best])) {
+          bestD = d;
+          best = i;
+        }
+      }
+    return best;
   };
 
   const toGrid = (clientX: number, clientY: number) => {
@@ -136,7 +172,7 @@ export function InteractiveMap({
       const py = clientY !== undefined ? clientY - r.top : size.h / 2;
       const gx = c.cx + (px - size.w / 2) / c.s;
       const gy = c.cy + (py - size.h / 2) / c.s;
-      const s = Math.min(fit.s * 10, Math.max(fit.s * 0.6, c.s * factor));
+      const s = Math.min(fit.s * 10, Math.max(minScale, c.s * factor));
       return clampView({ s, cx: gx - (px - size.w / 2) / s, cy: gy - (py - size.h / 2) / s });
     });
   };
@@ -204,17 +240,29 @@ export function InteractiveMap({
       const g = toGrid(e.clientX, e.clientY);
       setMeasure((m) => [...m, [g.x, g.y]]);
     }
+    if (ds && !ds.moved && mapTool === 'outlet' && imported && !busy) {
+      const g = toGrid(e.clientX, e.clientY);
+      const cell = nearestStreamCell(g.x, g.y, Math.max(2, Math.ceil(24 / v.s)));
+      if (cell < 0) notify('Cliquez sur un cours d’eau du réseau affiché (ou à proximité immédiate) pour placer l’exutoire', 'warning');
+      else {
+        setMapTool('identify');
+        changeOutlet(cell);
+      }
+    }
   };
 
   const info = hover ? cellInfo(terrain, hover.x, hover.y) : null;
   const measureKm = useMemo(() => {
     let d = 0;
-    for (let i = 1; i < measure.length; i++) d += Math.hypot(measure[i][0] - measure[i - 1][0], measure[i][1] - measure[i - 1][1]);
-    return d * terrain.cellKm;
-  }, [measure, terrain.cellKm]);
+    const { dxKm, dyKm } = terrain.grid;
+    for (let i = 1; i < measure.length; i++)
+      d += Math.hypot((measure[i][0] - measure[i - 1][0]) * dxKm, (measure[i][1] - measure[i - 1][1]) * dyKm);
+    return d;
+  }, [measure, terrain.grid]);
 
-  const scaleKm = niceScale((110 / v.s) * terrain.cellKm);
-  const scalePx = (scaleKm / terrain.cellKm) * v.s;
+  // Échelle horizontale : une unité SVG = une colonne de largeur dxKm
+  const scaleKm = niceScale((110 / v.s) * terrain.grid.dxKm);
+  const scalePx = (scaleKm / terrain.grid.dxKm) * v.s;
   const fname = `hydrosphere-${def.id}-carte`;
 
   const doExport = async (kind: 'svg' | 'png' | 'geojson' | 'csv') => {
@@ -257,13 +305,14 @@ export function InteractiveMap({
           selectedStationId={selectedStationId}
           onStationClick={(id) => setSelectedStationId(id)}
           svgRef={svgRef}
-          className={cx('absolute inset-0 w-full h-full touch-none', mapTool === 'measure' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing')}
+          className={cx('absolute inset-0 w-full h-full touch-none', mapTool === 'measure' || mapTool === 'outlet' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing')}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerLeave={() => setHover(null)}
           onDoubleClick={() => mapTool === 'pan' || mapTool === 'identify' ? zoomAt(1.6) : undefined}
         >
+          {terrain.source === 'imported' && layers.stations && <ObsStationMarkers k={symbolScale / symbolUnit(terrain)} />}
           {measure.length > 0 && (
             <g>
               <polyline
@@ -293,6 +342,20 @@ export function InteractiveMap({
       {/* Bandeau supérieur gauche */}
       <div className="absolute top-3 left-3 right-16 flex flex-wrap items-start gap-2 pointer-events-none z-10">
         {topLeft && <div className="pointer-events-auto">{topLeft}</div>}
+        {mapTool === 'outlet' && !show3D && (
+          <div className="pointer-events-auto glass rounded-xl px-3 py-2 flex items-center gap-3 text-xs" role="status">
+            <CircleDot className="w-4 h-4 text-sky-300" />
+            <div>
+              <div className="text-ink-50 font-semibold">Cliquez sur un cours d’eau pour placer l’exutoire</div>
+              <div className="text-[10px] text-ink-400">Le point est rattaché au cours d’eau affiché le plus proche · le bassin est redélimité</div>
+            </div>
+            {def.imported?.outletMode === 'user' && (
+              <button onClick={() => { setMapTool('identify'); changeOutlet(null); }} className="text-sky-200 hover:text-white whitespace-nowrap">
+                Exutoire automatique
+              </button>
+            )}
+          </div>
+        )}
         {mapTool === 'measure' && !show3D && (
           <div className="pointer-events-auto glass rounded-xl px-3 py-2 flex items-center gap-3 text-xs">
             <Ruler className="w-4 h-4 text-amber-300" />
@@ -335,7 +398,7 @@ export function InteractiveMap({
                 <Maximize className="w-[18px] h-[18px]" />
               </IconButton>
               <ToolbarDivider />
-              <IconButton label="Identifier / déplacer" active={mapTool !== 'measure'} onClick={() => setMapTool('identify')}>
+              <IconButton label="Identifier / déplacer" active={mapTool !== 'measure' && mapTool !== 'outlet'} onClick={() => setMapTool('identify')}>
                 <MousePointer2 className="w-[18px] h-[18px]" />
               </IconButton>
               <IconButton
@@ -349,6 +412,11 @@ export function InteractiveMap({
               >
                 <Ruler className="w-[18px] h-[18px]" />
               </IconButton>
+              {imported && (
+                <IconButton label="Placer l’exutoire" active={mapTool === 'outlet'} onClick={() => setMapTool(mapTool === 'outlet' ? 'identify' : 'outlet')}>
+                  <CircleDot className="w-[18px] h-[18px]" />
+                </IconButton>
+              )}
               <ToolbarDivider />
               <IconButton label="Exporter" active={exportOpen} onClick={() => setExportOpen((o) => !o)}>
                 <Download className="w-[18px] h-[18px]" />
@@ -407,7 +475,7 @@ export function InteractiveMap({
               <span>Écoulement</span>
               <span className="font-mono text-ink-50 text-right">{info.direction >= 0 ? DIRECTIONS[info.direction] : '—'}</span>
               <span>Occupation</span>
-              <span className="text-ink-50 text-right truncate">{LAND_COVER_CLASSES[info.landCover].shortName}</span>
+              <span className="text-ink-50 text-right truncate">{LAND_COVER_CLASSES[info.landCover]?.shortName ?? "non renseignée"}</span>
               <span className="col-span-2 pt-1 mt-1 border-t border-white/[0.06] font-mono text-[10px] text-ink-400">
                 {formatLocalKm(terrain, hover!.x, hover!.y)}
                 {info.inside ? '' : ' · hors bassin'}
@@ -426,7 +494,7 @@ export function InteractiveMap({
               </div>
             </div>
             <span className="font-mono text-[10px] text-ink-400 hidden sm:inline" title={LOCAL_CRS}>
-              Repère local · maille {Math.round(terrain.cellKm * 1000)} m
+              {terrain.source === 'imported' ? 'MNT importé' : 'Repère local'} · maille {Math.round(terrain.grid.dxKm * 1000)}{terrain.grid.dyKm !== terrain.grid.dxKm ? `×${Math.round(terrain.grid.dyKm * 1000)}` : ''} m
             </span>
           </div>
         </div>

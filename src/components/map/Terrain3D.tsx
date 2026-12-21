@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw } from 'lucide-react';
-import { GRID, StreamNetwork, TerrainModel } from '../../lib/hydro';
+import { StreamNetwork, TerrainModel } from '../../lib/hydro';
 import { hypsoColor } from '../../lib/render';
 import { LAND_COVER_CLASSES } from '../../data/basins';
 import { BaseLayer } from '../../types';
 import { Slider } from '../ui/ui';
 
-const N = GRID;
-const STEP = 2;
+/** Pas d'échantillonnage : 2 pour la grille synthétique 144², ~72 sommets par côté au-delà. */
+const stepFor = (w: number, h: number) => Math.max(2, Math.ceil(Math.max(w, h) / 72));
 
 /**
  * Vue 3D du MNT : rendu oblique par algorithme du peintre (quadrilatères
@@ -56,39 +56,45 @@ export function Terrain3D({
 
   // Couleurs et normales précalculées par sommet
   const vertices = useMemo(() => {
-    const cols = Math.floor((N - 1) / STEP) + 1;
+    const { w: W, h: H, dxKm, dyKm } = terrain.grid;
+    const STEP = stepFor(W, H);
+    const cols = Math.floor((W - 1) / STEP) + 1;
+    const rows = Math.floor((H - 1) / STEP) + 1;
     const colors: [number, number, number][] = [];
     const zs: number[] = [];
     const inside: boolean[] = [];
     const { minElevationM, reliefM } = terrain.stats;
-    const cellM = terrain.cellKm * 1000;
-    for (let gy = 0; gy < cols; gy++) {
+    const dxM = dxKm * 1000;
+    const dyM = dyKm * 1000;
+    const z = (i: number) => terrain.elev[i];
+    for (let gy = 0; gy < rows; gy++) {
       for (let gx = 0; gx < cols; gx++) {
-        const x = Math.min(N - 1, gx * STEP);
-        const y = Math.min(N - 1, gy * STEP);
-        const i = y * N + x;
-        const rel = (terrain.elev[i] - minElevationM) / reliefM;
+        const x = Math.min(W - 1, gx * STEP);
+        const y = Math.min(H - 1, gy * STEP);
+        const i = y * W + x;
+        const rel = (z(i) - minElevationM) / reliefM;
         let c: [number, number, number];
-        if (base === 'landcover') {
+        if (base === 'landcover' && terrain.landCover[i] < LAND_COVER_CLASSES.length) {
           const hex = LAND_COVER_CLASSES[terrain.landCover[i]].color;
           c = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
         } else c = hypsoColor(rel);
         // Ombrage
         const xl = Math.max(0, x - STEP);
-        const xr = Math.min(N - 1, x + STEP);
+        const xr = Math.min(W - 1, x + STEP);
         const yu = Math.max(0, y - STEP);
-        const yd = Math.min(N - 1, y + STEP);
-        const dzdx = (terrain.elev[y * N + xr] - terrain.elev[y * N + xl]) / ((xr - xl) * cellM);
-        const dzdy = (terrain.elev[yd * N + x] - terrain.elev[yu * N + x]) / ((yd - yu) * cellM);
+        const yd = Math.min(H - 1, y + STEP);
+        // Pente nulle si un voisin est NoData (NaN)
+        const dzdx = (z(y * W + xr) - z(y * W + xl)) / ((xr - xl) * dxM) || 0;
+        const dzdy = (z(yd * W + x) - z(yu * W + x)) / ((yd - yu) * dyM) || 0;
         const len = Math.hypot(dzdx * 2.5, dzdy * 2.5, 1);
         const lambert = Math.max(0.15, (-dzdx * 2.5 * -0.55 + -dzdy * 2.5 * -0.55 + 0.63) / len);
         const k = 0.35 + 0.85 * lambert;
         colors.push([c[0] * k, c[1] * k, c[2] * k]);
-        zs.push(terrain.elev[i]);
+        zs.push(z(i));
         inside.push(!!terrain.mask[i]);
       }
     }
-    return { cols, colors, zs, inside };
+    return { cols, rows, step: STEP, colors, zs, inside };
   }, [terrain, base]);
 
   useEffect(() => {
@@ -101,34 +107,49 @@ export function Terrain3D({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
 
-    const { cols, colors, zs, inside } = vertices;
+    const { cols, rows, step: STEP, colors, zs, inside } = vertices;
+    const { w: W, h: H, dxKm, dyKm } = terrain.grid;
+    // Unités de projection : la maille moyenne ; x et y mis à l'échelle de dx et dy
+    const ref = Math.sqrt(dxKm * dyKm);
+    const kx = dxKm / ref;
+    const ky = dyKm / ref;
+    const span = Math.max(W * kx, H * ky);
     const cosA = Math.cos(azimuth);
     const sinA = Math.sin(azimuth);
     const tilt = 0.95;
     const cosT = Math.cos(tilt);
     const sinT = Math.sin(tilt);
-    const s = (Math.min(size.w, size.h * 1.35) / (N * 1.05)) * zoom;
+    const s = (Math.min(size.w, size.h * 1.35) / (span * 1.05)) * zoom;
     const zMid = terrain.stats.minElevationM + terrain.stats.reliefM / 2;
-    const zScale = (exaggeration / (terrain.cellKm * 1000)) * 1.0;
-    const c = N / 2;
+    const zScale = (exaggeration / (ref * 1000)) * 1.0;
+    const cxp = (W * kx) / 2;
+    const cyp = (H * ky) / 2;
     const project = (x: number, y: number, z: number) => {
-      const xr = (x - c) * cosA - (y - c) * sinA;
-      const yr = (x - c) * sinA + (y - c) * cosA;
+      const px = x * kx - cxp;
+      const py = y * ky - cyp;
+      const xr = px * cosA - py * sinA;
+      const yr = px * sinA + py * cosA;
       return {
         sx: size.w / 2 + xr * s,
         sy: size.h * 0.56 + yr * s * cosT - (z - zMid) * zScale * s * sinT,
         depth: yr,
       };
     };
-    const pts = new Array(cols * cols);
-    for (let gy = 0; gy < cols; gy++) {
+    const pts = new Array(cols * rows);
+    for (let gy = 0; gy < rows; gy++) {
       for (let gx = 0; gx < cols; gx++) {
         const v = gy * cols + gx;
-        pts[v] = project(gx * STEP, gy * STEP, zs[v]);
+        pts[v] = project(Math.min(W - 1, gx * STEP), Math.min(H - 1, gy * STEP), zs[v]);
       }
     }
     const quads: number[] = [];
-    for (let gy = 0; gy < cols - 1; gy++) for (let gx = 0; gx < cols - 1; gx++) quads.push(gy * cols + gx);
+    for (let gy = 0; gy < rows - 1; gy++)
+      for (let gx = 0; gx < cols - 1; gx++) {
+        const v = gy * cols + gx;
+        // Quadrilatères touchant une cellule NoData : non dessinés
+        if (Number.isNaN(zs[v]) || Number.isNaN(zs[v + 1]) || Number.isNaN(zs[v + cols]) || Number.isNaN(zs[v + cols + 1])) continue;
+        quads.push(v);
+      }
     quads.sort((a, b) => pts[a].depth + pts[a + cols + 1].depth - (pts[b].depth + pts[b + cols + 1].depth));
     for (const v of quads) {
       const a = pts[v];
@@ -162,8 +183,8 @@ export function Terrain3D({
         if (chain.order < 2) continue;
         ctx.beginPath();
         chain.points.forEach(([x, y], k) => {
-          const i = Math.min(N - 1, Math.floor(y)) * N + Math.min(N - 1, Math.floor(x));
-          const p = project(x, y, terrain.elev[i] + 8);
+          const i = Math.min(H - 1, Math.floor(y)) * W + Math.min(W - 1, Math.floor(x));
+          const p = project(x, y, (terrain.elev[i] || zMid) + 8);
           if (k) ctx.lineTo(p.sx, p.sy);
           else ctx.moveTo(p.sx, p.sy);
         });

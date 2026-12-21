@@ -11,6 +11,10 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    // Worker d'import de MNT : format ES (geotiff charge ses décodeurs par import dynamique)
+    worker: {
+      format: 'es' as const,
+    },
     build: {
       rollupOptions: {
         output: {

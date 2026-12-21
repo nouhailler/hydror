@@ -1,0 +1,62 @@
+# Journal des versions
+
+Les versions correspondent à `ENGINE_VERSION` (`src/data/provenance.ts`). Cette constante est enregistrée dans chaque rapport et chaque export.
+
+## 5.0.0 — 21 décembre 2026
+
+Données réelles, modélisation pluie–débit et validation. Aucune fonctionnalité V4 n'a été retirée. La sortie numérique des
+trois bassins de démonstration est identique à celle de la 4.0.0. Détails : `reports/v5/`.
+
+### Ajouté
+
+- **Import de MNT GeoTIFF** (V5.1).
+  - CRS projetés, géographiques et Web Mercator ; unités m, ft et ftUS ; NoData.
+  - Contrôles de plausibilité.
+  - Agrégation et découpe ; plafond de 1 048 576 cellules ; estimation de la mémoire.
+  - Analyse dans un Web Worker ; stockage IndexedDB.
+  - Exutoire choisi sur la carte ; détection d'un bassin tronqué.
+- **Débits observés** (V5.2).
+  - Connecteurs Hub'Eau Hydrométrie v2 et USGS Water Data OGC API.
+  - Projections Lambert, Mercator transverse et Albers (sans bibliothèque).
+  - Recherche de stations dans l'emprise, fiche, chronique journalière avec lacunes, statut et validation du producteur.
+  - Cache local et fonctionnement hors ligne ; exports CSV / JSON.
+  - Exutoire placé à une station, recalé par la surface publiée.
+- **Modèle pluie–débit GR4J** (V5.3).
+  - Formulation airGR ; bilan hydrique contrôlé à chaque simulation.
+  - ETP d'Oudin.
+  - Import CSV de pluie et d'ETP (ou de température), sans comblement des lacunes ; forçage synthétique de démonstration étiqueté.
+  - Écran « Modèle pluie–débit (GR4J) » ; exports avec provenance.
+- **Comparaison observé / simulé** (V5.4).
+  - Appariement par date.
+  - NSE, KGE (r, α, β), RMSE, MAE, biais, PBIAS, non calculés si les données sont insuffisantes ; référence « régime moyen ».
+  - Maximums annuels, volumes, régime mensuel ; exports.
+  - Calage (criblage, Hooke–Jeeves, Nelder–Mead) avec test en deux périodes.
+- **Sensibilité locale** (V5.5) : un facteur à la fois, sur les paramètres, l'état initial, la pluie et l'ETP, présentée comme non probabiliste.
+- **Scénarios GR4J** (V5.6).
+  - Enregistrer, dupliquer, recharger, comparer (4 au plus), exporter.
+  - Facteurs pluie / ETP étiquetés comme hypothèses.
+  - Un scénario n'est recalculé que sur son propre forçage.
+- Statuts de provenance `calculee` et `hypothese`, en plus des statuts V4 (`reelle`, `importee`, `synthetique`, `procedurale`, `indisponible`, `non_verifiee`) ; validation du producteur (`validee`, `provisoire`, `brute`) pour les séries observées.
+- Documentation : `docs/ARCHITECTURE.md`, trois guides dans `docs/guides/`, et 13 rapports dans `reports/v5/`.
+- Scripts de validation, hors application et avec réseau : `scripts/validation/`.
+- Tests : de 77 à 229.
+
+### Modifié
+
+- Le moteur de terrain accepte des grilles W × H quelconques, des mailles dx ≠ dy et des masques NoData. Il a été généralisé, pas réécrit.
+- La version du moteur passe à 5.0.0. Le pied de page d'un rapport V4 rouvert indique « moteur v4.0.0 (actuel v5.0.0) ». Les résultats de démonstration sont inchangés.
+- Nouveau stockage IndexedDB `hydrosphere` (version 3 : `defs`, `grids`, `obs`, `models`), en plus du localStorage V4.
+
+### Corrigé
+
+- Le recalage de l'exutoire sur une station faisait basculer certains bassins sur un affluent voisin. Il utilise désormais la surface publiée.
+- L'estimation de mémoire du dialogue d'import ne comptait que la grille. Le libellé est devenu « Mémoire de calcul estimée », avec un avertissement.
+
+### Dépendance
+
+- `geotiff` (MIT) : lecture des GeoTIFF, chargée dans le Worker seulement.
+
+## 4.0.0 — 20 décembre 2026
+
+Audit, validation et consolidation : données qualifiées (aucune donnée fictive présentée comme réelle), hydrogramme corrigé
+(volume conservé, débit de base ajouté), catalogue de provenance, rapports avec version du moteur, 77 tests. Voir `reports/audit-v4/`.

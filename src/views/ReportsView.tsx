@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { CalendarDays, Eye, FilePlus2, FileText, Library, Printer, Search, Trash2, User } from 'lucide-react';
 import { useAppState, getTerrain } from '../state/AppState';
-import { BASINS, getBasinDefinition } from '../data/basins';
+import { getBasinDefinition } from '../data/basins';
+import { peekTerrain } from '../lib/reportData';
+import { ensureImportedTerrain } from '../lib/dem/importedBasins';
 import { getBaseRaster, getBoundary } from '../state/useMapAssets';
 import { SavedReport } from '../types';
 import { Badge, Button, Card, cx, IconButton, Segmented } from '../components/ui/ui';
@@ -18,26 +20,49 @@ const SECTION_BADGES: { key: keyof SavedReport['config']; label: string }[] = [
 
 function Thumb({ basinId }: { basinId: string }) {
   const def = getBasinDefinition(basinId);
+  // MNT importé non chargé en mémoire : pas d'analyse lancée pour une vignette
+  if (def.source === 'imported' && !peekTerrain(def.id))
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-[#081426] text-[11px] text-ink-400" aria-hidden>
+        MNT importé
+      </div>
+    );
+  return <ThumbSvg basinId={basinId} />;
+}
+
+function ThumbSvg({ basinId }: { basinId: string }) {
+  const def = getBasinDefinition(basinId);
   const terrain = getTerrain(def);
   const raster = getBaseRaster(terrain, 'relief');
   const boundary = getBoundary(terrain);
+  const { w, h } = terrain.grid;
   return (
-    <svg viewBox="0 0 144 144" className="w-full h-full" aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-full" aria-hidden>
       <defs>
         <clipPath id={`thumb-${basinId}`}>
           <path d={boundary} />
         </clipPath>
       </defs>
-      <rect width="144" height="144" fill="#081426" />
-      <image href={raster} width="144" height="144" opacity="0.28" preserveAspectRatio="none" />
-      <image href={raster} width="144" height="144" clipPath={`url(#thumb-${basinId})`} preserveAspectRatio="none" />
-      <path d={boundary} fill="none" stroke="#67e8f9" strokeWidth="1.4" />
+      <rect width={w} height={h} fill="#081426" />
+      <image href={raster} width={w} height={h} opacity="0.28" preserveAspectRatio="none" />
+      <image href={raster} width={w} height={h} clipPath={`url(#thumb-${basinId})`} preserveAspectRatio="none" />
+      <path d={boundary} fill="none" stroke="#67e8f9" strokeWidth={1.4 * Math.max(w, h) / 144} />
     </svg>
   );
 }
 
 export function ReportsView() {
-  const { reports, setReportBuilderOpen, setViewedReportId, deleteReport, notify } = useAppState();
+  const { reports, setReportBuilderOpen, setViewedReportId: setViewedRaw, deleteReport, notify, basins } = useAppState();
+  /** Ouvre un rapport ; un MNT importé est d'abord rechargé et analysé si nécessaire. */
+  const setViewedReportId = (id: string) => {
+    const r = reports.find((x) => x.id === id);
+    const def = r ? getBasinDefinition(r.basinId) : null;
+    if (!def || def.source !== 'imported' || peekTerrain(def.id)) return setViewedRaw(id);
+    notify(`Analyse du MNT « ${def.name} » avant ouverture du rapport…`, 'info');
+    ensureImportedTerrain(def)
+      .then(() => setViewedRaw(id))
+      .catch((e: Error) => notify(`Ouverture impossible : ${e.message}`, 'error'));
+  };
   const [query, setQuery] = useState('');
   const [basinFilter, setBasinFilter] = useState<string>('all');
 
@@ -85,7 +110,7 @@ export function ReportsView() {
             size="sm"
             value={basinFilter}
             onChange={(v) => setBasinFilter(String(v))}
-            options={[{ value: 'all', label: 'Tous' }, ...BASINS.map((b) => ({ value: b.id, label: b.name.replace(/ River$/, '') }))]}
+            options={[{ value: 'all', label: 'Tous' }, ...basins.filter((b) => reports.some((r) => r.basinId === b.id) || b.source !== 'imported').map((b) => ({ value: b.id, label: b.name.replace(/ River$/, '') }))]}
             className="overflow-x-auto"
           />
         </div>

@@ -1,16 +1,21 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppStateProvider, useAppState } from './state/AppState';
+import { ObsStateProvider } from './state/ObsState';
 import { MobileNav, Sidebar, Toasts, TopBar } from './components/shell/Shell';
 import { CommandPalette } from './components/shell/CommandPalette';
 import { StationDrawer } from './components/StationDrawer';
 import { ReportBuilder } from './components/reports/ReportBuilder';
+import { DemImportDialog } from './components/DemImportDialog';
+import { BusyOverlay } from './components/BusyOverlay';
 import { ReportViewer } from './components/reports/ReportViewer';
 import { MapView } from './views/MapView';
 import { HypsometryView } from './views/HypsometryView';
 import { LandCoverView } from './views/LandCoverView';
 import { FloodView } from './views/FloodView';
 import { ReportsView } from './views/ReportsView';
+import { ModelView } from './views/ModelView';
+import { ModelStateProvider } from './state/ModelState';
 import { ScreenType } from './types';
 
 const VIEWS: Record<ScreenType, React.ComponentType> = {
@@ -18,6 +23,7 @@ const VIEWS: Record<ScreenType, React.ComponentType> = {
   hypsometry: HypsometryView,
   landcover: LandCoverView,
   flood: FloodView,
+  model: ModelView,
   reports: ReportsView,
 };
 
@@ -49,6 +55,8 @@ function Layout() {
       <StationDrawer />
       <CommandPalette />
       <ReportBuilder />
+      <DemImportDialog />
+      <BusyOverlay />
       </div>
       <ReportViewer />
       <div className="no-print">
@@ -61,7 +69,11 @@ function Layout() {
 export default function App() {
   return (
     <AppStateProvider>
-      <Layout />
+      <ObsStateProvider>
+        <ModelStateProvider>
+          <Layout />
+        </ModelStateProvider>
+      </ObsStateProvider>
     </AppStateProvider>
   );
 }

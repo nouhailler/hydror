@@ -110,7 +110,36 @@ export const BASINS: BasinDefinition[] = [
 
 export const DEFAULT_BASIN_ID = BASINS[0].id;
 
-export const getBasinDefinition = (id: string) => BASINS.find((b) => b.id === id) ?? BASINS[0];
+/**
+ * Bassins issus de MNT importés (V5) : registre en mémoire, alimenté au
+ * démarrage depuis le stockage local (IndexedDB) et après chaque import.
+ */
+const importedBasins = new Map<string, BasinDefinition>();
+
+export function registerImportedBasin(def: BasinDefinition) {
+  importedBasins.set(def.id, def);
+}
+export function unregisterImportedBasin(id: string) {
+  importedBasins.delete(id);
+}
+export const listImportedBasins = () => [...importedBasins.values()];
+export const isKnownBasin = (id: string) => BASINS.some((b) => b.id === id) || importedBasins.has(id);
+export const isImportedBasin = (def: BasinDefinition) => def.source === 'imported';
+
+export const getBasinDefinition = (id: string) => BASINS.find((b) => b.id === id) ?? importedBasins.get(id) ?? BASINS[0];
+
+/**
+ * Paramètres hydrologiques par défaut d'un bassin importé : valeurs
+ * illustratives, explicitement présentées comme hypothèses à remplacer.
+ */
+export const IMPORTED_DEFAULTS = {
+  runoffC: 0.35,
+  montanaA100: 45,
+  montanaB: 0.6,
+  baseflowM3s: 0,
+  manningN: 0.04,
+  channelWidthM: 15,
+} as const;
 
 /**
  * Classes d'occupation du sol, inspirées de la nomenclature CORINE Land Cover

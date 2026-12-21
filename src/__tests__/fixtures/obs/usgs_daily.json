@@ -1,0 +1,132 @@
+{
+ "_source": "Réponse réelle récupérée le 21/12/2026, réduite aux champs utilisés. USGS OGC API daily, USGS-13337000 (Lochsa River nr Lowell ID), 00060/00003 : 10 jours autour de la fin d’une période qualifiée ESTIMATED + 3 jours provisoires.",
+ "features": [
+  {
+   "properties": {
+    "time": "2015-01-02",
+    "value": "1300",
+    "approval_status": "Approved",
+    "qualifier": [
+     "ESTIMATED"
+    ],
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2015-01-03",
+    "value": "1550",
+    "approval_status": "Approved",
+    "qualifier": [
+     "ESTIMATED"
+    ],
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2015-01-04",
+    "value": "1500",
+    "approval_status": "Approved",
+    "qualifier": [
+     "ESTIMATED"
+    ],
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2015-01-05",
+    "value": "1650",
+    "approval_status": "Approved",
+    "qualifier": [
+     "ESTIMATED"
+    ],
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2015-01-06",
+    "value": "2450",
+    "approval_status": "Approved",
+    "qualifier": [
+     "ESTIMATED"
+    ],
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2015-01-07",
+    "value": "2320",
+    "approval_status": "Approved",
+    "qualifier": null,
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2015-01-08",
+    "value": "2120",
+    "approval_status": "Approved",
+    "qualifier": null,
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2015-01-09",
+    "value": "1940",
+    "approval_status": "Approved",
+    "qualifier": null,
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2015-01-10",
+    "value": "1820",
+    "approval_status": "Approved",
+    "qualifier": null,
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2015-01-11",
+    "value": "1800",
+    "approval_status": "Approved",
+    "qualifier": null,
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2026-10-07",
+    "value": "357",
+    "approval_status": "Provisional",
+    "qualifier": null,
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2026-10-08",
+    "value": "353",
+    "approval_status": "Provisional",
+    "qualifier": null,
+    "unit_of_measure": "ft^3/s"
+   }
+  },
+  {
+   "properties": {
+    "time": "2026-10-09",
+    "value": "350",
+    "approval_status": "Provisional",
+    "qualifier": null,
+    "unit_of_measure": "ft^3/s"
+   }
+  }
+ ]
+}

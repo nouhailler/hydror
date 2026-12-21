@@ -7,6 +7,8 @@ import { Badge, Card, CardHeader, cx, Tone } from './ui/ui';
 const TONE: Record<DataStatus, Tone> = {
   reelle: 'teal',
   importee: 'sky',
+  calculee: 'teal',
+  hypothese: 'rose',
   synthetique: 'violet',
   procedurale: 'amber',
   indisponible: 'slate',
@@ -16,6 +18,7 @@ const TONE: Record<DataStatus, Tone> = {
 /** Panneau « Sources et statut des données » : qualification explicite de chaque jeu de données. */
 export function DataStatusCard({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const { def, terrain } = useAppState();
+  const imported = def.source === 'imported';
   const [open, setOpen] = useState(defaultOpen);
   const catalog = datasetCatalog(def, terrain);
   return (
@@ -24,7 +27,7 @@ export function DataStatusCard({ defaultOpen = false }: { defaultOpen?: boolean 
         icon={<Database className="w-4 h-4" />}
         accent="amber"
         title="Sources et statut des données"
-        subtitle="Bassin de démonstration : aucune donnée observée"
+        subtitle={imported ? 'MNT importé : altitudes du fichier, paramètres hydrologiques = hypothèses' : 'Bassin de démonstration : aucune donnée observée'}
         actions={
           <button
             onClick={() => setOpen((o) => !o)}

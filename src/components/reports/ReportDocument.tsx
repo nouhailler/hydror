@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { getBasinDefinition, LAND_COVER_CLASSES } from '../../data/basins';
-import { computeNetwork, GRID, TerrainModel } from '../../lib/hydro';
+import { computeNetwork, TerrainModel } from '../../lib/hydro';
 import { buildHydrograph, floodExtent, peakDischarge } from '../../lib/flood';
 import { HYPSO_GRADIENT } from '../../lib/render';
-import { DATA_STATUS_LABEL, datasetCatalog, demResolutionLabel, ENGINE_VERSION, formatLocalKm, LOCAL_CRS } from '../../data/provenance';
+import { crsLabel, DATA_STATUS_LABEL, datasetCatalog, demResolutionLabel, ENGINE_VERSION, formatLocalKm } from '../../data/provenance';
 import { gammaShapeIntegral, HYDROGRAPH_SHAPE_M, RETURN_PERIOD_NOTE } from '../../lib/flood';
 import { computeReportData, ReportData } from '../../lib/reportData';
 import { initialTelemetry } from '../../state/telemetry';
@@ -101,8 +101,10 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
     boundary: true,
     outside: false,
   };
-  const outletXY = formatLocalKm(terrain, (terrain.outlet % GRID) + 0.5, Math.floor(terrain.outlet / GRID) + 0.5);
+  const outletXY = formatLocalKm(terrain, (terrain.outlet % terrain.grid.w) + 0.5, Math.floor(terrain.outlet / terrain.grid.w) + 0.5);
   const catalog = datasetCatalog(def, terrain);
+  // V5 : bassin issu d'un MNT importé (altitudes du fichier, paramètres hydrologiques = hypothèses)
+  const imp = def.source === 'imported';
 
   return (
     <article
@@ -121,7 +123,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
         </svg>
         <div className="relative flex items-start justify-between gap-6">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.22em] text-sky-100/80 font-semibold">HydroSphere · Rapport d’analyse · Données de démonstration</div>
+            <div className="text-[10px] uppercase tracking-[0.22em] text-sky-100/80 font-semibold">HydroSphere · Rapport d’analyse · {imp ? 'MNT importé' : 'Données de démonstration'}</div>
             <h1 className="font-display text-[26px] leading-tight font-semibold mt-2">{config.title}</h1>
             <div className="text-sm text-sky-50/90 mt-1.5">
               {def.name} — {def.region}
@@ -129,7 +131,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
           </div>
           <div className="text-right text-[11px] text-sky-50/85 leading-relaxed shrink-0">
             <div className="font-mono">{def.code}</div>
-            <div>Bassin synthétique</div>
+            <div>{imp ? 'MNT importé' : 'Bassin synthétique'}</div>
             <div>{created.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}</div>
             {config.author && <div className="font-medium text-white">{config.author}</div>}
           </div>
@@ -138,16 +140,27 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
 
       <div className="px-[14mm] py-[8mm]">
         <p className="text-[12px] leading-relaxed text-slate-600">{def.description}</p>
+        {imp ? (
+          <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-900 avoid-break">
+            <strong>Avertissement.</strong> Le relief provient du MNT importé « {def.imported!.fileName} » ; limite du bassin, réseau et indices
+            morphométriques en sont calculés. Aucune occupation du sol, pluie, station ni enjeu n’est associé à ce MNT : le coefficient de
+            ruissellement, la pluie de projet, le débit de base et le lit mineur sont des hypothèses saisies par l’utilisateur. Les débits et
+            emprises sont des résultats de modèles simplifiés, non comparés à des observations : ils ne peuvent fonder aucune décision
+            opérationnelle, réglementaire ou de sécurité.
+            {terrain.edgeContactCells > 0 && <> Le bassin touche le bord du MNT ou une zone NoData : il est peut-être tronqué.</>}
+          </div>
+        ) : (
         <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-900 avoid-break">
           <strong>Avertissement.</strong> Ce rapport porte sur un bassin de démonstration entièrement synthétique (relief procédural, non
           géoréférencé). Aucune valeur n’est une observation : les débits, emprises et séries de stations sont des résultats de modèles
           simplifiés appliqués à des données fictives. Ils illustrent la méthode et ne peuvent fonder aucune décision opérationnelle.
         </div>
+        )}
 
         {/* Synthèse */}
         <Section n={++n} title="Synthèse morphométrique">
           <div className={cx('grid gap-2', landscape ? 'grid-cols-6' : 'grid-cols-3')}>
-            <Kpi label="Superficie (paramètre)" value={fmt(s.areaKm2, 1)} unit="km²" />
+            <Kpi label={imp ? 'Superficie (délimitée)' : 'Superficie (paramètre)'} value={fmt(s.areaKm2, 1)} unit="km²" />
             <Kpi label="Périmètre" value={fmt(s.perimeterKm, 1)} unit="km" />
             <Kpi label="Indice de Gravelius" value={fmt(s.graveliusKc, 2)} />
             <Kpi label="Dénivelée" value={fmt(s.reliefM)} unit="m" />
@@ -177,7 +190,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
               {config.includeDynamicLegend && (
                 <div className="text-[10.5px] text-slate-700 flex flex-col gap-3">
                   <div>
-                    <div className="font-semibold text-slate-900 mb-1">Altitude (MNT procédural, {demResolutionLabel(terrain)})</div>
+                    <div className="font-semibold text-slate-900 mb-1">Altitude ({imp ? 'MNT importé' : 'MNT procédural'}, {demResolutionLabel(terrain)})</div>
                     <div className="h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${HYPSO_GRADIENT})` }} />
                     <div className="flex justify-between text-[10px] text-slate-500 mt-0.5 tabular">
                       <span>{fmt(s.minElevationM)} m</span>
@@ -210,13 +223,13 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
                         Zone potentiellement inondable (T{report.floodReturnPeriod}, pointe, estimation HAND)
                       </span>
                     )}
-                    {config.includeEnvironmentalRamsar && (
+                    {config.includeEnvironmentalRamsar && !imp && (
                       <span>
                         <Swatch color="#22c55e" />
                         Zonages fictifs
                       </span>
                     )}
-                    {config.includeStations && (
+                    {config.includeStations && !imp && (
                       <span>
                         <Swatch color={STATUS_COLORS.normal} />
                         Stations fictives
@@ -224,13 +237,15 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
                     )}
                   </div>
                   <div className="text-[10px] text-slate-500 leading-snug border-t border-slate-200 pt-2">
-                    {LOCAL_CRS}. Exutoire : {outletXY}. Seuil de genèse du réseau : {fmt(report.streamThresholdKm2, 1)} km².
+                    {crsLabel(def)}. Exutoire : {imp ? `colonne ${terrain.outlet % terrain.grid.w}, ligne ${Math.floor(terrain.outlet / terrain.grid.w)} de la grille d’analyse` : outletXY}. Seuil de genèse du réseau : {fmt(report.streamThresholdKm2, 1)} km².
                   </div>
                 </div>
               )}
             </div>
             <figcaption className="text-[10.5px] text-slate-500 mt-1.5">
-              Figure 1 — Carte de synthèse du bassin synthétique {def.name} (relief procédural ombré, réseau hydrographique calculé).
+              {imp
+                ? `Figure 1 — Carte de synthèse du bassin ${def.name} (relief du MNT importé ombré, réseau hydrographique calculé).`
+                : `Figure 1 — Carte de synthèse du bassin synthétique ${def.name} (relief procédural ombré, réseau hydrographique calculé).`}
             </figcaption>
           </figure>
         </Section>
@@ -267,7 +282,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
           </Section>
         )}
 
-        {config.includeCorineLulc && (
+        {config.includeCorineLulc && !imp && (
           <Section n={++n} title="Occupation du sol (procédurale, classes type CORINE)">
             <div className="flex h-3 rounded-full overflow-hidden mb-3">
               {LAND_COVER_CLASSES.map((c) => (
@@ -295,7 +310,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
           </Section>
         )}
 
-        {config.includeEnvironmentalRamsar && (
+        {config.includeEnvironmentalRamsar && !imp && (
           <Section n={++n} title="Zonages environnementaux (fictifs)">
             <div className="grid grid-cols-4 gap-2 mb-4">
               <Kpi label="Protection (fictive)" value={fmt(s.zonesKm2.natura2000, 1)} unit="km²" />
@@ -328,7 +343,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
                 <figcaption className="text-[10.5px] text-slate-500 mt-1">Figure — Hydrogramme synthétique (gamma, m = {HYDROGRAPH_SHAPE_M}) à l’exutoire : pointe à {fmt(hydrograph.timeToPeakH, 1)} h, débit de base {fmt(hydrograph.base, 1)} m³/s inclus.</figcaption>
               </figure>
               <Table
-                head={['Enjeu fictif', 'Altitude', 'Exposition estimée']}
+                head={[imp ? 'Enjeu' : 'Enjeu fictif', 'Altitude', 'Exposition estimée']}
                 align={['l', 'r', 'l']}
                 rows={terrain.pois.map((p) => {
                   const hit = flood.floodedPois.includes(p.id);
@@ -349,7 +364,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
           </Section>
         )}
 
-        {config.includeStations && (
+        {config.includeStations && !imp && (
           <Section n={++n} title="Stations (fictives) et télémétrie simulée">
             <Table
               head={['Station', 'Type', 'Position', 'Débit (m³/s)', 'Hauteur (m)', 'Statut']}
@@ -400,26 +415,41 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
                 ['Période de retour', `${report.floodReturnPeriod} ans`],
                 ['Montana a (T = 100 ans) ; b', `${def.montanaA100} mm/h ; ${def.montanaB}`],
                 ['Rapport de pluie de la période de retour', RETURN_PERIOD_NOTE],
-                ['Coefficient de ruissellement composite C', fmt(s.compositeC, 2)],
+                [imp ? 'Coefficient de ruissellement C (hypothèse)' : 'Coefficient de ruissellement composite C', fmt(s.compositeC, 2)],
                 ['Débit de base', `${fmt(def.baseflowM3s, 1)} m³/s`],
                 ['Manning n ; largeur du lit à l’exutoire', `${fmt(def.manningN, 3)} ; ${fmt(def.channelWidthM)} m`],
-                ['Maille du MNT', `${fmt(terrain.cellKm * 1000)} m`],
+                ['Maille du MNT', demResolutionLabel(terrain)],
               ]}
             />
             <ul className="text-[11px] text-slate-600 leading-relaxed list-disc pl-4 flex flex-col gap-1">
-              <li>Superficie et altitudes extrêmes sont des paramètres imposés ; la taille de maille en est déduite.</li>
+              {imp ? (
+                <li>
+                  Relief du MNT importé ({crsLabel(def)}), agrégé à la maille d’analyse ; dépressions comblées pour l’écoulement. Un MNT de surface
+                  (bâti, végétation) ou un MNT ancien peut fausser les directions d’écoulement.
+                </li>
+              ) : (
+                <li>Superficie et altitudes extrêmes sont des paramètres imposés ; la taille de maille en est déduite.</li>
+              )}
               <li>Directions D8 : un seul exutoire par cellule, dispersion non représentée ; tracés dépendants de la maille.</li>
-              <li>Pente moyenne sous-estimée par la maille kilométrique (lissage du relief).</li>
+              {imp ? (
+                <li>Pente moyenne dépendante de la maille d’analyse (lissage du relief par agrégation des pixels).</li>
+              ) : (
+                <li>Pente moyenne sous-estimée par la maille kilométrique (lissage du relief).</li>
+              )}
               <li>Temps de concentration de Giandotti : formule empirique calée sur des bassins italiens de 170 à 70 000 km².</li>
               <li>Méthode rationnelle hors domaine (bassin ≫ 10 km²) ; hydrogramme gamma à volume conservé (tp = tc / {fmt(gammaShapeIntegral(HYDROGRAPH_SHAPE_M), 2)}).</li>
               <li>Emprise HAND : régime permanent uniforme, sans laminage, ouvrages ni débordements entre tronçons.</li>
-              <li>Aucune comparaison avec des observations n’est possible : les bassins ne sont pas réels.</li>
+              {imp ? (
+                <li>Aucune comparaison avec des observations n’est faite dans ce rapport : débits et emprises ne sont pas validés.</li>
+              ) : (
+                <li>Aucune comparaison avec des observations n’est possible : les bassins ne sont pas réels.</li>
+              )}
             </ul>
           </div>
         </Section>
 
         <footer className="mt-10 print:mt-3 pt-3 border-t border-slate-200 flex justify-between text-[10px] text-slate-400 break-inside-avoid">
-          <span>HydroSphere — bassin de démonstration · moteur v{report.engineVersion ?? '< 4.0'} (actuel v{ENGINE_VERSION})</span>
+          <span>HydroSphere — {imp ? 'MNT importé' : 'bassin de démonstration'} · moteur v{report.engineVersion ?? '< 4.0'} (actuel v{ENGINE_VERSION})</span>
           <span className="font-mono">
             {report.id} · {config.resolutionDpi} dpi · A4 {landscape ? 'paysage' : 'portrait'}
           </span>

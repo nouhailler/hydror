@@ -103,7 +103,19 @@ export function LineChart({
   const paths = useMemo(
     () =>
       series.map((s) => {
-        const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`).join('');
+        // Valeurs non finies : lacunes (le tracé est interrompu, rien n'est interpolé).
+        let pen = false;
+        const d = s.points
+          .map((p) => {
+            if (!Number.isFinite(p.y)) {
+              pen = false;
+              return '';
+            }
+            const seg = `${pen ? 'L' : 'M'}${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`;
+            pen = true;
+            return seg;
+          })
+          .join('');
         const area = s.fill
           ? `${d}L${sx(s.points[s.points.length - 1].x).toFixed(1)} ${sy(yDomain[0])}L${sx(s.points[0].x).toFixed(1)} ${sy(yDomain[0])}Z`
           : null;

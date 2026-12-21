@@ -1,0 +1,127 @@
+{
+ "_source": "Réponses réelles récupérées le 21/12/2026, réduites aux champs utilisés par HydroR. Hub'Eau referentiel/sites et referentiel/stations, bbox=4.3,44.5,4.5,44.7 (Licence Ouverte Etalab).",
+ "sites": {
+  "count": 8,
+  "next": null,
+  "data": [
+   {
+    "code_site": "V5014010",
+    "libelle_site": "L'Ardèche à Vogüé",
+    "type_site": "STANDARD",
+    "surface_bv": 623.0,
+    "longitude_site": 4.409780481,
+    "latitude_site": 44.542564938,
+    "libelle_cours_eau": "L'Ardèche",
+    "grandeur_hydro": "Q"
+   },
+   {
+    "code_site": "V5014030",
+    "libelle_site": "L'Ardèche à Ucel",
+    "type_site": "STANDARD",
+    "surface_bv": 477.0,
+    "longitude_site": 4.395445211,
+    "latitude_site": 44.626798269,
+    "libelle_cours_eau": "L'Ardèche",
+    "grandeur_hydro": "Q"
+   },
+   {
+    "code_site": "V5015210",
+    "libelle_site": "La Volane à Vals-les-Bains",
+    "type_site": "STANDARD",
+    "surface_bv": 109.0,
+    "longitude_site": 4.367167832,
+    "latitude_site": 44.65969212,
+    "libelle_cours_eau": "La Volane",
+    "grandeur_hydro": "Q"
+   },
+   {
+    "code_site": "V5015211",
+    "libelle_site": "Le Luol à Saint-Julien-du-Serre",
+    "type_site": "PONCTUEL",
+    "surface_bv": null,
+    "longitude_site": 4.413831913,
+    "latitude_site": 44.664652146,
+    "libelle_cours_eau": "Le Luol",
+    "grandeur_hydro": "Q"
+   },
+   {
+    "code_site": "V5015212",
+    "libelle_site": "Le Luol à Saint-Privat",
+    "type_site": "PONCTUEL",
+    "surface_bv": null,
+    "longitude_site": 4.414292147,
+    "latitude_site": 44.62787599,
+    "libelle_cours_eau": "Le Luol",
+    "grandeur_hydro": "Q"
+   },
+   {
+    "code_site": "V5026411",
+    "libelle_site": "L'Auzon à Lavilledieu",
+    "type_site": "PONCTUEL",
+    "surface_bv": null,
+    "longitude_site": 4.465060877,
+    "latitude_site": 44.58133644,
+    "libelle_cours_eau": "L'Auzon",
+    "grandeur_hydro": "Q"
+   },
+   {
+    "code_site": "V5026412",
+    "libelle_site": "La Ligne à Montréal",
+    "type_site": "PONCTUEL",
+    "surface_bv": null,
+    "longitude_site": 4.31960124,
+    "latitude_site": 44.499994696,
+    "libelle_cours_eau": "La Ligne",
+    "grandeur_hydro": "Q"
+   },
+   {
+    "code_site": "V5026415",
+    "libelle_site": "La Claduègne à Villeneuve-de-Berg",
+    "type_site": "PONCTUEL",
+    "surface_bv": null,
+    "longitude_site": 4.481834931,
+    "latitude_site": 44.563423698,
+    "libelle_cours_eau": "La Claduègne",
+    "grandeur_hydro": "Q"
+   }
+  ]
+ },
+ "stations": {
+  "count": 4,
+  "next": null,
+  "data": [
+   {
+    "code_station": "V501401001",
+    "code_site": "V5014010",
+    "libelle_station": "L'Ardèche à Vogüé",
+    "en_service": true,
+    "date_ouverture_station": "1965-05-01T00:00:00Z",
+    "date_fermeture_station": null
+   },
+   {
+    "code_station": "V501401002",
+    "code_site": "V5014010",
+    "libelle_station": "L'Ardèche à Vogüé - Échelle Annonce de Crues (EAC)",
+    "en_service": false,
+    "date_ouverture_station": "1901-03-01T00:00:00Z",
+    "date_fermeture_station": "1992-12-31T00:00:00Z"
+   },
+   {
+    "code_station": "V501403001",
+    "code_site": "V5014030",
+    "libelle_station": "L'Ardèche à Ucel",
+    "en_service": true,
+    "date_ouverture_station": "1901-03-01T00:00:00Z",
+    "date_fermeture_station": null
+   },
+   {
+    "code_station": "V501521001",
+    "code_site": "V5015210",
+    "libelle_station": "La Volane à Vals-les-Bains",
+    "en_service": true,
+    "date_ouverture_station": "1912-01-01T00:00:00Z",
+    "date_fermeture_station": null
+   }
+  ]
+ }
+}
