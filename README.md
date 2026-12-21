@@ -13,8 +13,8 @@ HydroR est un SIG hydrologique **local-first**. Il fonctionne entièrement dans 
 
 > **Ce que HydroR n'est pas.** HydroR ne convient ni à une étude réglementaire, ni à l'alerte de crue, ni à une décision
 > de sécurité. Les bassins de démonstration sont **entièrement synthétiques**. Avec des données réelles, les résultats restent ceux de
-> méthodes simplifiées : ils ont été vérifiés numériquement et confrontés à 5 bassins réels (`reports/v5/`), sans validation scientifique
-> indépendante. Voir [`reports/v5/LIMITES_SCIENTIFIQUES.md`](reports/v5/LIMITES_SCIENTIFIQUES.md).
+> méthodes simplifiées : ils ont été vérifiés numériquement, recoupés avec airGR pour GR4J (`reports/v6/`) et confrontés à 5 bassins
+> réels (`reports/v5/`), sans validation scientifique indépendante. Voir [`reports/v5/LIMITES_SCIENTIFIQUES.md`](reports/v5/LIMITES_SCIENTIFIQUES.md).
 
 ## Démarrage
 
@@ -76,6 +76,7 @@ Ce statut figure dans l'interface, les rapports et tous les exports.
 ## Rapports d'audit
 
 - [`reports/audit-v4/`](reports/audit-v4/) : audit et consolidation de la V4.
+- [`reports/v6/`](reports/v6/) : recoupement de GR4J avec airGR 1.7.9 (INRAE).
 - [`reports/v5/`](reports/v5/) : audit initial, import de MNT, sources, validation des modèles, comparaison aux observations,
   sensibilité, performances, tests, limites scientifiques, corrections, bilan final et feuille de route V6.
 

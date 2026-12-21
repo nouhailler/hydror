@@ -52,7 +52,7 @@ Aucune limite connue n'est omise volontairement.
 - **Pas de neige** : CemaNeige serait nécessaire en montagne. Le bassin de démonstration « montagne nivale » est hors domaine.
 - Bassins influencés (barrages, prélèvements, karst, glaciers) : structure inadaptée.
 - Paramètres sans signification physique directe. X2 (échanges souterrains) peut compenser des erreurs de données.
-- **Aucun recoupement avec une implémentation de référence** (airGR, hydrogr). Le premier pas a été vérifié à la main, ainsi que les invariants : conservation de la masse, régime permanent, continuité (VALIDATION_MODELES § 7).
+- **Recoupement avec airGR 1.7.9 (V6).** Les sorties journalières de GR4J (débit, réservoirs, ETR, échange) coïncident à 1e-6 mm/j près sur 14 cas et 115 056 jours. L'écart résiduel vient du coefficient 0,9 déclaré en simple précision dans airGR (`reports/v6/RECOUPEMENT_AIRGR.md`). Ce recoupement vérifie **l'implémentation**, pas l'aptitude du modèle à représenter un bassin. L'ETP d'Oudin, la sensibilité et les scénarios n'ont pas été recoupés.
 
 ### Indicateurs (V5.4)
 
@@ -109,6 +109,6 @@ Aucune limite connue n'est omise volontairement.
 | Fonctionnel (parcours de bout en bout) | Oui, pour les 125 contrôles de parcours exécutés |
 | Numérique (formules, bilans, cas calculés à la main, exemples publiés) | Oui |
 | Sur données réelles | Partiellement : géométrie sur 6 bassins, fidélité des débits restitués, GR4J sur 5 bassins |
-| Scientifique (recoupement indépendant, domaine large, revue) | **Non** |
+| Scientifique (recoupement indépendant, domaine large, revue) | **Partiellement** : GR4J recoupé avec airGR (V6) ; domaine testé étroit ; aucune revue indépendante |
 
 Une application techniquement fonctionnelle n'est pas un outil scientifiquement validé.

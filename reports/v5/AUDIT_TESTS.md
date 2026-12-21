@@ -98,5 +98,5 @@ Résultats de la dernière exécution, sur le code de l'étape G :
 - IndexedDB sous Node : couvert seulement par les parcours.
 - Accessibilité : clavier, lecteur d'écran, contrastes.
 - Rendu de la carte, vue 3D, animations : vérification visuelle seulement.
-- Recoupement de GR4J avec airGR ou hydrogr : impossible dans cet environnement (VALIDATION_MODELES.md § 7).
+- Recoupement de GR4J avec airGR ou hydrogr : impossible dans cet environnement (VALIDATION_MODELES.md § 7). *Réalisé en V6 avec airGR 1.7.9, test `gr4jAirgr.test.ts` (reports/v6/RECOUPEMENT_AIRGR.md).*
 - Navigateurs autres que Chromium ; appareils mobiles réels (seule une fenêtre de 390 px a été émulée).

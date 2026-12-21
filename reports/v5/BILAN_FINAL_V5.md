@@ -151,7 +151,7 @@ Aucun backend, aucun compte, aucun service cloud obligatoire.
 
 ## 7. Points restant à traiter
 
-1. Recoupement de GR4J avec airGR ou hydrogr sur une longue chronique. C'est la priorité scientifique.
+1. Recoupement de GR4J avec airGR ou hydrogr sur une longue chronique. C'est la priorité scientifique. *Réalisé en V6.1 (reports/v6/RECOUPEMENT_AIRGR.md).*
 2. Calage dans un Web Worker, pour ne plus figer l'interface.
 3. Résultats GR4J dans le rapport A4 (forçage figé dans le rapport).
 4. Réimport des scénarios et des comparaisons.
