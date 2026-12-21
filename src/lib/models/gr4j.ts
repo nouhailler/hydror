@@ -31,7 +31,7 @@ export interface Gr4jParams {
   x4: number;
 }
 
-/** Intervalles à 80 % des paramètres calés sur 429 bassins (Perrin et al., 2003, tableau 3). */
+/** Intervalles à 80 % des paramètres calés publiés par Perrin et al. (2003), échantillon de 429 bassins : repères, pas des bornes. */
 export const GR4J_TYPICAL_RANGES: Record<keyof Gr4jParams, [number, number]> = {
   x1: [100, 1200],
   x2: [-5, 3],
