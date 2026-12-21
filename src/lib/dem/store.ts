@@ -4,7 +4,9 @@
  * bassin. Aucun serveur. `localStorage` (≈ 5 Mo) ne suffit pas pour un MNT.
  * Magasins : `defs` (fiches légères, listées au démarrage), `grids`
  * (grilles, lues à la demande) et, depuis la version 2, `obs` (cache des
- * stations et chroniques hydrométriques, voir lib/obs/cache.ts).
+ * stations et chroniques hydrométriques, voir lib/obs/cache.ts) et, depuis
+ * la version 3, `models` (forçages et configuration GR4J par bassin, voir
+ * state/ModelState.tsx).
  */
 import type { GridSpec } from '../hydro';
 import type { BasinDefinition, DemGeoref } from '../../types';
@@ -18,7 +20,7 @@ export interface StoredDem {
 }
 
 const DB = 'hydrosphere';
-const VERSION = 2;
+const VERSION = 3;
 
 export const idbAvailable = () => typeof indexedDB !== 'undefined';
 
@@ -30,6 +32,7 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('defs')) db.createObjectStore('defs', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('grids')) db.createObjectStore('grids', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('obs')) db.createObjectStore('obs', { keyPath: 'key' });
+      if (!db.objectStoreNames.contains('models')) db.createObjectStore('models', { keyPath: 'key' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('IndexedDB indisponible'));
@@ -75,9 +78,10 @@ export async function loadDem(id: string): Promise<StoredDem | undefined> {
 }
 
 export async function deleteDem(id: string) {
-  await run(['defs', 'grids'], 'readwrite', (t) => {
+  await run(['defs', 'grids', 'models'], 'readwrite', (t) => {
     t.objectStore('defs').delete(id);
     t.objectStore('grids').delete(id);
+    t.objectStore('models').delete(`model|${id}`);
   });
 }
 

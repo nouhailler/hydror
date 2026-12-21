@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Activity,
   AreaChart,
   Check,
   ChevronDown,
@@ -28,6 +29,7 @@ export const NAV_ITEMS: { id: ScreenType; label: string; short: string; icon: Re
   { id: 'hypsometry', label: 'Hypsométrie', short: 'Relief', icon: AreaChart },
   { id: 'landcover', label: 'Occupation du sol', short: 'Sols', icon: Trees },
   { id: 'flood', label: 'Estimation de crue', short: 'Crues', icon: Waves },
+  { id: 'model', label: 'Modèle pluie–débit (GR4J)', short: 'GR4J', icon: Activity },
   { id: 'reports', label: 'Rapports', short: 'Rapports', icon: FileText },
 ];
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Activity,
   AreaChart,
   Box,
   CornerDownLeft,
@@ -72,6 +73,7 @@ export function CommandPalette() {
       { id: 'nav-hypso', group: 'Navigation', title: 'Courbe hypsométrique', hint: `HI = ${s.terrain.stats.hypsometricIntegral.toFixed(2)} · réglette altimétrique`, icon: <AreaChart className="w-4 h-4" />, keywords: 'hi integrale altitude', run: () => s.setScreen('hypsometry') },
       { id: 'nav-lc', group: 'Navigation', title: 'Occupation du sol & imperméabilisation', hint: 'Occupation procédurale, scénario d’urbanisation', icon: <Trees className="w-4 h-4" />, keywords: 'clc corine urbanisation ruissellement', run: () => s.setScreen('landcover') },
       { id: 'nav-flood', group: 'Navigation', title: 'Estimation de crue', hint: 'Hydrogramme, zone potentiellement inondable, enjeux', icon: <Waves className="w-4 h-4" />, keywords: 'q100 inondation submersion', run: () => s.setScreen('flood') },
+      { id: 'nav-model', group: 'Navigation', title: 'Modèle pluie–débit GR4J', hint: 'Forçages pluie/ETP, simulation journalière, bilan', icon: <Activity className="w-4 h-4" />, keywords: 'gr4j pluie debit simulation etp oudin', run: () => s.setScreen('model') },
       { id: 'nav-reports', group: 'Navigation', title: 'Bibliothèque de rapports', hint: `${s.reports.length} rapport(s) enregistré(s)`, icon: <FileText className="w-4 h-4" />, run: () => s.setScreen('reports') },
 
       { id: 'map-3d', group: 'Cartographie', title: s.is3D ? 'Revenir à la vue 2D' : 'Vue 3D du modèle numérique de terrain', hint: 'Relief drapé, rotation libre', icon: <Box className="w-4 h-4" />, keywords: 'mnt dem 3d', run: () => goMap(() => s.setIs3D(!s.is3D)) },

@@ -4,6 +4,8 @@
 import { BasinDefinition, StationLive } from '../types';
 import { StreamNetwork, TerrainModel } from './hydro';
 import type { ObsSeries } from './obs/types';
+import type { Gr4jSimulation } from './models/simulation';
+import { GR4J_HYPOTHESES, GR4J_LIMITS } from './models/simulation';
 import { gridToLonLat } from './render';
 import { crsLabel, datasetCatalog, DEMO_ANCHOR, ENGINE_VERSION } from '../data/provenance';
 import { webMercatorXToLon, webMercatorYToLat } from './dem/geodesy';
@@ -291,4 +293,49 @@ export function exportObsSeriesCsv(s: ObsSeries) {
 export function exportObsSeriesJson(s: ObsSeries) {
   const doc = { format: 'hydror-serie-observee', version: 1, engineVersion: ENGINE_VERSION, ...s };
   downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }), `hydror-debits-${obsSlug(s)}.json`);
+}
+
+// ---------------------------------------------------------------------------
+// Simulation GR4J (V5.3)
+// ---------------------------------------------------------------------------
+const simSlug = (b: BasinDefinition, s: Gr4jSimulation) => `${b.id}-gr4j-${s.config.start}_${s.config.end}`.replace(/[^a-zA-Z0-9_.-]/g, '_');
+const FORCING_LABEL = { importee: 'importé par l’utilisateur', synthetique: 'synthétique (démonstration, aucune observation)' } as const;
+
+export function buildGr4jCsv(b: BasinDefinition, s: Gr4jSimulation) {
+  const x = s.config.params;
+  const head: (string | number)[][] = [
+    ['# modele', 'GR4J (Perrin, Michel et Andréassian, 2003) — résultat calculé'],
+    ['# bassin', `${b.name} (${b.id})`],
+    ['# surface_km2', Number(s.config.areaKm2.toPrecision(6))],
+    ['# parametres', `X1=${x.x1} mm ; X2=${x.x2} mm/j ; X3=${x.x3} mm ; X4=${x.x4} j`],
+    ['# etat_initial', `S/X1=${s.config.s0Ratio} ; R/X3=${s.config.r0Ratio} ; mise en route ${s.warmupUsed} j`],
+    ['# forcage', `${s.forcing.name} — ${FORCING_LABEL[s.forcing.source]} ; ETP ${s.forcing.petMethod === 'oudin' ? 'calculée (Oudin)' : 'importée'}`],
+    ...s.forcing.notes.map((n) => ['# forcage_note', n]),
+    ['# calcule_le', s.computedAt],
+    ['# moteur', ENGINE_VERSION],
+    ...s.warnings.map((w) => ['# avertissement', w]),
+    ['# limite', 'Ne convient ni à une étude réglementaire, ni à l’alerte de crue, ni à une décision de sécurité.'],
+    ['date', 'pluie_mm', 'etp_mm', 'debit_simule_mm', 'debit_simule_m3s'],
+  ];
+  const r6 = (v: number) => Number(v.toPrecision(6));
+  const rows = s.dates.map((d, i) => [d, r6(s.p[i]), r6(s.e[i]), r6(s.qMm[i]), r6(s.qM3s[i])]);
+  return toCsv([...head, ...rows]);
+}
+
+export function exportGr4jCsv(b: BasinDefinition, s: Gr4jSimulation) {
+  downloadBlob(new Blob([buildGr4jCsv(b, s)], { type: 'text/csv;charset=utf-8' }), `hydror-${simSlug(b, s)}.csv`);
+}
+
+export function exportGr4jJson(b: BasinDefinition, s: Gr4jSimulation) {
+  const doc = {
+    format: 'hydror-simulation-gr4j',
+    version: 1,
+    engineVersion: ENGINE_VERSION,
+    statut: 'calculee',
+    basin: { id: b.id, name: b.name, source: b.source ?? 'synthetic' },
+    hypotheses: GR4J_HYPOTHESES,
+    limits: GR4J_LIMITS,
+    ...s,
+  };
+  downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }), `hydror-${simSlug(b, s)}.json`);
 }

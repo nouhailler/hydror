@@ -1,4 +1,4 @@
-export type ScreenType = 'map' | 'hypsometry' | 'landcover' | 'flood' | 'reports';
+export type ScreenType = 'map' | 'hypsometry' | 'landcover' | 'flood' | 'model' | 'reports';
 
 export type StationType = 'limnigraph' | 'snotel' | 'runoff';
 export type StationRole = 'outlet' | 'tributary' | 'headwater';

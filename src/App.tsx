@@ -14,6 +14,8 @@ import { HypsometryView } from './views/HypsometryView';
 import { LandCoverView } from './views/LandCoverView';
 import { FloodView } from './views/FloodView';
 import { ReportsView } from './views/ReportsView';
+import { ModelView } from './views/ModelView';
+import { ModelStateProvider } from './state/ModelState';
 import { ScreenType } from './types';
 
 const VIEWS: Record<ScreenType, React.ComponentType> = {
@@ -21,6 +23,7 @@ const VIEWS: Record<ScreenType, React.ComponentType> = {
   hypsometry: HypsometryView,
   landcover: LandCoverView,
   flood: FloodView,
+  model: ModelView,
   reports: ReportsView,
 };
 
@@ -67,7 +70,9 @@ export default function App() {
   return (
     <AppStateProvider>
       <ObsStateProvider>
-        <Layout />
+        <ModelStateProvider>
+          <Layout />
+        </ModelStateProvider>
       </ObsStateProvider>
     </AppStateProvider>
   );
