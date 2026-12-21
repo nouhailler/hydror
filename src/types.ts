@@ -26,9 +26,9 @@ export interface DemGeoref {
   epsg: number | null;
   /** Libellé lisible (citation GeoTIFF ou description) */
   crsName: string;
-  kind: 'projected' | 'geographic';
-  /** Unité des coordonnées horizontales : 'm' (projeté métrique) ou '°' (géographique) */
-  horizontalUnit: 'm' | '°';
+  kind: 'projected' | 'geographic' | 'web-mercator';
+  /** Unité des coordonnées horizontales du CRS : mètre, degré, pied international ou US */
+  horizontalUnit: 'm' | '°' | 'ft' | 'ftUS';
   /** Coordonnées du coin haut-gauche de la grille d'analyse et pas en x, y (unités du CRS) */
   originX: number;
   originY: number;

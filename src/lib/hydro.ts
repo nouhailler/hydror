@@ -390,6 +390,12 @@ export interface TerrainModel {
   cellKm: number;
   cellAreaKm2: number;
   maskCount: number;
+  /**
+   * Cellules du bassin contiguës au bord de la grille ou à du NoData (hors
+   * voisinage de l'exutoire) : si > 0, le bassin réel peut être tronqué par
+   * l'emprise du MNT.
+   */
+  edgeContactCells: number;
   mainStem: Int32Array;
   stations: StationPlacement[];
   pois: Poi[];
@@ -460,6 +466,27 @@ function finishTerrain(f: FinishInput): TerrainCore {
   const accOutlet = acc[outlet];
   let maskCount = 0;
   for (let i = 0; i < size; i++) maskCount += mask[i];
+  const ox = outlet % w;
+  const oy = (outlet / w) | 0;
+  let edgeContactCells = 0;
+  for (let i = 0; i < size; i++) {
+    if (!mask[i]) continue;
+    const x = i % w;
+    const y = (i / w) | 0;
+    if (Math.max(Math.abs(x - ox), Math.abs(y - oy)) <= 2) continue;
+    // Voisin hors grille, NoData, ou cellule de bord du domaine (sortie sans direction)
+    let touches = false;
+    for (let k = 0; k < 8 && !touches; k++) {
+      const nx = x + D8_DX[k];
+      const ny = y + D8_DY[k];
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) touches = true;
+      else {
+        const n = at(nx, ny);
+        if ((f.valid && !f.valid[n]) || (dir[n] === -1 && n !== outlet)) touches = true;
+      }
+    }
+    if (touches) edgeContactCells++;
+  }
   const cellAreaKm2 = grid.dxKm * grid.dyKm;
   const cellKm = Math.sqrt(cellAreaKm2);
   const dxM = grid.dxKm * 1000;
@@ -589,6 +616,7 @@ function finishTerrain(f: FinishInput): TerrainCore {
     cellKm,
     cellAreaKm2,
     maskCount,
+    edgeContactCells,
     mainStem,
     stats: {
       areaKm2,
@@ -962,12 +990,14 @@ export interface DemAnalysisInput {
   elev: Float64Array;
   grid: GridSpec;
   georef?: DemGeoref | null;
-  /** Exutoire (indice de cellule) ; recalé sur l'accumulation maximale à ±3 cellules. Défaut : sortie la plus drainante. */
+  /** Exutoire (indice de cellule) ; recalé sur l'accumulation maximale à ±snapRadiusCells cellules. Défaut : sortie la plus drainante. */
   outlet?: number;
   /** Coefficient de ruissellement retenu (hypothèse de l'utilisateur : pas d'occupation du sol réelle) */
   runoffC: number;
   /** Surface drainée (km²) définissant le réseau de référence de la HAND (défaut 10 km²) */
   handDrainKm2?: number;
+  /** Rayon de recalage de l'exutoire demandé, en cellules (défaut 3) */
+  snapRadiusCells?: number;
 }
 
 /** Pas « ronds » pour l'histogramme altimétrique. */
@@ -978,13 +1008,13 @@ function niceBin(range: number) {
 }
 
 /** Choix ou recalage de l'exutoire d'un MNT importé. */
-export function pickOutlet(acc: Float64Array, dir: Int8Array, g: GridDims, valid: Uint8Array | null, requested?: number) {
+export function pickOutlet(acc: Float64Array, dir: Int8Array, g: GridDims, valid: Uint8Array | null, requested?: number, radius = 3) {
   if (requested !== undefined && requested >= 0) {
     const rx = requested % g.w;
     const ry = (requested / g.w) | 0;
     let best = -1;
-    for (let dy = -3; dy <= 3; dy++) {
-      for (let dx = -3; dx <= 3; dx++) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
         const x = rx + dx;
         const y = ry + dy;
         if (x < 0 || y < 0 || x >= g.w || y >= g.h) continue;
@@ -1027,7 +1057,7 @@ export function analyzeDem(input: DemAnalysisInput): TerrainModel {
   const orderDesc = sortDescending(filled);
   const acc = flowAccumulation(dir, orderDesc, grid.w);
   const validOrNull = nValid === size ? null : valid;
-  const outlet = pickOutlet(acc, dir, grid, validOrNull, input.outlet);
+  const outlet = pickOutlet(acc, dir, grid, validOrNull, input.outlet, input.snapRadiusCells ?? 3);
   if (outlet < 0) throw new Error('Aucun exutoire trouvé');
   const mask = upstreamMask(outlet, dir, grid);
   const cellAreaKm2 = grid.dxKm * grid.dyKm;

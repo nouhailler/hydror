@@ -51,6 +51,10 @@ describe('analyzeDem — grille non carrée, mailles rectangulaires', () => {
 
   it('écoulement strictement descendant et sans cycle', () => checkDescending(t));
 
+  it('bassin couvrant toute la grille : contact avec le bord signalé (troncature possible)', () => {
+    expect(t.edgeContactCells).toBeGreaterThan(0);
+  });
+
   it('le coefficient C est celui fourni (aucune occupation du sol inventée)', () => {
     expect(t.stats.compositeC).toBe(0.3);
     expect(t.landCover.every((v) => v === 255)).toBe(true);
@@ -140,6 +144,21 @@ describe('analyzeDem — exutoire demandé', () => {
     // Bassin partiel : plus petit que le bassin complet
     const full = analyzeDem({ id: 'o2', elev, grid: { w, h, dxKm: 0.05, dyKm: 0.05 }, runoffC: 0.3 });
     expect(t.maskCount).toBeLessThan(full.maskCount);
+  });
+
+  it('bassin intérieur : aucun contact avec le bord', () => {
+    // Cône inversé (cuvette drainée par une gorge vers le sud) entouré d'une crête
+    const W = 41;
+    const H = 41;
+    const e = dem(W, H, (x, y) => {
+      const r = Math.hypot(x - 20, y - 20);
+      return r < 12 ? 100 + 5 * r : 160 - 2 * (r - 12);
+    });
+    for (let y = 20; y < H; y++) e[y * W + 20] = 99 - 0.5 * (y - 20); // gorge
+    const t = analyzeDem({ id: 'in', elev: e, grid: { w: W, h: H, dxKm: 0.05, dyKm: 0.05 }, runoffC: 0.3, outlet: 30 * W + 20, snapRadiusCells: 0 });
+    expect(t.outlet).toBe(30 * W + 20);
+    expect(t.maskCount).toBeGreaterThan(300);
+    expect(t.edgeContactCells).toBe(0);
   });
 });
 
