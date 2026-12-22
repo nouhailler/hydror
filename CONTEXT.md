@@ -1,6 +1,6 @@
 # HydroR — Contexte du projet et travail restant
 
-Document de reprise. Il décrit l'état du projet au **21 décembre 2026** et ce qu'il reste à faire. Il sert à reprendre le
+Document de reprise. Il décrit l'état du projet au **22 décembre 2026** et ce qu'il reste à faire. Il sert à reprendre le
 travail d'une session à l'autre.
 
 ## 1. Où en est le projet
@@ -10,7 +10,7 @@ travail d'une session à l'autre.
 | V4 | Audit et consolidation : bassins de démonstration synthétiques, méthode rationnelle, rapports A4 | Fusionnée (PR nouhailler/hydror#2) |
 | V5 (moteur 5.0.0) | Import de MNT GeoTIFF, débits Hub'Eau / USGS, GR4J et ETP d'Oudin, comparaison, calage, sensibilité, scénarios | Fusionnée (PR nouhailler/hydror#3) |
 | V6.1 | Recoupement de GR4J avec airGR 1.7.9 : écart ≤ 1,04e-6 mm/j sur 14 cas, cause identifiée (coefficient 0,9 en simple précision dans airGR) | Fusionnée (PR nouhailler/hydror#4) |
-| V6.2 | GR4J sur 671 bassins CAMELS (États-Unis), pluie de bassin ERA5-Land, débits USGS : 644 bassins calés, KGE de contrôle médian 0,61 dans le domaine visé | PR nouhailler/hydror#5 ouverte (brouillon), **non fusionnée** |
+| V6.2 | GR4J sur 671 bassins CAMELS (États-Unis), pluie de bassin ERA5-Land, débits USGS : 644 bassins calés, KGE de contrôle médian 0,61 dans le domaine visé | Fusionnée (PR nouhailler/hydror#5) |
 
 Le moteur n'a pas changé depuis la 5.0.0 (`ENGINE_VERSION`). La V6 ajoute des scripts de validation, un test de
 non-régression (`src/__tests__/gr4jAirgr.test.ts`) et des rapports (`reports/v6/`).
@@ -39,7 +39,7 @@ La liste complète, avec complexité et valeur, est dans `reports/v5/ROADMAP_V6.
 
 ### Priorité haute : crédibilité scientifique
 
-1. **Fusionner la PR V6.2** (nouhailler/hydror#5) si les résultats conviennent.
+1. ~~Fusionner la PR V6.2~~ : fait le 22 décembre 2026.
 2. **Bassins français dans l'échantillon élargi.** Il faut une pluie de bassin française.
    - Source visée : la réanalyse SAFRAN (fichiers quotidiens SIM2 de Météo-France, publiés sur data.gouv, grille de 8 km, pluie,
      neige, température, ETP).
