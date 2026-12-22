@@ -12,7 +12,8 @@ HydroR est un SIG hydrologique **local-first**. Il fonctionne entièrement dans 
   - scénarios.
 - La **V6** (en cours) porte sur la crédibilité scientifique, sans changer le moteur :
   - GR4J recoupé avec airGR 1.7.9 (INRAE) : mêmes résultats à 1e-6 mm/j près sur 14 cas ;
-  - GR4J calé et contrôlé sur 644 des 671 bassins CAMELS (États-Unis) avec une pluie de bassin ERA5-Land.
+  - GR4J calé et contrôlé sur 644 des 671 bassins CAMELS (États-Unis) avec une pluie de bassin ERA5-Land ;
+  - 36 bassins français avec une pluie GHCN d'une ou plusieurs stations (repli : la réanalyse SAFRAN n'était pas accessible).
 
   Ce qu'il reste à faire est listé dans [`CONTEXT.md`](CONTEXT.md).
 
@@ -83,7 +84,8 @@ Ce statut figure dans l'interface, les rapports et tous les exports.
 ## Rapports d'audit
 
 - [`reports/audit-v4/`](reports/audit-v4/) : audit et consolidation de la V4.
-- [`reports/v6/`](reports/v6/) : recoupement de GR4J avec airGR 1.7.9 (INRAE) ; GR4J sur les 671 bassins CAMELS (États-Unis).
+- [`reports/v6/`](reports/v6/) : recoupement de GR4J avec airGR 1.7.9 (INRAE) ; GR4J sur les 671 bassins CAMELS (États-Unis) ;
+  36 bassins français avec une pluie GHCN mono ou multi-stations.
 - [`reports/v5/`](reports/v5/) : audit initial, import de MNT, sources, validation des modèles, comparaison aux observations,
   sensibilité, performances, tests, limites scientifiques, corrections, bilan final et feuille de route V6.
 

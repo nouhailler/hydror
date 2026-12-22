@@ -89,6 +89,7 @@ Aucune limite connue n'est omise volontairement.
 | Brenne : KGE de 0,83 en calage, 0,67 en contrôle | Dégradation marquée entre périodes |
 | *V6.2 :* KGE de contrôle médian de 0,61 sur 411 bassins CAMELS du domaine visé (0,68 en climat humide, 96 % ≥ 0,5) | États-Unis seulement, pluie ERA5-Land, un seul découpage de périodes (`reports/v6/ECHANTILLON_ELARGI.md`) |
 | *V6.2 :* climat aride : KGE médian de 0,22, perte de 0,32 entre calage et contrôle ; volume surestimé de 43 à 401 % sur les 10 plus mauvais bassins | Cours d'eau intermittents : GR4J calé sur une période ne se transpose pas |
+| *V6.3 :* 36 bassins français, pluie GHCN : KGE de contrôle médian de 0,73 (station la plus proche) et 0,75 (2 à 4 stations) ; \|PBIAS\| inchangé (≈ 9 %) | Pas une pluie de bassin ; échantillon restreint, proche des stations GHCN (`reports/v6/FRANCE_GHCN.md`) |
 | *V6.2 :* part nivale ≥ 30 % : KGE médian de 0,30 ; NSE supérieur à la référence « régime » dans 13 % des bassins | Neige non représentée ; le calage compense par X4 (borne de 20 j atteinte dans 60 bassins nivaux) |
 
 **Non testé :**

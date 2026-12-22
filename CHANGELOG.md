@@ -14,17 +14,23 @@ Les versions correspondent à `ENGINE_VERSION` (`src/data/provenance.ts`). Cette
   KGE de contrôle médian : 0,61 dans le domaine visé, 0,68 en climat humide, 0,22 en climat aride, 0,30 au-delà de 30 % de part
   nivale. `reports/v6/ECHANTILLON_ELARGI.md`.
 
+- **Bassins français, repli GHCN** (SAFRAN inaccessible) : 36 bassins Hub'Eau calés et contrôlés avec la pluie de la station la
+  plus proche et avec une moyenne pondérée de 2 à 4 stations GHCN. KGE de contrôle médian 0,73 → 0,75 ; le multi-stations est
+  meilleur sur 30 bassins sur 36 (test du signe, p = 7·10⁻⁵), sans effet sur le volume. `reports/v6/FRANCE_GHCN.md`.
+
 ### Non fait, bloqué
 
-- **Bassins français dans l'échantillon élargi.** Caravan-MultiMet ne contient aucun bassin français. La réanalyse SAFRAN (fichiers
-  SIM2 de Météo-France sur data.gouv) n'a pas pu être lue : l'hôte `object.files.data.gouv.fr`, autorisé pendant la session, est
-  resté injoignable (erreur 502 du proxy). À reprendre (CONTEXT.md).
+- **Pluie de bassin française (SAFRAN).** Caravan-MultiMet ne contient aucun bassin français. Les fichiers SIM2 de Météo-France
+  sur data.gouv n'ont pas pu être lus : l'hôte `object.files.data.gouv.fr`, autorisé, est resté injoignable (erreur 502 du
+  proxy, le 21 et le 22 décembre 2026). Le repli GHCN ci-dessus ne le remplace pas. À reprendre (CONTEXT.md).
 
 ### Ajouté
 
 - `CONTEXT.md` : état du projet et travail restant.
 - `scripts/validation/airgr-reference.R` et `scripts/validation/airgr-recoupement.mts` (reproduction du recoupement).
 - Test de non-régression `src/__tests__/gr4jAirgr.test.ts` sur un extrait de sorties d'airGR (forçage GHCN du domaine public).
+- `scripts/validation/gr4j-france-ghcn.mts`, `gr4j-france-ghcn-synthese.mts` et résultats par bassin
+  `reports/v6/france_ghcn_resultats.csv`.
 - `scripts/validation/caravan-extraction.py`, `gr4j-echantillon.mts`, `gr4j-echantillon-synthese.mts` (échantillon élargi) et
   résultats par bassin `reports/v6/echantillon_camels_resultats.csv`.
 
