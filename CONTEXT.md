@@ -1,105 +1,200 @@
-# HydroR — Contexte du projet et travail restant
+# 🧭 HydroR — Contexte du projet, travail fait et travail restant
 
-Document de reprise. Il décrit l'état du projet au **22 décembre 2026** et ce qu'il reste à faire. Il sert à reprendre le
-travail d'une session à l'autre.
+Document de reprise. Il décrit l'état du projet au **22 décembre 2026** : ce qui a été fait, les résultats mesurés, les
+blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre le travail d'une session à l'autre sans rien perdre.
 
-## 1. Où en est le projet
+---
 
-| Version | Contenu | État |
+## 1. 📌 Résumé en cinq lignes
+
+- HydroR est un SIG hydrologique **local-first** : tout tourne dans le navigateur (React 19, TypeScript strict, Vite 6), sans
+  serveur, sans compte, sans clé d'API.
+- Le **moteur** est en version **5.0.0** (`ENGINE_VERSION`, `src/data/provenance.ts`). Il n'a pas changé depuis la V5.
+- La **V6** a porté sur la crédibilité scientifique : recoupement de GR4J avec airGR, 671 bassins américains, 36 bassins français.
+- Tout est **fusionné dans `main`** (dernière fusion : PR nouhailler/hydror#7, commit 86a4d98).
+- La prochaine étape prioritaire est la **pluie de bassin française SAFRAN**, bloquée par l'accès réseau à data.gouv.
+
+## 2. 🗂️ Historique des versions et des PR
+
+| Version | Contenu | PR | État |
+|---|---|---|---|
+| Prototype | Refonte du design (interface moderne adaptée à l'hydrologie), écrans d'analyse, rapports A4, finalisation de l'application | nouhailler/hydror#1 | ✅ Fusionnée |
+| V4 (moteur 4.0.0) | Audit complet et consolidation : données qualifiées (aucune donnée fictive présentée comme réelle), hydrogramme corrigé (volume conservé, débit de base), catalogue de provenance, rapports avec version du moteur, 77 tests | nouhailler/hydror#2 | ✅ Fusionnée |
+| V5 (moteur 5.0.0) | Import de MNT GeoTIFF, débits Hub'Eau / USGS, GR4J et ETP d'Oudin, comparaison observé / simulé, calage en deux périodes, sensibilité locale, scénarios, 229 tests, 13 rapports | nouhailler/hydror#3 | ✅ Fusionnée |
+| V6.1 | Recoupement de GR4J avec airGR 1.7.9 : écart ≤ 1,04e-6 mm/j sur 14 cas, cause identifiée ; test de non-régression (235 tests) | nouhailler/hydror#4 | ✅ Fusionnée |
+| V6.2 | GR4J sur 671 bassins CAMELS (États-Unis), pluie de bassin ERA5-Land, débits USGS : 644 bassins calés | nouhailler/hydror#5 | ✅ Fusionnée |
+| Docs | Création de ce `CONTEXT.md`, mise à jour du README et du CHANGELOG | nouhailler/hydror#6 | ✅ Fusionnée |
+| V6.3 | Bassins français, repli GHCN faute de SAFRAN : 36 bassins, pluie d'une station ou de 2 à 4 stations | nouhailler/hydror#7 | ✅ Fusionnée |
+
+Toutes les fusions ont été faites à la demande explicite de l'utilisateur.
+
+## 3. ✅ Ce qui a été fait, en détail
+
+### 3.1 Application (V4 et V5)
+
+| Domaine | Fonctionnalités | Où |
 |---|---|---|
-| V4 | Audit et consolidation : bassins de démonstration synthétiques, méthode rationnelle, rapports A4 | Fusionnée (PR nouhailler/hydror#2) |
-| V5 (moteur 5.0.0) | Import de MNT GeoTIFF, débits Hub'Eau / USGS, GR4J et ETP d'Oudin, comparaison, calage, sensibilité, scénarios | Fusionnée (PR nouhailler/hydror#3) |
-| V6.1 | Recoupement de GR4J avec airGR 1.7.9 : écart ≤ 1,04e-6 mm/j sur 14 cas, cause identifiée (coefficient 0,9 en simple précision dans airGR) | Fusionnée (PR nouhailler/hydror#4) |
-| V6.2 | GR4J sur 671 bassins CAMELS (États-Unis), pluie de bassin ERA5-Land, débits USGS : 644 bassins calés, KGE de contrôle médian 0,61 dans le domaine visé | Fusionnée (PR nouhailler/hydror#5) |
-| V6.3 | Bassins français, repli GHCN faute de SAFRAN : 36 bassins calés avec la pluie de la station la plus proche et avec une moyenne de 2 à 4 stations. Le multi-stations améliore le KGE sur 30 bassins sur 36 (+0,01 en médiane), pas le volume | PR nouhailler/hydror#7 ouverte (brouillon), **non fusionnée** |
+| ⛰️ Terrain | Priority-Flood + ε, D8, accumulation, Strahler, pentes de Horn (dx ≠ dy), HAND ; grilles W × H quelconques et masques NoData | `src/lib/hydro.ts` |
+| 🗻 Import de MNT | GeoTIFF projetés, géographiques et Web Mercator ; unités m, ft, ftUS ; NoData ; contrôles de plausibilité ; agrégation et découpe ; plafond de 1 048 576 cellules ; estimation de la mémoire ; analyse dans un Web Worker ; stockage IndexedDB ; exutoire sur la carte ; détection d'un bassin tronqué | `src/lib/dem/` |
+| 📡 Débits observés | Connecteurs Hub'Eau Hydrométrie v2 et USGS Water Data OGC API ; projections Lambert, Mercator transverse et Albers sans bibliothèque ; recherche dans l'emprise, fiche, chronique avec lacunes, validation du producteur ; cache local, hors ligne ; exports CSV / JSON ; exutoire placé à une station et recalé par la surface publiée | `src/lib/obs/` |
+| 💧 GR4J | Formulation airGR, bilan hydrique contrôlé à chaque simulation, ETP d'Oudin, import CSV pluie / ETP ou température (sans comblement des lacunes), forçage synthétique étiqueté | `src/lib/models/gr4j.ts`, `forcing.ts`, `simulation.ts` |
+| 📈 Comparaison et calage | NSE, KGE (r, α, β), RMSE, MAE, biais, PBIAS, refusés si données insuffisantes (365 paires, 70 % de couverture) ; référence « régime moyen » ; maximums annuels, volumes, régime ; calage criblage 3⁴ puis Hooke–Jeeves (et Nelder–Mead), test en deux périodes | `src/lib/models/metrics.ts`, `calibration.ts` |
+| 🎚️ Sensibilité | Locale, un facteur à la fois (paramètres, état initial, pluie, ETP), non probabiliste | `src/lib/models/sensitivity.ts` |
+| 🧪 Scénarios | Enregistrer, dupliquer, recharger, comparer (4 au plus), exporter ; facteurs pluie / ETP étiquetés comme hypothèses | écran GR4J |
+| 🌧️ Crues (V4) | Méthode rationnelle, Montana, abattement, hydrogramme gamma, HAND + Manning, avertissement hors domaine | `src/lib/flood.ts` |
+| 🏷️ Provenance | Statuts `reelle`, `importee`, `calculee`, `hypothese`, `synthetique`, `procedurale`, `indisponible`, `non_verifiee` ; validation `validee`, `provisoire`, `brute` | `src/data/provenance.ts` |
+| 📄 Rapports et exports | Rapport A4 (méthode rationnelle), PNG/SVG/GeoJSON/CSV/JSON, version du moteur dans chaque export | `src/lib/export.ts`, `reportData.ts` |
 
-Le moteur n'a pas changé depuis la 5.0.0 (`ENGINE_VERSION`). La V6 ajoute des scripts de validation, un test de
-non-régression (`src/__tests__/gr4jAirgr.test.ts`) et des rapports (`reports/v6/`).
+Bornes de calage (`CALIBRATION_BOUNDS`) : X1 [10, 5 000] mm, X2 [−10, 10] mm, X3 [1, 2 000] mm, X4 [0,5, 20] j.
 
-**Vérifications à la dernière mise à jour :**
+### 3.2 Validation (V5 et V6), résultats mesurés
 
-- `npm run lint` : propre ;
-- `npm test` : 235 tests réussis ;
-- `npm run build` : OK.
+Protocole commun : calage KGE sur **2002–2012**, contrôle sur **2013–2023**, mise en route de 365 jours, comparaison à un
+jeu de paramètres médians.
 
-Aucune intégration continue n'est configurée sur le dépôt.
+| Étape | Données | Résultats | Rapport |
+|---|---|---|---|
+| **V5 — MNT** | 6 bassins sur la tuile Copernicus GLO-30 | Surfaces délimitées de −3,6 % à +4,5 % de la surface publiée | `reports/v5/IMPORT_MNT.md` |
+| **V5 — 5 bassins réels** | Pluie et température GHCN d'une station synoptique, débits Hub'Eau (Flume, Seiche, Meu, Elorn, Brenne ; la Choisille n'a aucun débit publié) | NSE de contrôle de 0,67 à 0,89, au-dessus de la référence « régime moyen » ; **volume sous-estimé** de −3,9 % à −19,4 % | `reports/v5/COMPARAISON_OBSERVATIONS.md` |
+| **V6.1 — airGR** | airGR 1.7.9 compilé depuis le miroir GitHub `cran/airgr` ; jeu L0123001 et les 5 bassins ; 14 cas, 115 056 jours | Écart max 1,04e-6 mm/j sur le débit. Cause : coefficient 0,9 en simple précision dans airGR (contre-test `Math.fround` : 8e-14). Calages KGE et NSE : même optimum à 1e-4 près. Moteur **non modifié** | `reports/v6/RECOUPEMENT_AIRGR.md` |
+| **V6.2 — CAMELS** | 671 bassins, pluie et température ERA5-Land (Caravan-MultiMet), débits USGS par le connecteur de l'application | 644 calés (27 sans assez de débits en contrôle). KGE de contrôle médian : **0,61** dans le domaine visé (part nivale < 15 %, 10–5 000 km², 411 bassins), 0,68 en climat humide (96 % ≥ 0,5), 0,22 en aride, 0,30 au-delà de 30 % de neige. PBIAS signé médian +2,9 %, β 1,03. Corrélation de Spearman KGE / aridité −0,65. X4 sur 20 j dans 60 bassins (tous nivaux), X4 sur 0,5 j dans 62, X2 sur ±10 dans 51. ETP Oudin / Penman-Monteith : 0,92 en médiane | `reports/v6/ECHANTILLON_ELARGI.md`, `echantillon_camels_resultats.csv` |
+| **V6.3 — France, repli GHCN** | 2 090 sites Hub'Eau éligibles (STANDARD, influence 1, 10–5 000 km², exutoire < 700 m) ; 49 pluviomètres GHCN indépendants ; 61 sites avec ≥ 2 stations dans R = 15 km + 2·√(S/π) ; 36 calés (25 sans assez de débits) | KGE de contrôle médian **0,73** (station la plus proche) → **0,75** (moyenne 1/d² de 2 à 4 stations) ; multi meilleur sur 30 / 36 (test du signe p = 7·10⁻⁵) ; gros gains dans les Causses et Cévennes (Dourbie 0,50 → 0,77) ; **volume inchangé** (\|PBIAS\| ≈ 9 %, 18 / 18) ; aucun des 5 bassins V5 éligible | `reports/v6/FRANCE_GHCN.md`, `france_ghcn_resultats.csv` |
 
-## 2. Règles du projet (rappel)
+**Constat transversal.** Avec une pluie de bassin (V6.2), le volume n'est pas biaisé en médiane. Avec une pluie ponctuelle
+française (V5, V6.3), il est sous-estimé et plusieurs pluviomètres ne le corrigent pas. Cela suggère un effet de la pluie,
+**sans le démontrer** : pays, sources et bassins diffèrent. Seule SAFRAN permettra de trancher.
 
-- Ne pas réécrire l'application ; ne pas supprimer une fonctionnalité existante ; ne pas créer une deuxième implémentation
-  d'une fonctionnalité déjà présente.
-- Ni backend obligatoire, ni compte utilisateur, ni dépendance inutile : l'application reste local-first.
+### 3.3 Qualité
+
+- `npm run lint` (tsc strict) : propre.
+- `npm test` : **235 tests** réussis (12 fichiers de test dans `src/__tests__/`), dont `gr4jAirgr.test.ts` sur une fixture airGR de 89 kB.
+- `npm run build` : OK. Bundle principal de 605 kB (non découpé par écran).
+- Pas d'intégration continue sur le dépôt. Les 125 parcours navigateur de la V5 (Playwright) ont été exécutés hors du dépôt.
+
+## 4. 🚧 Blocages et contraintes connus
+
+| Sujet | Constat | Conséquence |
+|---|---|---|
+| SAFRAN / SIM2 | L'hôte `object.files.data.gouv.fr` a été ajouté à l'environnement cloud, mais le proxy répond **502 (connect unreachable)**, essais les 21 et 22 décembre 2026 | Pas de pluie de bassin française ; repli GHCN (V6.3) |
+| Fichiers locaux | Aucun dossier de l'ordinateur de l'utilisateur n'était partagé avec la session (Remote Control) | Impossible de lire des fichiers SIM2 téléchargés à la main |
+| Caravan-MultiMet | Aucun bassin français (ni CAMELS-FR, ni station GRDC française trouvée) | Pas de pluie ERA5-Land de bassin pour la France par ce biais |
+| CRAN | Non joignable ; airGR compilé depuis le miroir GitHub `cran/airgr` avec R et gfortran | À refaire dans chaque nouvel environnement |
+| hydrogr | L'exécution d'un binaire téléchargé a été refusée en V5 | Le recoupement s'est fait avec airGR (R) |
+| Hub'Eau | Le code `influence_generale_site` = 1 est lu comme « nulle ou faible » (Sandre 104), libellé **non vérifié** ; de nombreux sites n'ont aucun débit publié sur 2001–2023 | Sélection à prendre avec précaution |
+| USGS | Le service historique `nwis/dv` doit s'arrêter le 22/02/2027 ; le connecteur utilise déjà l'OGC API | Le contrôle croisé de `connecteurs.mts` cessera de fonctionner |
+| Données téléchargées | Non versionnées (GHCN ≈ 250 Mo, Caravan, caches USGS / Hub'Eau) ; elles étaient dans le dossier temporaire de la session | À retélécharger : les scripts gèrent leur propre cache |
+
+Hôtes réseau utilisés par les scripts : `hubeau.eaufrance.fr`, `api.waterdata.usgs.gov`, `waterservices.usgs.gov`,
+`noaa-ghcn-pds.s3.amazonaws.com`, `storage.googleapis.com` (Caravan), `copernicus-dem-30m.s3.amazonaws.com`, et
+`object.files.data.gouv.fr` (SIM2, injoignable).
+
+## 5. 📜 Règles du projet (à respecter à chaque étape)
+
+- Ne pas réécrire l'application ; ne pas supprimer une fonctionnalité existante ; ne pas remplacer un composant sans
+  justification technique ; ne pas créer une deuxième implémentation d'une fonctionnalité déjà présente.
+- Ni backend obligatoire, ni compte utilisateur, ni service cloud obligatoire, ni dépendance inutile : l'application reste
+  local-first.
 - Ne jamais présenter une donnée synthétique comme réelle, ni un calcul théorique comme une validation scientifique.
-- Ne consigner dans les rapports que des résultats mesurés ; dire ce qui n'a pas été testé.
-- HydroR ne convient ni à une étude réglementaire, ni à l'alerte de crue, ni à une décision de sécurité.
-- Les scripts de `scripts/validation/` s'exécutent hors de l'application. Les données qu'ils téléchargent ne sont pas versionnées.
+- Ne consigner dans les rapports que des résultats **mesurés** ; dire ce qui n'a pas été testé ; ne pas masquer les limites des
+  méthodes ; ne pas annoncer une fonctionnalité comme terminée sans test.
+- HydroR ne convient ni à une étude réglementaire, ni à l'alerte de crue, ni à une décision de sécurité : ne jamais écrire le
+  contraire.
+- Les scripts de `scripts/validation/` s'exécutent hors de l'application ; leurs données ne sont pas versionnées.
+- Ne pas sauter ni désactiver de test pour faire passer une vérification.
+- Avant chaque fusion : `npm run lint`, `npm test`, `npm run build`. Fusionner uniquement à la demande de l'utilisateur.
+- Documentation, rapports et messages en français.
 
-## 3. Travail restant
+## 6. 🗺️ Travail restant — tout ce qu'il faudra faire
 
-La liste complète, avec complexité et valeur, est dans `reports/v5/ROADMAP_V6.md`. Ordre proposé pour la suite :
+La liste avec complexité et valeur est aussi dans `reports/v5/ROADMAP_V6.md`. Ordre proposé :
 
-### Priorité haute : crédibilité scientifique
+### 6.1 Priorité haute : crédibilité scientifique
 
-1. ~~Fusionner la PR V6.2~~ : fait le 22 décembre 2026.
-2. **Bassins français dans l'échantillon élargi.** Il faut une pluie de bassin française.
-   - Source visée : la réanalyse SAFRAN (fichiers quotidiens SIM2 de Météo-France, publiés sur data.gouv, grille de 8 km, pluie,
-     neige, température, ETP).
-   - Blocage les 21 et 22 décembre 2026 : l'hôte `object.files.data.gouv.fr` a été ajouté à l'environnement, mais il est resté
-     injoignable (erreur 502 du proxy). À réessayer dans une nouvelle session, ou partir de fichiers SIM2 téléchargés par
-     l'utilisateur et partagés avec la session (Remote Control).
-   - *Repli fait en V6.3* (`reports/v6/FRANCE_GHCN.md`) : pluie GHCN d'une ou plusieurs stations sur 36 bassins. Il ne remplace
-     pas SAFRAN : 49 stations indépendantes seulement, moyenne autour de l'exutoire et non sur le bassin. Ces 36 bassins serviront
-     de comparaison directe quand SAFRAN sera disponible.
-   - Il faudra aussi le contour de chaque bassin pour moyenner la grille. Option possible : le délimiter avec le moteur de terrain
-     d'HydroR sur le MNT Copernicus GLO-30 (déjà utilisé en V5), à l'exutoire de la station Hub'Eau.
-   - Débits : connecteur Hub'Eau de l'application ; même protocole que la V6.2 (calage 2002–2012, contrôle 2013–2023).
-3. **Pluie de bassin plutôt que ponctuelle** sur les 5 bassins de la V5. Le point 2 y répond pour la France. La V6.2 montre
-   qu'avec une pluie de bassin, le volume n'est pas biaisé en médiane, sans le démontrer pour la France. En V6.3, plusieurs
-   pluviomètres GHCN autour de l'exutoire ne corrigent pas le volume (|PBIAS| plus faible sur 18 bassins sur 36) ; aucun des 5
-   bassins de la V5 n'a deux stations assez proches.
-4. **CemaNeige couplé à GR4J.** La V6.2 en confirme le besoin :
-   - KGE de contrôle médian de 0,30 au-delà de 30 % de part nivale ;
-   - X4 bute sur 20 jours dans 60 bassins, tous nivaux.
+1. 🇫🇷 **Pluie de bassin française SAFRAN (SIM2)** — l'étape suivante.
+   - Source : fichiers quotidiens SIM2 de Météo-France sur data.gouv (grille de 8 km : pluie, neige, température, ETP).
+   - Accès : réessayer `object.files.data.gouv.fr` depuis une nouvelle session ; sinon, l'utilisateur télécharge les fichiers et
+     partage un dossier avec la session (Remote Control), ou les dépose ailleurs.
+   - Contour de chaque bassin pour moyenner la grille : le délimiter avec le moteur de terrain d'HydroR sur le MNT Copernicus
+     GLO-30 (comme `mnt-copernicus.mts`), à l'exutoire Hub'Eau, et vérifier la surface obtenue contre `surface_bv`.
+   - Bassins : d'abord les **36 bassins de la V6.3** (comparaison directe SAFRAN / GHCN mono / GHCN multi), puis les 5 bassins de
+     la V5, puis l'ensemble des 2 090 sites éligibles disposant de débits.
+   - Même protocole (calage 2002–2012, contrôle 2013–2023), débits par le connecteur Hub'Eau de l'application.
+   - Question à trancher : le volume sous-estimé en France vient-il de la pluie ponctuelle ?
+   - Utiliser aussi l'ETP SAFRAN pour comparer à l'ETP d'Oudin.
+2. ❄️ **CemaNeige couplé à GR4J.**
+   - Besoin démontré en V6.2 : KGE de contrôle médian de 0,30 au-delà de 30 % de neige ; X4 bute sur 20 j dans 60 bassins nivaux.
    - Données : température journalière (déjà lue) et hypsométrie (déjà calculée par le MNT).
-   - airGR (`RunModel_CemaNeigeGR4J`) peut servir de référence de recoupement, comme en V6.1.
-5. **Calage global** (SCE-UA ou départs multiples) et étude de l'équifinalité. La V6.2 trouve des paramètres sur les bornes :
-   X4 sur 0,5 j dans 62 bassins, X2 sur ±10 dans 51 bassins.
-6. **Robustesse du protocole** : autres découpages de périodes, ETP Penman-Monteith en entrée, critères NSE et KGE. Les
-   régimes arides se transposent mal entre périodes (KGE médian de 0,22 en contrôle).
-7. **Recoupement de l'ETP d'Oudin** avec `PE_Oudin` d'airGR (non fait en V6.1).
-8. Incertitude probabiliste justifiée (GLUE ou bayésien), après les points précédents.
+   - Référence de recoupement : `RunModel_CemaNeigeGR4J` d'airGR, comme en V6.1, puis rejouer les bassins nivaux de la V6.2.
+   - Intégrer dans l'application seulement après recoupement, avec provenance et tests.
+3. 🎯 **Calage global** (SCE-UA ou départs multiples) et étude de l'équifinalité.
+   - Paramètres sur les bornes en V6.2 : X4 = 0,5 j (62 bassins), X2 = ±10 (51), X4 = 20 j (60) ; en V6.3 : X1 = 5 000 mm sur
+     l'Essonne.
+   - Comparer l'optimum avec `Calibration_Michel` d'airGR ; réexaminer les bornes.
+4. 🧪 **Robustesse du protocole.**
+   - Autres découpages de périodes (inversion calage / contrôle, split-sample différentiel) ; les régimes arides se transposent
+     mal (KGE médian 0,22) : la V6.2 a montré que le débit moyen 2013–2023 y valait 21 à 44 % de celui de 2002–2012.
+   - ETP Penman-Monteith en entrée (le rapport Oudin / PM vaut 0,92 en médiane, 0,66 au 10e centile).
+   - Critères NSE, KGE, KGE sur racine ou log des débits.
+5. 🌡️ **Recoupement de l'ETP d'Oudin** avec `PE_Oudin` d'airGR (non fait en V6.1).
+6. 🎲 **Incertitude probabiliste** justifiée (GLUE ou bayésien, lois documentées), après les points précédents, dans un Worker.
+7. 🌍 Facultatif : autres échantillons (CAMELS-GB, CAMELS-BR…) si une pluie de bassin est accessible.
 
-### Robustesse et ergonomie
+### 6.2 Robustesse et ergonomie de l'application
 
-- **Calage dans un Web Worker**, avec progression et annulation : l'interface se fige pendant le calage (environ 1 s pour
-  10 ans, 5 s pour 50 ans).
-- Résultats GR4J dans le rapport A4.
-- Réimport des scénarios (JSON) et des comparaisons.
-- Parcours navigateur versionnés dans le dépôt et intégration continue (GitHub Actions).
-- Découpage du bundle par écran (bundle principal de 605 kB).
-- Accessibilité (clavier, lecteur d'écran, contrastes).
+- ⚙️ **Calage dans un Web Worker**, avec progression et annulation : l'interface se fige pendant le calage (≈ 1 s pour 10 ans,
+  ≈ 5 s pour 50 ans).
+- 📄 **Résultats GR4J dans le rapport A4** (forçage et configuration figés dans le rapport).
+- 🔁 **Réimport** des scénarios (JSON) et des comparaisons : seul l'export existe.
+- 🤖 **Parcours navigateur versionnés** (Playwright, données de test légères) et **intégration continue** (GitHub Actions :
+  lint, tests, build).
+- 📦 **Découpage du bundle** par écran (import dynamique) : bundle principal de 605 kB.
+- 🧠 Mesure de la mémoire du navigateur sur plusieurs tuiles et plusieurs machines (facteur 2 à 3 établi sur une seule mesure).
+- ♿ **Accessibilité** (clavier, lecteur d'écran, contrastes) : non testée.
+- 🔢 Passer `ENGINE_VERSION` et `package.json` à 6.0.0 seulement si le moteur change (CemaNeige, calage global…).
 
-### Extensions (plus tard)
+### 6.3 Extensions (plus tard)
 
-Mosaïque de tuiles MNT, sous-bassins, autres producteurs de débits, scénarios d'épisodes. Voir ROADMAP_V6 § 3 et ce qu'il ne
-faut pas faire sans démonstration préalable (§ 4).
+- 🧩 Mosaïque de tuiles MNT (le plafond de cellules reste nécessaire).
+- 🌿 Sous-bassins (plusieurs exutoires, bilans par sous-bassin).
+- 🌐 Autres producteurs de débits (Europe, Canada), API publiques sans clé.
+- ⏱️ Débits instantanés et hauteurs (Hub'Eau temps réel) : demanderait un pas horaire ; hors objet tant que HydroR ne fait pas
+  d'alerte.
+- 🌧️ Scénarios d'épisodes (pluie de projet injectée dans un forçage), en séparant strictement hypothèse et observation.
 
-## 4. Reprendre le travail
+### 6.4 À ne pas faire sans démonstration préalable
 
-Branche de développement : `claude/eager-wright-g16q7j`.
+- Présenter des projections climatiques à partir de facteurs uniformes.
+- Ajouter plusieurs modèles pluie–débit pour multiplier les fonctionnalités.
+- Introduire un backend ou un compte.
+- Communiquer une aptitude à l'alerte de crue ou aux études réglementaires.
 
-Scripts de validation de la V6 et prérequis :
+## 7. 🔧 Reprendre le travail
+
+Branche de développement : `claude/eager-wright-g16q7j` (à jour avec `main`).
+
+### 7.1 Scripts de validation
 
 | Script | Rôle | Prérequis |
 |---|---|---|
-| `scripts/validation/airgr-reference.R`, `airgr-recoupement.mts` | Recoupement avec airGR | R ≥ 4, gfortran, airGR compilé depuis le miroir GitHub `cran/airgr` (CRAN non joignable) |
-| `scripts/validation/caravan-extraction.py` | Forçages ERA5-Land des 671 bassins CAMELS | Python 3, numpy, numcodecs ; accès à `storage.googleapis.com` |
-| `scripts/validation/gr4j-echantillon.mts`, `gr4j-echantillon-synthese.mts` | Calage, contrôle et synthèse sur l'échantillon | Accès à `api.waterdata.usgs.gov` |
-| `scripts/validation/gr4j-reel.mts` | 5 bassins français de la V5 (GHCN + Hub'Eau) | Accès à `hubeau.eaufrance.fr` et au bucket NOAA GHCN |
+| `connecteurs.mts` | Contrôle des connecteurs Hub'Eau et USGS sur les services réels | Réseau |
+| `mnt-copernicus.mts` | Surfaces délimitées sur une tuile Copernicus GLO-30 contre `surface_bv` | Tuile GLO-30 (≈ 45 Mo) |
+| `usgs-surfaces.mts` | Unité de `drainage_area` USGS | Tuile GLO-30 N46W116 |
+| `perf-analyse.mts`, `perf-modeles.mts` | Mesures de performance | Aucun réseau |
+| `gr4j-reel.mts` | 5 bassins français de la V5 (GHCN + Hub'Eau) | `hubeau.eaufrance.fr`, bucket NOAA GHCN |
+| `airgr-reference.R`, `airgr-recoupement.mts` | Recoupement avec airGR | R ≥ 4, gfortran, airGR depuis `cran/airgr` |
+| `caravan-extraction.py` | Forçages ERA5-Land des 671 bassins CAMELS | Python 3, numpy, numcodecs ; `storage.googleapis.com` |
+| `gr4j-echantillon.mts`, `gr4j-echantillon-synthese.mts` | Calage, contrôle et synthèse CAMELS | `api.waterdata.usgs.gov` |
+| `gr4j-france-ghcn.mts`, `gr4j-france-ghcn-synthese.mts` | Bassins français, pluie GHCN mono / multi | `hubeau.eaufrance.fr`, `noaa-ghcn-pds.s3.amazonaws.com` ; ≈ 2 min |
 
-Rapports de référence :
+Exécution : `npx tsx scripts/validation/<script>.mts <arguments>` (voir l'en-tête de chaque script).
 
-- `reports/v5/LIMITES_SCIENTIFIQUES.md` : ce que l'outil démontre et ne démontre pas ;
-- `reports/v5/VALIDATION_MODELES.md` : formulation de GR4J et vérifications ;
-- `reports/v6/RECOUPEMENT_AIRGR.md` : recoupement avec airGR ;
-- `reports/v6/ECHANTILLON_ELARGI.md` : échantillon élargi.
+### 7.2 Rapports de référence
+
+- `reports/v5/LIMITES_SCIENTIFIQUES.md` : ce que l'outil démontre et ne démontre pas.
+- `reports/v5/VALIDATION_MODELES.md` : formulation de GR4J et vérifications.
+- `reports/v5/ROADMAP_V6.md` : feuille de route avec complexité et valeur.
+- `reports/v6/RECOUPEMENT_AIRGR.md`, `ECHANTILLON_ELARGI.md`, `FRANCE_GHCN.md` : résultats de la V6.
+
+### 7.3 À mettre à jour à chaque étape
+
+`CONTEXT.md` (ce fichier), `CHANGELOG.md`, `README.md`, `reports/v5/ROADMAP_V6.md` et `reports/v5/LIMITES_SCIENTIFIQUES.md`.
