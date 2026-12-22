@@ -10,11 +10,16 @@ HydroR est un SIG hydrologique **local-first**. Il fonctionne entièrement dans 
   - comparaison observé / simulé (NSE, KGE, RMSE, MAE, biais, PBIAS), calage avec test en deux périodes ;
   - analyse de sensibilité ;
   - scénarios.
+- La **V6** (en cours) porte sur la crédibilité scientifique, sans changer le moteur :
+  - GR4J recoupé avec airGR 1.7.9 (INRAE) : mêmes résultats à 1e-6 mm/j près sur 14 cas ;
+  - GR4J calé et contrôlé sur 644 des 671 bassins CAMELS (États-Unis) avec une pluie de bassin ERA5-Land.
+
+  Ce qu'il reste à faire est listé dans [`CONTEXT.md`](CONTEXT.md).
 
 > **Ce que HydroR n'est pas.** HydroR ne convient ni à une étude réglementaire, ni à l'alerte de crue, ni à une décision
 > de sécurité. Les bassins de démonstration sont **entièrement synthétiques**. Avec des données réelles, les résultats restent ceux de
-> méthodes simplifiées : ils ont été vérifiés numériquement, recoupés avec airGR pour GR4J (`reports/v6/`) et confrontés à 5 bassins
-> réels (`reports/v5/`), sans validation scientifique indépendante. Voir [`reports/v5/LIMITES_SCIENTIFIQUES.md`](reports/v5/LIMITES_SCIENTIFIQUES.md).
+> méthodes simplifiées : ils ont été vérifiés numériquement, recoupés avec airGR pour GR4J (`reports/v6/`), confrontés à 5 bassins
+> réels français (`reports/v5/`) et à 644 bassins américains (`reports/v6/`), sans validation scientifique indépendante. Voir [`reports/v5/LIMITES_SCIENTIFIQUES.md`](reports/v5/LIMITES_SCIENTIFIQUES.md).
 
 ## Démarrage
 
@@ -35,7 +40,7 @@ npm run lint     # vérification TypeScript (strict)
 ```
 
 ```bash
-npm test         # tests automatisés (Vitest, 229 tests)
+npm test         # tests automatisés (Vitest, 235 tests)
 ```
 
 ## Écrans
@@ -58,6 +63,7 @@ Raccourci : <kbd>Ctrl</kbd>+<kbd>K</kbd> ouvre la palette de commandes.
 - [Simulation GR4J, comparaison, calage, sensibilité, scénarios](docs/guides/COMPARAISON.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Journal des versions](CHANGELOG.md)
+- [Contexte du projet et travail restant](CONTEXT.md)
 
 ## Méthodes et sources
 
@@ -69,6 +75,7 @@ Raccourci : <kbd>Ctrl</kbd>+<kbd>K</kbd> ouvre la palette de commandes.
 | Comparaison | NSE, KGE, RMSE, MAE, biais, PBIAS, référence « régime moyen », test en deux périodes | `reports/v5/COMPARAISON_OBSERVATIONS.md` |
 | Sensibilité | Locale, un facteur à la fois (non probabiliste) | `reports/v5/ANALYSE_SENSIBILITE.md` |
 | Débits observés | Hub'Eau Hydrométrie v2, USGS Water Data OGC API | `reports/v5/SOURCES_DONNEES_HYDROLOGIQUES.md` |
+| Recoupement et validation élargie (V6) | Comparaison à airGR 1.7.9 ; 671 bassins CAMELS (ERA5-Land, USGS) | `reports/v6/`, `scripts/validation/` |
 
 Chaque donnée porte un statut de provenance (`reelle`, `importee`, `calculee`, `hypothese`, `synthetique`, `procedurale`…).
 Ce statut figure dans l'interface, les rapports et tous les exports.
@@ -76,7 +83,7 @@ Ce statut figure dans l'interface, les rapports et tous les exports.
 ## Rapports d'audit
 
 - [`reports/audit-v4/`](reports/audit-v4/) : audit et consolidation de la V4.
-- [`reports/v6/`](reports/v6/) : recoupement de GR4J avec airGR 1.7.9 (INRAE).
+- [`reports/v6/`](reports/v6/) : recoupement de GR4J avec airGR 1.7.9 (INRAE) ; GR4J sur les 671 bassins CAMELS (États-Unis).
 - [`reports/v5/`](reports/v5/) : audit initial, import de MNT, sources, validation des modèles, comparaison aux observations,
   sensibilité, performances, tests, limites scientifiques, corrections, bilan final et feuille de route V6.
 

@@ -9,11 +9,24 @@ Les versions correspondent à `ENGINE_VERSION` (`src/data/provenance.ts`). Cette
 - **Recoupement de GR4J avec airGR 1.7.9** (INRAE), compilé depuis ses sources : 14 cas, 115 056 jours (jeu L0123001 et 5 bassins
   réels), écart maximal 1,04e-6 mm/j sur le débit. L'écart vient du coefficient 0,9 déclaré en simple précision dans airGR ; le
   moteur HydroR n'est pas modifié. Calages KGE et NSE : même optimum à 1e-4 près. `reports/v6/RECOUPEMENT_AIRGR.md`.
+- **GR4J sur un échantillon élargi** : 671 bassins CAMELS (États-Unis), pluie et température de bassin ERA5-Land
+  (Caravan-MultiMet), débits USGS lus par le connecteur de l'application ; 644 bassins calés (2002–2012) et contrôlés (2013–2023).
+  KGE de contrôle médian : 0,61 dans le domaine visé, 0,68 en climat humide, 0,22 en climat aride, 0,30 au-delà de 30 % de part
+  nivale. `reports/v6/ECHANTILLON_ELARGI.md`.
+
+### Non fait, bloqué
+
+- **Bassins français dans l'échantillon élargi.** Caravan-MultiMet ne contient aucun bassin français. La réanalyse SAFRAN (fichiers
+  SIM2 de Météo-France sur data.gouv) n'a pas pu être lue : l'hôte `object.files.data.gouv.fr`, autorisé pendant la session, est
+  resté injoignable (erreur 502 du proxy). À reprendre (CONTEXT.md).
 
 ### Ajouté
 
+- `CONTEXT.md` : état du projet et travail restant.
 - `scripts/validation/airgr-reference.R` et `scripts/validation/airgr-recoupement.mts` (reproduction du recoupement).
 - Test de non-régression `src/__tests__/gr4jAirgr.test.ts` sur un extrait de sorties d'airGR (forçage GHCN du domaine public).
+- `scripts/validation/caravan-extraction.py`, `gr4j-echantillon.mts`, `gr4j-echantillon-synthese.mts` (échantillon élargi) et
+  résultats par bassin `reports/v6/echantillon_camels_resultats.csv`.
 
 ## 5.0.0 — 21 décembre 2026
 
