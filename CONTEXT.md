@@ -11,6 +11,7 @@ travail d'une session à l'autre.
 | V5 (moteur 5.0.0) | Import de MNT GeoTIFF, débits Hub'Eau / USGS, GR4J et ETP d'Oudin, comparaison, calage, sensibilité, scénarios | Fusionnée (PR nouhailler/hydror#3) |
 | V6.1 | Recoupement de GR4J avec airGR 1.7.9 : écart ≤ 1,04e-6 mm/j sur 14 cas, cause identifiée (coefficient 0,9 en simple précision dans airGR) | Fusionnée (PR nouhailler/hydror#4) |
 | V6.2 | GR4J sur 671 bassins CAMELS (États-Unis), pluie de bassin ERA5-Land, débits USGS : 644 bassins calés, KGE de contrôle médian 0,61 dans le domaine visé | Fusionnée (PR nouhailler/hydror#5) |
+| V6.3 | Bassins français, repli GHCN faute de SAFRAN : 36 bassins calés avec la pluie de la station la plus proche et avec une moyenne de 2 à 4 stations. Le multi-stations améliore le KGE sur 30 bassins sur 36 (+0,01 en médiane), pas le volume | PR à ouvrir ou ouverte sur `claude/eager-wright-g16q7j`, **non fusionnée** |
 
 Le moteur n'a pas changé depuis la 5.0.0 (`ENGINE_VERSION`). La V6 ajoute des scripts de validation, un test de
 non-régression (`src/__tests__/gr4jAirgr.test.ts`) et des rapports (`reports/v6/`).
@@ -43,13 +44,19 @@ La liste complète, avec complexité et valeur, est dans `reports/v5/ROADMAP_V6.
 2. **Bassins français dans l'échantillon élargi.** Il faut une pluie de bassin française.
    - Source visée : la réanalyse SAFRAN (fichiers quotidiens SIM2 de Météo-France, publiés sur data.gouv, grille de 8 km, pluie,
      neige, température, ETP).
-   - Blocage au 21 décembre 2026 : l'hôte `object.files.data.gouv.fr` a été ajouté à l'environnement, mais il est resté
-     injoignable (erreur 502 du proxy). À réessayer dans une nouvelle session.
+   - Blocage les 21 et 22 décembre 2026 : l'hôte `object.files.data.gouv.fr` a été ajouté à l'environnement, mais il est resté
+     injoignable (erreur 502 du proxy). À réessayer dans une nouvelle session, ou partir de fichiers SIM2 téléchargés par
+     l'utilisateur et partagés avec la session (Remote Control).
+   - *Repli fait en V6.3* (`reports/v6/FRANCE_GHCN.md`) : pluie GHCN d'une ou plusieurs stations sur 36 bassins. Il ne remplace
+     pas SAFRAN : 49 stations indépendantes seulement, moyenne autour de l'exutoire et non sur le bassin. Ces 36 bassins serviront
+     de comparaison directe quand SAFRAN sera disponible.
    - Il faudra aussi le contour de chaque bassin pour moyenner la grille. Option possible : le délimiter avec le moteur de terrain
      d'HydroR sur le MNT Copernicus GLO-30 (déjà utilisé en V5), à l'exutoire de la station Hub'Eau.
    - Débits : connecteur Hub'Eau de l'application ; même protocole que la V6.2 (calage 2002–2012, contrôle 2013–2023).
 3. **Pluie de bassin plutôt que ponctuelle** sur les 5 bassins de la V5. Le point 2 y répond pour la France. La V6.2 montre
-   qu'avec une pluie de bassin, le volume n'est pas biaisé en médiane, sans le démontrer pour la France.
+   qu'avec une pluie de bassin, le volume n'est pas biaisé en médiane, sans le démontrer pour la France. En V6.3, plusieurs
+   pluviomètres GHCN autour de l'exutoire ne corrigent pas le volume (|PBIAS| plus faible sur 18 bassins sur 36) ; aucun des 5
+   bassins de la V5 n'a deux stations assez proches.
 4. **CemaNeige couplé à GR4J.** La V6.2 en confirme le besoin :
    - KGE de contrôle médian de 0,30 au-delà de 30 % de part nivale ;
    - X4 bute sur 20 jours dans 60 bassins, tous nivaux.
