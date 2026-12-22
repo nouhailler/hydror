@@ -11,7 +11,7 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
   serveur, sans compte, sans clé d'API.
 - Le **moteur** est en version **5.0.0** (`ENGINE_VERSION`, `src/data/provenance.ts`). Il n'a pas changé depuis la V5.
 - La **V6** a porté sur la crédibilité scientifique : recoupement de GR4J avec airGR, 671 bassins américains, 36 bassins français.
-- Tout est **fusionné dans `main`** (dernière fusion : PR nouhailler/hydror#7, commit 86a4d98).
+- Tout est **fusionné dans `main`** (dernière fusion : PR nouhailler/hydror#8, documentation).
 - La prochaine étape prioritaire est la **pluie de bassin française SAFRAN**, bloquée par l'accès réseau à data.gouv.
 
 ## 2. 🗂️ Historique des versions et des PR
@@ -25,6 +25,7 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
 | V6.2 | GR4J sur 671 bassins CAMELS (États-Unis), pluie de bassin ERA5-Land, débits USGS : 644 bassins calés | nouhailler/hydror#5 | ✅ Fusionnée |
 | Docs | Création de ce `CONTEXT.md`, mise à jour du README et du CHANGELOG | nouhailler/hydror#6 | ✅ Fusionnée |
 | V6.3 | Bassins français, repli GHCN faute de SAFRAN : 36 bassins, pluie d'une station ou de 2 à 4 stations | nouhailler/hydror#7 | ✅ Fusionnée |
+| Docs | README illustré (badges, icônes, sommaire), ce `CONTEXT.md` réécrit en entier, CHANGELOG découpé par sous-version | nouhailler/hydror#8 | ✅ Fusionnée |
 
 Toutes les fusions ont été faites à la demande explicite de l'utilisateur.
 
