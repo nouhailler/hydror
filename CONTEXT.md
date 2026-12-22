@@ -11,7 +11,7 @@ travail d'une session à l'autre.
 | V5 (moteur 5.0.0) | Import de MNT GeoTIFF, débits Hub'Eau / USGS, GR4J et ETP d'Oudin, comparaison, calage, sensibilité, scénarios | Fusionnée (PR nouhailler/hydror#3) |
 | V6.1 | Recoupement de GR4J avec airGR 1.7.9 : écart ≤ 1,04e-6 mm/j sur 14 cas, cause identifiée (coefficient 0,9 en simple précision dans airGR) | Fusionnée (PR nouhailler/hydror#4) |
 | V6.2 | GR4J sur 671 bassins CAMELS (États-Unis), pluie de bassin ERA5-Land, débits USGS : 644 bassins calés, KGE de contrôle médian 0,61 dans le domaine visé | Fusionnée (PR nouhailler/hydror#5) |
-| V6.3 | Bassins français, repli GHCN faute de SAFRAN : 36 bassins calés avec la pluie de la station la plus proche et avec une moyenne de 2 à 4 stations. Le multi-stations améliore le KGE sur 30 bassins sur 36 (+0,01 en médiane), pas le volume | PR à ouvrir ou ouverte sur `claude/eager-wright-g16q7j`, **non fusionnée** |
+| V6.3 | Bassins français, repli GHCN faute de SAFRAN : 36 bassins calés avec la pluie de la station la plus proche et avec une moyenne de 2 à 4 stations. Le multi-stations améliore le KGE sur 30 bassins sur 36 (+0,01 en médiane), pas le volume | PR nouhailler/hydror#7 ouverte (brouillon), **non fusionnée** |
 
 Le moteur n'a pas changé depuis la 5.0.0 (`ENGINE_VERSION`). La V6 ajoute des scripts de validation, un test de
 non-régression (`src/__tests__/gr4jAirgr.test.ts`) et des rapports (`reports/v6/`).
