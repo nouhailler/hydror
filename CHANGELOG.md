@@ -2,37 +2,54 @@
 
 Les versions correspondent à `ENGINE_VERSION` (`src/data/provenance.ts`). Cette constante est enregistrée dans chaque rapport et chaque export.
 
-## Non publié — V6
+## Non publié — V6 (moteur inchangé, 5.0.0)
 
-### Vérifié
+La V6 porte sur la crédibilité scientifique. Le moteur n'est pas modifié ; elle ajoute des scripts de validation, un test de
+non-régression et des rapports (`reports/v6/`). Toutes les étapes ci-dessous sont fusionnées dans `main`.
 
-- **Recoupement de GR4J avec airGR 1.7.9** (INRAE), compilé depuis ses sources : 14 cas, 115 056 jours (jeu L0123001 et 5 bassins
-  réels), écart maximal 1,04e-6 mm/j sur le débit. L'écart vient du coefficient 0,9 déclaré en simple précision dans airGR ; le
-  moteur HydroR n'est pas modifié. Calages KGE et NSE : même optimum à 1e-4 près. `reports/v6/RECOUPEMENT_AIRGR.md`.
-- **GR4J sur un échantillon élargi** : 671 bassins CAMELS (États-Unis), pluie et température de bassin ERA5-Land
-  (Caravan-MultiMet), débits USGS lus par le connecteur de l'application ; 644 bassins calés (2002–2012) et contrôlés (2013–2023).
-  KGE de contrôle médian : 0,61 dans le domaine visé, 0,68 en climat humide, 0,22 en climat aride, 0,30 au-delà de 30 % de part
-  nivale. `reports/v6/ECHANTILLON_ELARGI.md`.
+### 🧪 V6.1 — Recoupement avec airGR (PR nouhailler/hydror#4)
 
-- **Bassins français, repli GHCN** (SAFRAN inaccessible) : 36 bassins Hub'Eau calés et contrôlés avec la pluie de la station la
-  plus proche et avec une moyenne pondérée de 2 à 4 stations GHCN. KGE de contrôle médian 0,73 → 0,75 ; le multi-stations est
-  meilleur sur 30 bassins sur 36 (test du signe, p = 7·10⁻⁵), sans effet sur le volume. `reports/v6/FRANCE_GHCN.md`.
+- **Vérifié** : GR4J comparé à airGR 1.7.9 (INRAE), compilé depuis ses sources. 14 cas, 115 056 jours (jeu L0123001 et 5
+  bassins réels), écart maximal 1,04e-6 mm/j sur le débit. L'écart vient du coefficient 0,9 déclaré en simple précision dans
+  airGR ; le moteur HydroR n'est pas modifié. Calages KGE et NSE : même optimum à 1e-4 près. `reports/v6/RECOUPEMENT_AIRGR.md`.
+- **Ajouté** :
+  - `scripts/validation/airgr-reference.R` et `airgr-recoupement.mts` (reproduction du recoupement) ;
+  - test de non-régression `src/__tests__/gr4jAirgr.test.ts` sur un extrait de sorties d'airGR (forçage GHCN du domaine public),
+    fixture de 89 kB ; 235 tests au total.
 
-### Non fait, bloqué
+### 🇺🇸 V6.2 — Échantillon élargi CAMELS (PR nouhailler/hydror#5)
+
+- **Vérifié** : 671 bassins CAMELS (États-Unis), pluie et température de bassin ERA5-Land (Caravan-MultiMet), débits USGS lus
+  par le connecteur de l'application ; 644 bassins calés (2002–2012) et contrôlés (2013–2023). KGE de contrôle médian : 0,61
+  dans le domaine visé, 0,68 en climat humide, 0,22 en climat aride, 0,30 au-delà de 30 % de part nivale. PBIAS médian +2,9 %.
+  `reports/v6/ECHANTILLON_ELARGI.md`.
+- **Ajouté** : `scripts/validation/caravan-extraction.py`, `gr4j-echantillon.mts`, `gr4j-echantillon-synthese.mts` et résultats
+  par bassin `reports/v6/echantillon_camels_resultats.csv`.
+
+### 📝 Documentation (PR nouhailler/hydror#6)
+
+- **Ajouté** : `CONTEXT.md`, état du projet et travail restant.
+- **Modifié** : README, CHANGELOG et rapports V5 (VALIDATION_MODELES, LIMITES_SCIENTIFIQUES, ROADMAP_V6, AUDIT_TESTS,
+  BILAN_FINAL_V5) annotés avec les résultats de la V6.
+
+### 🇫🇷 V6.3 — Bassins français, repli GHCN (PR nouhailler/hydror#7)
+
+- **Vérifié** : 36 bassins Hub'Eau calés et contrôlés avec la pluie de la station GHCN la plus proche et avec une moyenne
+  pondérée de 2 à 4 stations. KGE de contrôle médian 0,73 → 0,75 ; le multi-stations est meilleur sur 30 bassins sur 36 (test
+  du signe, p = 7·10⁻⁵), sans effet sur le volume. `reports/v6/FRANCE_GHCN.md`.
+- **Ajouté** : `scripts/validation/gr4j-france-ghcn.mts`, `gr4j-france-ghcn-synthese.mts` et résultats par bassin
+  `reports/v6/france_ghcn_resultats.csv`.
+
+### 📝 Documentation (22 décembre 2026)
+
+- **Modifié** : README réorganisé (sommaire, badges, icônes, tableau des résultats de validation) ; `CONTEXT.md` réécrit en
+  entier (historique des PR, résultats mesurés, blocages, règles, travail restant détaillé, scripts et prérequis).
+
+### 🚧 Non fait, bloqué
 
 - **Pluie de bassin française (SAFRAN).** Caravan-MultiMet ne contient aucun bassin français. Les fichiers SIM2 de Météo-France
   sur data.gouv n'ont pas pu être lus : l'hôte `object.files.data.gouv.fr`, autorisé, est resté injoignable (erreur 502 du
-  proxy, le 21 et le 22 décembre 2026). Le repli GHCN ci-dessus ne le remplace pas. À reprendre (CONTEXT.md).
-
-### Ajouté
-
-- `CONTEXT.md` : état du projet et travail restant.
-- `scripts/validation/airgr-reference.R` et `scripts/validation/airgr-recoupement.mts` (reproduction du recoupement).
-- Test de non-régression `src/__tests__/gr4jAirgr.test.ts` sur un extrait de sorties d'airGR (forçage GHCN du domaine public).
-- `scripts/validation/gr4j-france-ghcn.mts`, `gr4j-france-ghcn-synthese.mts` et résultats par bassin
-  `reports/v6/france_ghcn_resultats.csv`.
-- `scripts/validation/caravan-extraction.py`, `gr4j-echantillon.mts`, `gr4j-echantillon-synthese.mts` (échantillon élargi) et
-  résultats par bassin `reports/v6/echantillon_camels_resultats.csv`.
+  proxy, le 21 et le 22 décembre 2026). Le repli GHCN ci-dessus ne le remplace pas. À reprendre (`CONTEXT.md` § 6.1).
 
 ## 5.0.0 — 21 décembre 2026
 
