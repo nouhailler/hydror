@@ -10,7 +10,7 @@ import { useObs } from './ObsState';
 import { loadSeries } from '../lib/obs/cache';
 import type { ObsSeries } from '../lib/obs/types';
 import { alignSeries, AlignedPairs, annualPeaks, computeMetrics, MetricsResult, PeakComparison, seasonalBenchmarkNse, volumesAndRegime } from '../lib/models/metrics';
-import { calibrateGr4j, CalibrationResult, Objective, splitPeriod } from '../lib/models/calibration';
+import { calibrateGr4j, CalibrationMethod, CalibrationResult, Objective, splitPeriod } from '../lib/models/calibration';
 import { sensitivityGr4j, SensitivityResult } from '../lib/models/sensitivity';
 import { cellToLonLat } from '../lib/dem/georef';
 import { idbAvailable, run } from '../lib/dem/store';
@@ -43,6 +43,8 @@ export interface ModelConfig {
   /** Surface de conversion mm/j → m³/s : délimitée sur le MNT ou publiée pour la station à l'exutoire */
   areaSource: 'mnt' | 'publiee';
   objective: Objective;
+  /** Méthode de calage (V6.5) : locale (défaut) ou globale SCE-UA */
+  calibrationMethod: CalibrationMethod;
   /** Module neige CemaNeige (V6.4) : désactivé par défaut */
   snow: ModelSnowSettings;
 }
@@ -92,6 +94,7 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   latitudeDeg: null,
   areaSource: 'mnt',
   objective: 'kge',
+  calibrationMethod: 'locale',
   snow: DEFAULT_SNOW_SETTINGS,
 };
 
@@ -265,7 +268,7 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     setConfigState((o) => ({ ...o, ...c }));
     setSimulation(null);
     setSensitivity(null);
-    if (c.start !== undefined || c.end !== undefined || c.areaSource !== undefined || c.objective !== undefined || c.warmupDays !== undefined) setCalibration(null);
+    if (c.start !== undefined || c.end !== undefined || c.areaSource !== undefined || c.objective !== undefined || c.calibrationMethod !== undefined || c.warmupDays !== undefined) setCalibration(null);
   }, []);
   const setParams = useCallback((p: Partial<Gr4jParams>) => {
     setConfigState((o) => ({ ...o, params: { ...o.params, ...p } }));
@@ -391,11 +394,11 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     }
     setCalibrating(true);
     setError(null);
-    // Laisse l'interface afficher l'état « calage en cours » avant le calcul (≈ 1 s)
+    // Laisse l'interface afficher l'état « calage en cours » avant le calcul (≈ 1 s en local, quelques secondes en SCE-UA)
     window.setTimeout(() => {
       try {
         const base = { areaKm2, warmupDays: config.warmupDays, s0Ratio: config.s0Ratio, r0Ratio: config.r0Ratio };
-        const cal = calibrateGr4j(forcing, obsDated, { ...base, ...split.calibration, objective: config.objective, snow: snowConfig });
+        const cal = calibrateGr4j(forcing, obsDated, { ...base, ...split.calibration, objective: config.objective, method: config.calibrationMethod, snow: snowConfig });
         const ctrl = simulateGr4j(forcing, {
           ...base,
           params: cal.params,
