@@ -13,8 +13,7 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
   **CemaNeige** couplé à GR4J.
 - La **V6** porte sur la crédibilité scientifique : recoupement de GR4J avec airGR, 671 bassins américains, 36 bassins français,
   puis CemaNeige, recoupé avec airGR et validé sur 644 bassins.
-- V6.1 à V6.3 et la documentation sont **fusionnées dans `main`** (dernière fusion : PR nouhailler/hydror#8). La **V6.4** est sur
-  la branche de développement, dans une PR ouverte, **non fusionnée** (voir le tableau ci-dessous).
+- Tout est **fusionné dans `main`** (dernière fusion : PR nouhailler/hydror#9, V6.4, le 23 décembre 2026).
 - La prochaine étape prioritaire reste la **pluie de bassin française SAFRAN**, bloquée par l'accès réseau à data.gouv.
 
 ## 2. 🗂️ Historique des versions et des PR
@@ -29,7 +28,7 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
 | Docs | Création de ce `CONTEXT.md`, mise à jour du README et du CHANGELOG | nouhailler/hydror#6 | ✅ Fusionnée |
 | V6.3 | Bassins français, repli GHCN faute de SAFRAN : 36 bassins, pluie d'une station ou de 2 à 4 stations | nouhailler/hydror#7 | ✅ Fusionnée |
 | Docs | README illustré (badges, icônes, sommaire), ce `CONTEXT.md` réécrit en entier, CHANGELOG découpé par sous-version | nouhailler/hydror#8 | ✅ Fusionnée |
-| V6.4 (moteur 6.0.0) | Module neige CemaNeige couplé à GR4J : moteur, calage à 6 paramètres, intégration à l'écran GR4J, recoupement airGR (écart ≤ 7,7e-7 mm/j), validation sur 644 bassins CAMELS, 254 tests | nouhailler/hydror#9 | 🟡 Ouverte, non fusionnée |
+| V6.4 (moteur 6.0.0) | Module neige CemaNeige couplé à GR4J : moteur, calage à 6 paramètres, intégration à l'écran GR4J, recoupement airGR (écart ≤ 7,7e-7 mm/j), validation sur 644 bassins CAMELS, 254 tests | nouhailler/hydror#9 | ✅ Fusionnée |
 
 Toutes les fusions ont été faites à la demande explicite de l'utilisateur.
 
@@ -187,7 +186,7 @@ La liste avec complexité et valeur est aussi dans `reports/v5/ROADMAP_V6.md`. O
 
 ## 7. 🔧 Reprendre le travail
 
-Branche de développement : `claude/eager-wright-g16q7j` (en avance sur `main` de la V6.4 tant que sa PR n'est pas fusionnée).
+Branche de développement : `claude/eager-wright-g16q7j` (à jour avec `main`).
 
 ### 7.1 Scripts de validation
 
