@@ -14,7 +14,7 @@ src/
 │   ├── dem/             Import de MNT (V5.1) : lecture GeoTIFF, métadonnées, CRS, plan d'analyse, Worker, stockage
 │   ├── obs/             Débits observés (V5.2) : connecteurs Hub'Eau et USGS, journalisation, cache
 │   ├── models/          Pluie–débit (V5.3 à V5.6) : GR4J, Oudin, forçages, simulation, indicateurs, calage,
-│   │                    sensibilité, scénarios
+│   │                    sensibilité, scénarios ; module neige CemaNeige (cemaneige.ts, V6.4)
 │   ├── export.ts        Exports (SVG, PNG, GeoJSON, CSV, JSON) avec provenance
 │   ├── reportData.ts    Données des rapports A4, recalculées de façon déterministe
 │   └── render.ts        Rendus raster et courbes de niveau
@@ -40,6 +40,8 @@ numérique sur les bassins de démonstration est identique à celle de la V4.
 3. **Modèle.**
    - L'utilisateur fournit un CSV de pluie et d'ETP (ou de température) ; voir `models/forcing.ts`.
    - `models/simulation.ts` exécute GR4J (`models/gr4j.ts`) et contrôle le bilan hydrique.
+     Si le module neige est actif (V6.4), `models/cemaneige.ts` transforme d'abord pluie et température en pluie + fonte,
+     par bandes d'altitude découpées sur la courbe hypsométrique du bassin délimité (`ModelState.tsx`).
    - Si une station est placée à l'exutoire, `models/metrics.ts` compare la simulation à sa série observée.
 4. **Analyses.**
    - Calage et test en deux périodes : `models/calibration.ts`.

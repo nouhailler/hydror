@@ -16,7 +16,8 @@ import { cellToLonLat } from '../lib/dem/georef';
 import { idbAvailable, run } from '../lib/dem/store';
 import { Forcing, ForcingError, parseForcingCsv, syntheticForcing } from '../lib/models/forcing';
 import { Gr4jError, GR4J_MEDIAN_PARAMS, Gr4jParams } from '../lib/models/gr4j';
-import { Gr4jSimulation, simulateGr4j, SimulationError } from '../lib/models/simulation';
+import { Gr4jSimulation, simulateGr4j, SimulationError, SnowConfig } from '../lib/models/simulation';
+import { CEMANEIGE_DEFAULT_PARAMS, CemaNeigeError, CemaNeigeParams, hypsoFromElevations } from '../lib/models/cemaneige';
 import {
   compareScenarios,
   createScenario,
@@ -42,7 +43,20 @@ export interface ModelConfig {
   /** Surface de conversion mm/j → m³/s : délimitée sur le MNT ou publiée pour la station à l'exutoire */
   areaSource: 'mnt' | 'publiee';
   objective: Objective;
+  /** Module neige CemaNeige (V6.4) : désactivé par défaut */
+  snow: ModelSnowSettings;
 }
+
+export interface ModelSnowSettings {
+  enabled: boolean;
+  params: CemaNeigeParams;
+  /** Nombre de bandes d'altitude (1 à 10), découpées sur la courbe hypsométrique du bassin */
+  nLayers: number;
+  /** Altitude des données de pluie et de température (m) ; null = altitude médiane du bassin */
+  zInputs: number | null;
+}
+
+export const DEFAULT_SNOW_SETTINGS: ModelSnowSettings = { enabled: false, params: { ...CEMANEIGE_DEFAULT_PARAMS }, nLayers: 5, zInputs: null };
 
 export interface Comparison {
   station: { provider: string; id: string; name: string };
@@ -78,6 +92,7 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   latitudeDeg: null,
   areaSource: 'mnt',
   objective: 'kge',
+  snow: DEFAULT_SNOW_SETTINGS,
 };
 
 interface ModelCtx {
@@ -85,6 +100,9 @@ interface ModelCtx {
   config: ModelConfig;
   setConfig: (c: Partial<ModelConfig>) => void;
   setParams: (p: Partial<Gr4jParams>) => void;
+  setSnow: (s: Partial<Omit<ModelSnowSettings, 'params'>> & { params?: Partial<CemaNeigeParams> }) => void;
+  /** Courbe hypsométrique du bassin délimité (101 altitudes), pour les bandes du module neige */
+  hypso: { values: number[]; origin: 'mnt-importe' | 'relief-synthetique' } | null;
   /** Latitude du bassin : exutoire du MNT importé, sinon saisie */
   latitude: { value: number | null; origin: 'mnt' | 'saisie' | null };
   areaKm2: number;
@@ -110,7 +128,15 @@ interface ModelCtx {
   /** Empreinte du forçage courant (compatibilité des scénarios) */
   forcingFingerprint: string | null;
   scenarios: Gr4jScenario[];
-  saveScenario: (s: { name: string; note: string; pFactor: number; eFactor: number; origin?: Gr4jScenario['origin']; params?: Gr4jParams }) => boolean;
+  saveScenario: (s: {
+    name: string;
+    note: string;
+    pFactor: number;
+    eFactor: number;
+    origin?: Gr4jScenario['origin'];
+    params?: Gr4jParams;
+    snowParams?: CemaNeigeParams;
+  }) => boolean;
   duplicateScenario: (id: string) => void;
   removeScenario: (id: string) => void;
   loadScenario: (id: string) => void;
@@ -210,7 +236,7 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     loadRecord(def.id).then((r) => {
       if (!alive) return;
       setForcing(r?.forcing ?? null);
-      setConfigState(r?.config ? { ...DEFAULT_MODEL_CONFIG, ...r.config } : DEFAULT_MODEL_CONFIG);
+      setConfigState(r?.config ? { ...DEFAULT_MODEL_CONFIG, ...r.config, snow: { ...DEFAULT_SNOW_SETTINGS, ...r.config.snow } } : DEFAULT_MODEL_CONFIG);
       setScenarios(sanitizeScenarios(r?.scenarios));
       setComparedIds([]);
       setLoadedFor(def.id);
@@ -246,6 +272,24 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     setSimulation(null);
     setSensitivity(null);
   }, []);
+  const setSnow = useCallback<ModelCtx['setSnow']>((s) => {
+    setConfigState((o) => ({ ...o, snow: { ...o.snow, ...s, params: { ...o.snow.params, ...(s.params ?? {}) } } }));
+    setSimulation(null);
+    setSensitivity(null);
+    // Activer ou désactiver la neige, ou changer les bandes, change le modèle calé
+    if (s.enabled !== undefined || s.nLayers !== undefined || s.zInputs !== undefined) setCalibration(null);
+  }, []);
+  // Courbe hypsométrique des cellules du bassin délimité (MNT importé, ou relief synthétique des bassins de démonstration)
+  const hypso = useMemo<ModelCtx['hypso']>(() => {
+    const z: number[] = [];
+    for (let i = 0; i < terrain.mask.length; i++) if (terrain.mask[i] && Number.isFinite(terrain.elev[i])) z.push(terrain.elev[i]);
+    if (z.length < 2) return null;
+    return { values: hypsoFromElevations(z), origin: def.imported ? 'mnt-importe' : 'relief-synthetique' };
+  }, [terrain.mask, terrain.elev, def.imported]);
+  const snowConfig = useMemo<SnowConfig | undefined>(
+    () => (config.snow.enabled ? { params: config.snow.params, hypso: hypso?.values ?? null, nLayers: config.snow.nLayers, zInputs: config.snow.zInputs } : undefined),
+    [config.snow, hypso],
+  );
   const publishedAreaKm2 = outletSt?.areaKm2 ?? null;
   const areaKm2 = config.areaSource === 'publiee' && publishedAreaKm2 ? publishedAreaKm2 : terrain.stats.areaKm2;
   const obsDated = useMemo(
@@ -311,14 +355,15 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
         warmupDays: config.warmupDays,
         s0Ratio: config.s0Ratio,
         r0Ratio: config.r0Ratio,
+        snow: snowConfig,
       });
       setSimulation(s);
       setError(null);
     } catch (e) {
-      if (e instanceof SimulationError || e instanceof Gr4jError) setError(e.message);
+      if (e instanceof SimulationError || e instanceof Gr4jError || e instanceof CemaNeigeError) setError(e.message);
       else throw e;
     }
-  }, [forcing, config, areaKm2]);
+  }, [forcing, config, areaKm2, snowConfig]);
 
   const comparison = useMemo<Comparison | null>(() => {
     if (!simulation || !observed || !obsDated || !outletSt) return null;
@@ -350,8 +395,13 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     window.setTimeout(() => {
       try {
         const base = { areaKm2, warmupDays: config.warmupDays, s0Ratio: config.s0Ratio, r0Ratio: config.r0Ratio };
-        const cal = calibrateGr4j(forcing, obsDated, { ...base, ...split.calibration, objective: config.objective });
-        const ctrl = simulateGr4j(forcing, { ...base, params: cal.params, ...split.control });
+        const cal = calibrateGr4j(forcing, obsDated, { ...base, ...split.calibration, objective: config.objective, snow: snowConfig });
+        const ctrl = simulateGr4j(forcing, {
+          ...base,
+          params: cal.params,
+          ...split.control,
+          snow: snowConfig && cal.snowParams ? { ...snowConfig, params: cal.snowParams } : undefined,
+        });
         const pairs = alignSeries({ dates: ctrl.dates, values: ctrl.qM3s }, obsDated);
         const metrics = computeMetrics(pairs);
         setCalibration({
@@ -360,17 +410,18 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
           areaKm2,
         });
       } catch (e) {
-        if (e instanceof SimulationError || e instanceof Gr4jError) setError(e.message);
+        if (e instanceof SimulationError || e instanceof Gr4jError || e instanceof CemaNeigeError) setError(e.message);
         else setError(`Calage interrompu : ${(e as Error).message}`);
       } finally {
         setCalibrating(false);
       }
     }, 30);
-  }, [forcing, obsDated, config, areaKm2]);
+  }, [forcing, obsDated, config, areaKm2, snowConfig]);
 
   const applyCalibration = useCallback(() => {
     if (!calibration) return;
-    setConfigState((o) => ({ ...o, params: { ...calibration.calibration.params } }));
+    const sp = calibration.calibration.snowParams;
+    setConfigState((o) => ({ ...o, params: { ...calibration.calibration.params }, snow: sp ? { ...o.snow, params: { ...sp } } : o.snow }));
     setSimulation(null);
     setSensitivity(null);
     notify('Paramètres calés appliqués : relancer la simulation', 'info');
@@ -382,22 +433,22 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
       setSensitivity(
         sensitivityGr4j(
           forcing,
-          { params: config.params, areaKm2, start: config.start, end: config.end, warmupDays: config.warmupDays, s0Ratio: config.s0Ratio, r0Ratio: config.r0Ratio },
+          { params: config.params, areaKm2, start: config.start, end: config.end, warmupDays: config.warmupDays, s0Ratio: config.s0Ratio, r0Ratio: config.r0Ratio, snow: snowConfig },
           obsDated,
         ),
       );
       setError(null);
     } catch (e) {
-      if (e instanceof SimulationError || e instanceof Gr4jError) setError(e.message);
+      if (e instanceof SimulationError || e instanceof Gr4jError || e instanceof CemaNeigeError) setError(e.message);
       else throw e;
     }
-  }, [forcing, config, areaKm2, obsDated]);
+  }, [forcing, config, areaKm2, obsDated, snowConfig]);
 
   const periods = useMemo(() => (forcing ? completePeriods(forcing) : []), [forcing]);
   const fingerprint = useMemo(() => (forcing ? forcingFingerprint(forcing) : null), [forcing]);
 
   const saveScenario = useCallback<ModelCtx['saveScenario']>(
-    ({ name, note, pFactor, eFactor, origin = 'saisi', params }) => {
+    ({ name, note, pFactor, eFactor, origin = 'saisi', params, snowParams }) => {
       if (!forcing || !fingerprint || !config.start || !config.end) {
         setError('Scénario impossible : forçages ou période manquants.');
         return false;
@@ -426,6 +477,7 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
               warmupDays: config.warmupDays,
               s0Ratio: config.s0Ratio,
               r0Ratio: config.r0Ratio,
+              ...(snowConfig ? { snow: { ...snowConfig, params: { ...(snowParams ?? snowConfig.params) } } } : {}),
             },
             inputs: { pFactor, eFactor },
           },
@@ -443,7 +495,7 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
         throw e;
       }
     },
-    [forcing, fingerprint, config, areaKm2, scenarios, notify],
+    [forcing, fingerprint, config, areaKm2, scenarios, notify, snowConfig],
   );
   const duplicate = useCallback((id: string) => {
     setScenarios((l) => {
@@ -460,8 +512,18 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     (id: string) => {
       const s = scenarios.find((x) => x.id === id);
       if (!s) return;
-      const { params, start, end, warmupDays, s0Ratio, r0Ratio, areaSource } = s.config;
-      setConfigState((o) => ({ ...o, params: { ...params }, start, end, warmupDays, s0Ratio, r0Ratio, areaSource }));
+      const { params, start, end, warmupDays, s0Ratio, r0Ratio, areaSource, snow } = s.config;
+      setConfigState((o) => ({
+        ...o,
+        params: { ...params },
+        start,
+        end,
+        warmupDays,
+        s0Ratio,
+        r0Ratio,
+        areaSource,
+        snow: snow ? { enabled: true, params: { ...snow.params }, nLayers: snow.nLayers ?? 5, zInputs: snow.zInputs ?? null } : { ...o.snow, enabled: false },
+      }));
       setSimulation(null);
       setSensitivity(null);
       setCalibration(null);
@@ -488,6 +550,8 @@ export function ModelStateProvider({ children }: { children: React.ReactNode }) 
     config,
     setConfig,
     setParams,
+    setSnow,
+    hypso,
     latitude,
     areaKm2,
     importCsv,

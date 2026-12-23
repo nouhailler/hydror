@@ -177,7 +177,7 @@ function CompareResults({ c, sim }: { c: Comparison; sim: Gr4jSimulation }) {
   return (
     <div className="mt-4" data-testid="model-compare-results">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Legend items={[{ color: OBS_COLOR, label: 'Débit observé (réel, producteur)' }, { color: SIM_COLOR, label: 'Débit simulé GR4J (calculé)' }]} />
+        <Legend items={[{ color: OBS_COLOR, label: 'Débit observé (réel, producteur)' }, { color: SIM_COLOR, label: `Débit simulé ${sim.model} (calculé)` }]} />
         <span className={cx('text-[11px]', c.pairs.coverage < MIN_COVERAGE ? 'text-amber-200' : 'text-ink-400')} data-testid="model-coverage">
           {fmt(c.pairs.dates.length)} jours appariés sur {fmt(c.pairs.days)} ({fmt(c.pairs.coverage * 100, 1)} %)
         </span>
@@ -314,7 +314,8 @@ function CalibrationBlock() {
         Test en deux périodes (Klemeš, 1986) : les paramètres sont ajustés sur la première moitié de la période choisie, puis jugés sur la seconde, qu’ils n’ont
         pas vue. Seul le score de contrôle renseigne sur la capacité du modèle à simuler des débits qu’il ne connaît pas. Méthode : criblage, Hooke et Jeeves,
         Nelder et Mead (déterministe) ; bornes X1 {CALIBRATION_BOUNDS.x1.join('–')} mm, X2 {CALIBRATION_BOUNDS.x2.join(' à ')} mm/j, X3{' '}
-        {CALIBRATION_BOUNDS.x3.join('–')} mm, X4 {CALIBRATION_BOUNDS.x4.join('–')} j.
+        {CALIBRATION_BOUNDS.x3.join('–')} mm, X4 {CALIBRATION_BOUNDS.x4.join('–')} j
+        {m.config.snow.enabled ? `, CNX1 ${CALIBRATION_BOUNDS.cnx1.join('–')}, CNX2 ${CALIBRATION_BOUNDS.cnx2.join('–')} mm/°C/j (module neige actif : 6 paramètres)` : ''}.
       </p>
       {cal && (
         <div className="mt-3 grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs" data-testid="model-calibration-result">
@@ -324,6 +325,12 @@ function CalibrationBlock() {
             </div>
             <div className="mt-1 font-mono text-[11px] text-ink-200" data-testid="model-calibrated-params">
               X1 {cal.calibration.params.x1} mm · X2 {cal.calibration.params.x2} mm/j · X3 {cal.calibration.params.x3} mm · X4 {cal.calibration.params.x4} j
+              {cal.calibration.snowParams && (
+                <>
+                  {' '}
+                  · CNX1 {cal.calibration.snowParams.cnx1} · CNX2 {cal.calibration.snowParams.cnx2} mm/°C/j
+                </>
+              )}
             </div>
             <div className="mt-1 text-ink-400">
               {cal.calibration.objective.toUpperCase()} de calage {f2(cal.calibration.score)} · {fmt(cal.calibration.pairs)} jours · {fmt(cal.calibration.evaluations)}{' '}
@@ -350,6 +357,7 @@ function CalibrationBlock() {
                   eFactor: 1,
                   origin: 'cale',
                   params: cal.calibration.params,
+                  snowParams: cal.calibration.snowParams,
                 })
               }
               data-testid="model-save-calibration"

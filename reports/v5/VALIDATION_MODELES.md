@@ -201,7 +201,7 @@ Le résidu du bilan reste sous 5·10⁻¹⁰ mm pour 49 683 mm de pluie (50 ans)
 
 - **Modèle global.** Aucune variabilité spatiale.
 - **Pas journalier.** La pointe simulée est un débit moyen journalier, inférieur à la pointe instantanée des crues rapides.
-- **Pas de neige.** CemaNeige (Valéry et al., 2014) serait nécessaire en montagne. Les bassins de démonstration « montagne nivale » sont donc hors domaine pour GR4J seul.
+- **Pas de neige.** CemaNeige (Valéry et al., 2014) serait nécessaire en montagne. Les bassins de démonstration « montagne nivale » sont donc hors domaine pour GR4J seul. *Mise à jour V6.4 :* module neige CemaNeige ajouté, recoupé avec `RunModel_CemaNeigeGR4J` d'airGR 1.7.9 (11 cas, écart ≤ 7,7e-7 mm/j) et validé sur 644 bassins CAMELS (`reports/v6/CEMANEIGE.md`).
 - **Bassins influencés** (barrages, prélèvements, karst, glaciers) : structure inadaptée.
 - **Extrêmes.** Hors du domaine de calage, la simulation est une extrapolation.
 - **Usage.** Ne convient ni à une étude réglementaire, ni à l'alerte de crue, ni à une décision de sécurité.

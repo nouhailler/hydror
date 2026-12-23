@@ -304,11 +304,18 @@ const FORCING_LABEL = { importee: 'importé par l’utilisateur', synthetique: '
 
 export function buildGr4jCsv(b: BasinDefinition, s: Gr4jSimulation) {
   const x = s.config.params;
+  const sn = s.snow;
   const head: (string | number)[][] = [
-    ['# modele', 'GR4J (Perrin, Michel et Andréassian, 2003) — résultat calculé'],
+    ['# modele', sn ? 'CemaNeige (Valéry et al., 2014) + GR4J (Perrin, Michel et Andréassian, 2003) — résultat calculé' : 'GR4J (Perrin, Michel et Andréassian, 2003) — résultat calculé'],
     ['# bassin', `${b.name} (${b.id})`],
     ['# surface_km2', Number(s.config.areaKm2.toPrecision(6))],
     ['# parametres', `X1=${x.x1} mm ; X2=${x.x2} mm/j ; X3=${x.x3} mm ; X4=${x.x4} j`],
+    ...(sn
+      ? [
+          ['# neige', `CNX1=${sn.params.cnx1} ; CNX2=${sn.params.cnx2} mm/°C/j ; ${sn.nLayers} bande(s) à ${sn.zLayers.map((z) => Math.round(z)).join(', ')} m ; données à ${Math.round(sn.zInputs)} m ; neige tombée moyenne annuelle ${Number(sn.meanAnSolidPrecip.toPrecision(4))} mm`],
+          ['# neige_etat_initial', 'manteau vide au début de la mise en route'],
+        ]
+      : []),
     ['# etat_initial', `S/X1=${s.config.s0Ratio} ; R/X3=${s.config.r0Ratio} ; mise en route ${s.warmupUsed} j`],
     ['# forcage', `${s.forcing.name} — ${FORCING_LABEL[s.forcing.source]} ; ETP ${s.forcing.petMethod === 'oudin' ? 'calculée (Oudin)' : 'importée'}`],
     ...s.forcing.notes.map((n) => ['# forcage_note', n]),
@@ -316,10 +323,15 @@ export function buildGr4jCsv(b: BasinDefinition, s: Gr4jSimulation) {
     ['# moteur', ENGINE_VERSION],
     ...s.warnings.map((w) => ['# avertissement', w]),
     ['# limite', 'Ne convient ni à une étude réglementaire, ni à l’alerte de crue, ni à une décision de sécurité.'],
-    ['date', 'pluie_mm', 'etp_mm', 'debit_simule_mm', 'debit_simule_m3s'],
+    sn
+      ? ['date', 'precipitation_mm', 'etp_mm', 'debit_simule_mm', 'debit_simule_m3s', 'neige_tombee_mm', 'fonte_mm', 'stock_neige_mm']
+      : ['date', 'pluie_mm', 'etp_mm', 'debit_simule_mm', 'debit_simule_m3s'],
   ];
   const r6 = (v: number) => Number(v.toPrecision(6));
-  const rows = s.dates.map((d, i) => [d, r6(s.p[i]), r6(s.e[i]), r6(s.qMm[i]), r6(s.qM3s[i])]);
+  const rows = s.dates.map((d, i) => {
+    const base = [d, r6(s.p[i]), r6(s.e[i]), r6(s.qMm[i]), r6(s.qM3s[i])];
+    return sn ? [...base, r6(sn.psol[i]), r6(sn.melt[i]), r6(sn.snowPack[i])] : base;
+  });
   return toCsv([...head, ...rows]);
 }
 
@@ -357,9 +369,9 @@ export function buildComparisonCsv(b: BasinDefinition, s: Gr4jSimulation, c: Com
   const m = c.metrics.ok && c.metrics.metrics ? c.metrics.metrics : null;
   const r4 = (v: number) => Number(v.toPrecision(4));
   const head: (string | number)[][] = [
-    ['# comparaison', `Débit observé (${c.station.provider} ${c.station.id} ${c.station.name}) / débit simulé GR4J (calculé)`],
+    ['# comparaison', `Débit observé (${c.station.provider} ${c.station.id} ${c.station.name}) / débit simulé ${s.model} (calculé)`],
     ['# bassin', `${b.name} (${b.id}) ; surface de conversion ${Number(s.config.areaKm2.toPrecision(6))} km²`],
-    ['# parametres', `X1=${x.x1} ; X2=${x.x2} ; X3=${x.x3} ; X4=${x.x4}`],
+    ['# parametres', `X1=${x.x1} ; X2=${x.x2} ; X3=${x.x3} ; X4=${x.x4}${s.snow ? ` ; CNX1=${s.snow.params.cnx1} ; CNX2=${s.snow.params.cnx2} ; ${s.snow.nLayers} bande(s)` : ''}`],
     ['# periode', `${s.config.start} → ${s.config.end} ; ${c.pairs.dates.length} jours appariés sur ${c.pairs.days} (${(c.pairs.coverage * 100).toFixed(1)} %)`],
     ['# observations', `${c.observedProvenance.source} ; licence ${c.observedProvenance.licence} ; récupérées le ${c.observedProvenance.retrievedAt}`],
     ['# forcage', `${s.forcing.name} (${s.forcing.source})`],
@@ -387,7 +399,7 @@ export function exportComparisonJson(b: BasinDefinition, s: Gr4jSimulation, c: C
     version: 1,
     engineVersion: ENGINE_VERSION,
     basin: { id: b.id, name: b.name },
-    simulation: { model: 'GR4J', statut: 'calculee', config: s.config, warmupUsed: s.warmupUsed, forcing: s.forcing, computedAt: s.computedAt },
+    simulation: { model: s.model, statut: 'calculee', config: s.config, warmupUsed: s.warmupUsed, forcing: s.forcing, computedAt: s.computedAt },
     observation: { statut: 'reelle', station: c.station, provenance: c.observedProvenance },
     ...c,
   };
@@ -409,9 +421,10 @@ export function buildScenariosCsv(b: BasinDefinition, outcomes: ScenarioOutcome[
     ...outcomes.map((o, i) => {
       const c = o.scenario.config;
       const x = c.params;
+      const sn = c.snow ? ` CNX1=${c.snow.params.cnx1} CNX2=${c.snow.params.cnx2} (${c.snow.hypso ? (c.snow.nLayers ?? 5) : 1} bande(s))` : '';
       return [
         `# scenario_${i + 1}`,
-        `${o.scenario.name} ; X1=${x.x1} X2=${x.x2} X3=${x.x3} X4=${x.x4} ; ${c.start} → ${c.end} ; surface ${Number(c.areaKm2.toPrecision(6))} km² ; ${inputsLabel(o.scenario)} ; forçage ${o.scenario.forcing.name}` +
+        `${o.scenario.name} ; X1=${x.x1} X2=${x.x2} X3=${x.x3} X4=${x.x4}${sn} ; ${c.start} → ${c.end} ; surface ${Number(c.areaKm2.toPrecision(6))} km² ; ${inputsLabel(o.scenario)} ; forçage ${o.scenario.forcing.name}` +
           (o.error ? ` ; NON CALCULÉ : ${o.error}` : ''),
       ];
     }),
