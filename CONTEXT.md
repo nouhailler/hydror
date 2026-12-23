@@ -29,7 +29,7 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
 | Docs | Création de ce `CONTEXT.md`, mise à jour du README et du CHANGELOG | nouhailler/hydror#6 | ✅ Fusionnée |
 | V6.3 | Bassins français, repli GHCN faute de SAFRAN : 36 bassins, pluie d'une station ou de 2 à 4 stations | nouhailler/hydror#7 | ✅ Fusionnée |
 | Docs | README illustré (badges, icônes, sommaire), ce `CONTEXT.md` réécrit en entier, CHANGELOG découpé par sous-version | nouhailler/hydror#8 | ✅ Fusionnée |
-| V6.4 (moteur 6.0.0) | Module neige CemaNeige couplé à GR4J : moteur, calage à 6 paramètres, intégration à l'écran GR4J, recoupement airGR (écart ≤ 7,7e-7 mm/j), validation sur 644 bassins CAMELS, 254 tests | @@PR@@ | 🟡 Ouverte, non fusionnée |
+| V6.4 (moteur 6.0.0) | Module neige CemaNeige couplé à GR4J : moteur, calage à 6 paramètres, intégration à l'écran GR4J, recoupement airGR (écart ≤ 7,7e-7 mm/j), validation sur 644 bassins CAMELS, 254 tests | nouhailler/hydror#9 | 🟡 Ouverte, non fusionnée |
 
 Toutes les fusions ont été faites à la demande explicite de l'utilisateur.
 
