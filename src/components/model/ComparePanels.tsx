@@ -7,7 +7,7 @@ import { LineChart, niceTicks } from '../ui/charts';
 import { OBS_COLOR } from '../map/ObsStationMarkers';
 import { METRIC_DOCS, MIN_COVERAGE, MIN_PAIRS, Metrics, MetricsResult } from '../../lib/models/metrics';
 import { relChange, SENSITIVITY_GROUP_LABEL, SensitivityResult } from '../../lib/models/sensitivity';
-import { CALIBRATION_BOUNDS } from '../../lib/models/calibration';
+import { CALIBRATION_BOUNDS, CalibrationResult } from '../../lib/models/calibration';
 import { exportComparisonCsv, exportComparisonJson } from '../../lib/export';
 import type { Gr4jSimulation } from '../../lib/models/simulation';
 
@@ -299,6 +299,14 @@ function CalibrationBlock() {
             { value: 'nse', label: 'NSE' },
           ]}
         />
+        <Segmented
+          value={m.config.calibrationMethod}
+          onChange={(v) => m.setConfig({ calibrationMethod: v })}
+          options={[
+            { value: 'locale', label: 'Locale' },
+            { value: 'sceua', label: 'Globale (SCE-UA)' },
+          ]}
+        />
         <Button
           size="sm"
           variant="primary"
@@ -312,8 +320,11 @@ function CalibrationBlock() {
       </div>
       <p className="mt-1.5 text-[11px] text-ink-400 leading-snug">
         Test en deux périodes (Klemeš, 1986) : les paramètres sont ajustés sur la première moitié de la période choisie, puis jugés sur la seconde, qu’ils n’ont
-        pas vue. Seul le score de contrôle renseigne sur la capacité du modèle à simuler des débits qu’il ne connaît pas. Méthode : criblage, Hooke et Jeeves,
-        Nelder et Mead (déterministe) ; bornes X1 {CALIBRATION_BOUNDS.x1.join('–')} mm, X2 {CALIBRATION_BOUNDS.x2.join(' à ')} mm/j, X3{' '}
+        pas vue. Seul le score de contrôle renseigne sur la capacité du modèle à simuler des débits qu’il ne connaît pas. Méthode :{' '}
+        {m.config.calibrationMethod === 'sceua'
+          ? 'SCE-UA (Duan et al., 1994), recherche globale dans tout le domaine borné, graine fixe donc reproductible ; quelques secondes de calcul, interface figée pendant le calage'
+          : 'criblage, Hooke et Jeeves, Nelder et Mead (locale, déterministe)'}{' '}
+        ; bornes X1 {CALIBRATION_BOUNDS.x1.join('–')} mm, X2 {CALIBRATION_BOUNDS.x2.join(' à ')} mm/j, X3{' '}
         {CALIBRATION_BOUNDS.x3.join('–')} mm, X4 {CALIBRATION_BOUNDS.x4.join('–')} j
         {m.config.snow.enabled ? `, CNX1 ${CALIBRATION_BOUNDS.cnx1.join('–')}, CNX2 ${CALIBRATION_BOUNDS.cnx2.join('–')} mm/°C/j (module neige actif : 6 paramètres)` : ''}.
       </p>
@@ -336,6 +347,10 @@ function CalibrationBlock() {
               {cal.calibration.objective.toUpperCase()} de calage {f2(cal.calibration.score)} · {fmt(cal.calibration.pairs)} jours · {fmt(cal.calibration.evaluations)}{' '}
               simulations en {fmt(cal.calibration.runtimeMs / 1000, 1)} s · surface {fmt(cal.areaKm2, 1)} km²
             </div>
+            <div className="mt-0.5 text-ink-500" data-testid="model-calibration-method">
+              {methodLabel(cal.calibration)}
+            </div>
+            <NearOptimalBlock r={cal.calibration} />
             {cal.calibration.warnings.map((w) => (
               <p key={w} className="mt-1 text-amber-200 flex gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> {w}
@@ -352,7 +367,7 @@ function CalibrationBlock() {
               onClick={() =>
                 m.saveScenario({
                   name: `Calé ${cal.calibration.objective.toUpperCase()} ${cal.calibration.start.slice(0, 4)}–${cal.calibration.end.slice(0, 4)}`,
-                  note: `Calage ${cal.calibration.start} → ${cal.calibration.end} ; contrôle ${cal.control.start} → ${cal.control.end}`,
+                  note: `Calage ${cal.calibration.start} → ${cal.calibration.end} ; contrôle ${cal.control.start} → ${cal.control.end} ; ${methodLabel(cal.calibration)}`,
                   pFactor: 1,
                   eFactor: 1,
                   origin: 'cale',
@@ -375,6 +390,51 @@ function CalibrationBlock() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const SCE_STOP_LABEL = { stagnation: 'meilleur score stabilisé', population: 'population resserrée', evaluations: 'plafond d’évaluations' } as const;
+
+function methodLabel(c: CalibrationResult) {
+  if (c.method !== 'sceua' || !c.search) return 'Méthode locale (criblage, Hooke et Jeeves, Nelder et Mead)';
+  const s = c.search;
+  return `SCE-UA · graine ${s.seed} · ${s.complexes} complexes · ${s.loops} brassages · arrêt : ${SCE_STOP_LABEL[s.stop]}`;
+}
+
+const PARAM_LABEL: Record<string, [string, string, number]> = {
+  x1: ['X1', 'mm', 0],
+  x2: ['X2', 'mm/j', 2],
+  x3: ['X3', 'mm', 0],
+  x4: ['X4', 'j', 2],
+  cnx1: ['CNX1', '', 2],
+  cnx2: ['CNX2', 'mm/°C/j', 2],
+};
+
+/** Étendue des jeux évalués à moins de δ du meilleur score : indicateur d'équifinalité */
+function NearOptimalBlock({ r }: { r: CalibrationResult }) {
+  const n = r.nearOptimal;
+  if (!n || n.count < 2) return null;
+  return (
+    <div className="mt-2 rounded-lg bg-white/[0.02] ring-1 ring-inset ring-white/[0.05] p-2" data-testid="model-near-optimal">
+      <div className="text-ink-300">
+        Équifinalité : {fmt(n.count)} jeux évalués à moins de {fmt(n.delta, 2)} du meilleur {r.objective.toUpperCase()}
+      </div>
+      <div className="mt-1 font-mono text-[10px] text-ink-400 flex flex-wrap gap-x-3">
+        {Object.entries(n.ranges).map(([k, v]) => {
+          const [lab, unit, d] = PARAM_LABEL[k];
+          return (
+            <span key={k}>
+              {lab} {fmt(v![0], d)}–{fmt(v![1], d)}
+              {unit ? ` ${unit}` : ''}
+            </span>
+          );
+        })}
+      </div>
+      <p className="mt-1 text-[10px] text-ink-500 leading-snug">
+        Des jeux de paramètres différents donnent des scores presque égaux. Ces étendues ne sont pas des intervalles d’incertitude : elles ne portent que sur
+        les jeux que la recherche a évalués{r.method === 'sceua' ? ', concentrés autour de l’optimum' : ', proches de son chemin'}.
+      </p>
     </div>
   );
 }

@@ -99,6 +99,32 @@ Sinon, la carte indique ce qui manque.
 - **« Enregistrer comme scénario »** les conserve sous un nom.
 - Durée mesurée : environ 0,8 s pour 11 ans de calage. Le calcul bloque l'interface pendant ce temps, et environ 5 s pour 50 ans (AUDIT_PERFORMANCES.md).
 
+### Méthode de calage : locale ou globale (V6.5)
+
+Le sélecteur **« Locale / Globale (SCE-UA) »**, à côté du choix KGE / NSE, choisit l'algorithme. Changer de méthode efface le calage affiché.
+
+- **Locale** (défaut) : criblage d'une grille de 81 jeux, puis Hooke et Jeeves, puis Nelder et Mead. Déterministe.
+- **Globale (SCE-UA)** : *Shuffled Complex Evolution* (Duan et al., 1992, 1994). Une population de jeux tirés dans **tout** le domaine des bornes évolue
+  par complexes, remélangés à chaque boucle. La graine du tirage est fixée (1) : le même calage donne toujours le même résultat.
+  - Plus coûteuse : environ 2 000 simulations pour GR4J seul (4 complexes), davantage avec le module neige (6 complexes). L'interface reste figée pendant le calcul.
+  - Elle réduit le risque de s'arrêter sur un optimum local, sans le supprimer. Elle ne mesure pas l'incertitude des paramètres.
+
+Sous le résultat, la ligne de méthode indique, pour SCE-UA, la graine, le nombre de complexes, le nombre de brassages et le motif d'arrêt :
+
+- **meilleur score stabilisé** : moins de 0,001 % de progrès en 10 brassages ;
+- **population resserrée** : tous les jeux de la population sont presque identiques ;
+- **plafond d'évaluations** : 10 000 simulations (20 000 avec la neige) atteintes avant convergence. Un avertissement est alors affiché.
+
+### Équifinalité
+
+Le bloc **« Équifinalité »** compte les jeux évalués pendant le calage dont le score est à moins de **0,01** du meilleur, et donne l'étendue de chaque
+paramètre parmi eux. Une étendue large signifie que des paramètres très différents simulent presque aussi bien la période de calage : la valeur calée
+de ce paramètre est peu contrainte par les données.
+
+Ces étendues **ne sont pas des intervalles d'incertitude** : elles ne portent que sur les jeux que l'algorithme a évalués, concentrés autour de
+l'optimum (SCE-UA) ou le long de son chemin (méthode locale). Aucune probabilité ne leur est associée. Le nom du scénario enregistré après un calage
+reprend la méthode dans sa note.
+
 ## 5. Sensibilité
 
 La carte **« Sensibilité locale »** fait varier un facteur à la fois :
