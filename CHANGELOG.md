@@ -5,10 +5,10 @@ Les versions correspondent à `ENGINE_VERSION` (`src/data/provenance.ts`). Cette
 ## Non publié — V6 (moteur 6.0.0 depuis la V6.4)
 
 La V6 porte sur la crédibilité scientifique. De la V6.1 à la V6.3, le moteur n'est pas modifié (5.0.0) : elles ajoutent des
-scripts de validation, un test de non-régression et des rapports (`reports/v6/`), et sont fusionnées dans `main`. La V6.4
-ajoute le module neige CemaNeige : le moteur passe en 6.0.0.
+scripts de validation, un test de non-régression et des rapports (`reports/v6/`). La V6.4 ajoute le module neige CemaNeige :
+le moteur passe en 6.0.0. Toutes les étapes ci-dessous sont fusionnées dans `main`.
 
-### ❄️ V6.4 — CemaNeige couplé à GR4J (moteur 6.0.0)
+### ❄️ V6.4 — CemaNeige couplé à GR4J, moteur 6.0.0 (PR nouhailler/hydror#9)
 
 - **Ajouté** :
   - `src/lib/models/cemaneige.ts`, module neige CemaNeige (Valéry et al., 2014) dans la version d'airGR 1.7.9 :
