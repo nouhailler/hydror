@@ -232,12 +232,12 @@ export function syntheticForcing(latitudeDeg: number, years = 6, startYear = 201
   };
 }
 
-/** Premier et dernier jour sans lacune de P ni de E dans [i0, i1], et liste des lacunes. */
-export function forcingGaps(f: Forcing, i0 = 0, i1 = f.dates.length - 1) {
+/** Lacunes de P ou de E (et de T si `withT`, pour le module neige) dans [i0, i1]. */
+export function forcingGaps(f: Forcing, i0 = 0, i1 = f.dates.length - 1, withT = false) {
   const gaps: { start: string; end: string; days: number }[] = [];
   let g = -1;
   for (let i = i0; i <= i1 + 1; i++) {
-    const miss = i <= i1 && (f.p[i] === null || f.e[i] === null);
+    const miss = i <= i1 && (f.p[i] === null || f.e[i] === null || (withT && (f.t?.[i] ?? null) === null));
     if (miss && g < 0) g = i;
     if (!miss && g >= 0) {
       gaps.push({ start: f.dates[g], end: f.dates[i - 1], days: i - g });

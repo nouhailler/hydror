@@ -14,26 +14,36 @@
  * garanti global ; plusieurs jeux peuvent donner des scores voisins
  * (équifinalité).
  */
+import { CEMANEIGE_DEFAULT_PARAMS, CEMANEIGE_START_GRID, CemaNeigeGr4jParams, CemaNeigeParams, runCemaNeige } from './cemaneige';
 import { Forcing } from './forcing';
 import { Gr4jParams, mmPerDayToM3s, runGr4j } from './gr4j';
 import { alignSeries, computeMetrics, DatedSeries, Metrics } from './metrics';
-import { simulateGr4j, SimulationError } from './simulation';
+import { runSnowOnForcing, simulateGr4j, SimulationError, SnowConfig } from './simulation';
 
 export type Objective = 'kge' | 'nse';
 
-/** Bornes du calage (plus larges que les intervalles usuels). */
-export const CALIBRATION_BOUNDS: Record<keyof Gr4jParams, [number, number]> = {
+type Key = keyof CemaNeigeGr4jParams;
+
+/**
+ * Bornes du calage (plus larges que les intervalles usuels). CNX1 couvre tout
+ * son domaine ; CNX2 est borné à [0,1 ; 30] mm/°C/j, plus étroit qu'airGR
+ * (≈ 0 à 110), pour écarter des fontes physiquement invraisemblables.
+ */
+export const CALIBRATION_BOUNDS: Record<Key, [number, number]> = {
   x1: [10, 5000],
   x2: [-10, 10],
   x3: [1, 2000],
   x4: [0.5, 20],
+  cnx1: [0, 1],
+  cnx2: [0.1, 30],
 };
 
-const KEYS: (keyof Gr4jParams)[] = ['x1', 'x2', 'x3', 'x4'];
-const LOG: Record<keyof Gr4jParams, boolean> = { x1: true, x2: false, x3: true, x4: true };
-const toT = (k: keyof Gr4jParams, v: number) => (LOG[k] ? Math.log(v) : v);
-const fromT = (k: keyof Gr4jParams, t: number) => (LOG[k] ? Math.exp(t) : t);
-const clampT = (k: keyof Gr4jParams, t: number) => {
+const GR4J_KEYS: Key[] = ['x1', 'x2', 'x3', 'x4'];
+const SNOW_KEYS: Key[] = ['cnx1', 'cnx2'];
+const LOG: Record<Key, boolean> = { x1: true, x2: false, x3: true, x4: true, cnx1: false, cnx2: true };
+const toT = (k: Key, v: number) => (LOG[k] ? Math.log(v) : v);
+const fromT = (k: Key, t: number) => (LOG[k] ? Math.exp(t) : t);
+const clampT = (k: Key, t: number) => {
   const [lo, hi] = CALIBRATION_BOUNDS[k];
   return Math.min(toT(k, hi), Math.max(toT(k, lo), t));
 };
@@ -53,11 +63,16 @@ export interface CalibrationConfig {
   s0Ratio?: number;
   r0Ratio?: number;
   objective?: Objective;
+  /** Défaut : 1 500 évaluations (GR4J), 2 500 avec le module neige */
   maxEvaluations?: number;
+  /** Module neige : CNX1 et CNX2 sont calés avec X1 à X4 (les paramètres fournis ne servent pas) */
+  snow?: SnowConfig;
 }
 
 export interface CalibrationResult {
   params: Gr4jParams;
+  /** Paramètres CemaNeige calés (si module neige) */
+  snowParams?: CemaNeigeParams;
   objective: Objective;
   score: number;
   metrics: Metrics;
@@ -68,14 +83,14 @@ export interface CalibrationResult {
   evaluations: number;
   runtimeMs: number;
   /** Paramètres arrêtés sur une borne du calage */
-  atBound: (keyof Gr4jParams)[];
+  atBound: Key[];
   warnings: string[];
 }
 
 /** Prépare l'évaluation rapide d'un jeu de paramètres sur une période. */
 export function makeEvaluator(f: Forcing, obs: DatedSeries, cfg: CalibrationConfig) {
   // Contrôles (lacunes, période, mise en route) délégués à la simulation de référence
-  const ref = simulateGr4j(f, { params: { x1: 350, x2: 0, x3: 90, x4: 1.7 }, ...cfg });
+  const ref = simulateGr4j(f, { params: { x1: 350, x2: 0, x3: 90, x4: 1.7 }, ...cfg, snow: cfg.snow ? { ...cfg.snow, params: CEMANEIGE_DEFAULT_PARAMS } : undefined });
   const al = alignSeries({ dates: ref.dates, values: ref.qM3s }, obs);
   const check = computeMetrics(al);
   if (!check.ok) throw new SimulationError(`Comparaison impossible sur ${cfg.start} → ${cfg.end} : ${check.reason}`);
@@ -85,6 +100,8 @@ export function makeEvaluator(f: Forcing, obs: DatedSeries, cfg: CalibrationConf
   const p = f.p.slice(w0, i1 + 1) as number[];
   const e = f.e.slice(w0, i1 + 1) as number[];
   const off = ref.warmupUsed;
+  // Module neige : bandes et seuil de fonte préparés une fois, seule la routine est relancée
+  const sn = cfg.snow ? runSnowOnForcing(f, w0, i1, { ...cfg.snow, params: CEMANEIGE_DEFAULT_PARAMS }) : null;
   const obsByDay = new Map(al.dates.map((d, k) => [d, al.obs[k]]));
   const idx: number[] = [];
   const o: number[] = [];
@@ -97,43 +114,57 @@ export function makeEvaluator(f: Forcing, obs: DatedSeries, cfg: CalibrationConf
   }
   const objective = cfg.objective ?? 'kge';
   let evaluations = 0;
-  const evaluate = (par: Gr4jParams): { score: number; metrics: Metrics | null } => {
+  const evaluate = (par: Gr4jParams, snowPar?: CemaNeigeParams): { score: number; metrics: Metrics | null } => {
     evaluations++;
-    const r = runGr4j(par, p, e, { s0Ratio: cfg.s0Ratio, r0Ratio: cfg.r0Ratio });
+    const pIn = sn ? runCemaNeige(snowPar ?? CEMANEIGE_DEFAULT_PARAMS, sn.layers, { meanAnSolidPrecip: sn.masp }).pliqAndMelt : p;
+    const r = runGr4j(par, pIn, e, { s0Ratio: cfg.s0Ratio, r0Ratio: cfg.r0Ratio });
     const s = idx.map((i) => mmPerDayToM3s(r.q[i], cfg.areaKm2));
     const m = computeMetrics({ obs: o, sim: s }, 1);
     if (!m.ok) return { score: -Infinity, metrics: null };
     return { score: objective === 'kge' ? m.metrics.kge : m.metrics.nse, metrics: m.metrics };
   };
-  return { evaluate, warmupUsed: ref.warmupUsed, pairs: o.length, evaluations: () => evaluations, objective };
+  return { evaluate, warmupUsed: ref.warmupUsed, pairs: o.length, evaluations: () => evaluations, objective, snow: !!sn };
 }
 
 export function calibrateGr4j(f: Forcing, obs: DatedSeries, cfg: CalibrationConfig, now: () => number = () => performance.now()): CalibrationResult {
   const t0 = now();
   const ev = makeEvaluator(f, obs, cfg);
-  const maxEval = cfg.maxEvaluations ?? 1500;
+  const maxEval = cfg.maxEvaluations ?? (ev.snow ? 2500 : 1500);
+  const KEYS: Key[] = ev.snow ? [...GR4J_KEYS, ...SNOW_KEYS] : GR4J_KEYS;
+  const nK = KEYS.length;
 
-  // 1. Criblage
+  // 1. Criblage (GR4J), neige au jeu de départ ; puis jeux de départ d'airGR pour CNX1 × CNX2
   let best: Gr4jParams = { x1: 350, x2: 0, x3: 90, x4: 1.7 };
+  let bestSnow: CemaNeigeParams = { ...CEMANEIGE_DEFAULT_PARAMS };
   let bestScore = -Infinity;
   for (const x1 of GRID.x1)
     for (const x2 of GRID.x2)
       for (const x3 of GRID.x3)
         for (const x4 of GRID.x4) {
-          const s = ev.evaluate({ x1, x2, x3, x4 }).score;
+          const s = ev.evaluate({ x1, x2, x3, x4 }, ev.snow ? bestSnow : undefined).score;
           if (s > bestScore) {
             bestScore = s;
             best = { x1, x2, x3, x4 };
           }
         }
+  if (ev.snow)
+    for (const cnx1 of CEMANEIGE_START_GRID.cnx1)
+      for (const cnx2 of CEMANEIGE_START_GRID.cnx2) {
+        const s = ev.evaluate(best, { cnx1, cnx2 }).score;
+        if (s > bestScore) {
+          bestScore = s;
+          bestSnow = { cnx1, cnx2 };
+        }
+      }
 
   // 2. Recherche locale de Hooke et Jeeves (1961) : exploration par coordonnées,
   //    puis déplacement « de motif » dans la direction qui a amélioré le critère.
-  type T = Record<keyof Gr4jParams, number>;
+  type T = Record<Key, number>;
   const fromVec = (t: T): Gr4jParams => ({ x1: fromT('x1', t.x1), x2: t.x2, x3: fromT('x3', t.x3), x4: fromT('x4', t.x4) });
-  const score = (t: T) => ev.evaluate(fromVec(t)).score;
-  const step: T = { x1: 0.4, x2: 0.8, x3: 0.4, x4: 0.25 };
-  const minStep: T = { x1: 0.001, x2: 0.002, x3: 0.001, x4: 0.001 };
+  const snowVec = (t: T): CemaNeigeParams | undefined => (ev.snow ? { cnx1: t.cnx1, cnx2: fromT('cnx2', t.cnx2) } : undefined);
+  const score = (t: T) => ev.evaluate(fromVec(t), snowVec(t)).score;
+  const step = { x1: 0.4, x2: 0.8, x3: 0.4, x4: 0.25, cnx1: 0.2, cnx2: 0.4 } as T;
+  const minStep = { x1: 0.001, x2: 0.002, x3: 0.001, x4: 0.001, cnx1: 0.0005, cnx2: 0.001 } as T;
   const explore = (from: T, fromScore: number): [T, number] => {
     const t = { ...from };
     let sc = fromScore;
@@ -153,7 +184,11 @@ export function calibrateGr4j(f: Forcing, obs: DatedSeries, cfg: CalibrationConf
     }
     return [t, sc];
   };
-  let base: T = { x1: toT('x1', best.x1), x2: best.x2, x3: toT('x3', best.x3), x4: toT('x4', best.x4) };
+  let base = { x1: toT('x1', best.x1), x2: best.x2, x3: toT('x3', best.x3), x4: toT('x4', best.x4) } as T;
+  if (ev.snow) {
+    base.cnx1 = bestSnow.cnx1;
+    base.cnx2 = toT('cnx2', bestSnow.cnx2);
+  }
   while (ev.evaluations() < maxEval && KEYS.some((k) => step[k] > minStep[k])) {
     const [x, sx] = explore(base, bestScore);
     if (sx > bestScore + 1e-10) {
@@ -180,31 +215,38 @@ export function calibrateGr4j(f: Forcing, obs: DatedSeries, cfg: CalibrationConf
   //    progresse : suit les vallées obliques (paramètres corrélés) mieux qu'une
   //    recherche par coordonnées.
   const vec = (t: T) => KEYS.map((k) => t[k]);
-  const unvec = (v: number[]): T => ({ x1: clampT('x1', v[0]), x2: clampT('x2', v[1]), x3: clampT('x3', v[2]), x4: clampT('x4', v[3]) });
+  const unvec = (v: number[]): T => {
+    const t = {} as T;
+    KEYS.forEach((k, i) => (t[k] = clampT(k, v[i])));
+    return t;
+  };
   const negScore = (v: number[]) => -score(unvec(v));
+  const SIZE: Record<Key, number> = { x1: 0.15, x2: 0.3, x3: 0.15, x4: 0.08, cnx1: 0.1, cnx2: 0.3 };
   for (let restart = 0; restart < 6 && ev.evaluations() < maxEval; restart++) {
     const before = bestScore;
     const x0 = vec(base);
-    const size = [0.15, 0.3, 0.15, 0.08];
-    let simplex = [x0, ...KEYS.map((_, i) => x0.map((v, j) => (j === i ? v + size[i] : v)))].map((v) => ({ v, f: negScore(v) }));
+    const size = KEYS.map((k) => SIZE[k]);
+    // CNX1 sur sa borne haute (1) : sommet décalé vers l'intérieur (GR4J : inchangé)
+    const shift = (k: Key, v: number, d: number) => (k === 'cnx1' && v + d > CALIBRATION_BOUNDS.cnx1[1] ? v - d : v + d);
+    let simplex = [x0, ...KEYS.map((k, i) => x0.map((v, j) => (j === i ? shift(k, v, size[i]) : v)))].map((v) => ({ v, f: negScore(v) }));
     for (let it = 0; it < 400 && ev.evaluations() < maxEval; it++) {
       simplex.sort((a, b) => a.f - b.f);
-      if (Math.abs(simplex[4].f - simplex[0].f) < 1e-11) break;
-      const c = [0, 1, 2, 3].map((j) => simplex.slice(0, 4).reduce((a, p) => a + p.v[j], 0) / 4);
-      const w = simplex[4];
+      if (Math.abs(simplex[nK].f - simplex[0].f) < 1e-11) break;
+      const c = KEYS.map((_, j) => simplex.slice(0, nK).reduce((a, p) => a + p.v[j], 0) / nK);
+      const w = simplex[nK];
       const at = (k: number) => c.map((cj, j) => cj + k * (w.v[j] - cj));
       const r = at(-1);
       const fr = negScore(r);
       if (fr < simplex[0].f) {
         const e = at(-2);
         const fe = negScore(e);
-        simplex[4] = fe < fr ? { v: e, f: fe } : { v: r, f: fr };
-      } else if (fr < simplex[3].f) {
-        simplex[4] = { v: r, f: fr };
+        simplex[nK] = fe < fr ? { v: e, f: fe } : { v: r, f: fr };
+      } else if (fr < simplex[nK - 1].f) {
+        simplex[nK] = { v: r, f: fr };
       } else {
         const k = fr < w.f ? at(-0.5) : at(0.5);
         const fk = negScore(k);
-        if (fk < Math.min(fr, w.f)) simplex[4] = { v: k, f: fk };
+        if (fk < Math.min(fr, w.f)) simplex[nK] = { v: k, f: fk };
         else simplex = simplex.map((p, i) => (i === 0 ? p : { v: p.v.map((x, j) => simplex[0].v[j] + 0.5 * (x - simplex[0].v[j])), f: 0 })).map((p, i) => (i === 0 ? p : { v: p.v, f: negScore(p.v) }));
       }
     }
@@ -223,10 +265,14 @@ export function calibrateGr4j(f: Forcing, obs: DatedSeries, cfg: CalibrationConf
     x3: Number(final.x3.toPrecision(5)),
     x4: Number(final.x4.toPrecision(4)),
   };
-  const fin = ev.evaluate(rounded);
+  const sv = snowVec(base);
+  const roundedSnow = sv ? { cnx1: Number(sv.cnx1.toPrecision(4)), cnx2: Number(sv.cnx2.toPrecision(4)) } : undefined;
+  const fin = ev.evaluate(rounded, roundedSnow);
+  const all = { ...rounded, ...(roundedSnow ?? {}) } as CemaNeigeGr4jParams;
   const atBound = KEYS.filter((k) => {
     const [lo, hi] = CALIBRATION_BOUNDS[k];
-    const v = rounded[k];
+    const v = all[k];
+    // CNX1 (échelle linéaire) : butée à 0,01 près
     return Math.abs(toT(k, v) - toT(k, lo)) < 0.01 || Math.abs(toT(k, v) - toT(k, hi)) < 0.01;
   });
   const warnings: string[] = [];
@@ -235,6 +281,7 @@ export function calibrateGr4j(f: Forcing, obs: DatedSeries, cfg: CalibrationConf
   if (ev.pairs < 3 * 365) warnings.push('Moins de trois ans de couples observés en calage : paramètres peu contraints.');
   return {
     params: rounded,
+    ...(roundedSnow ? { snowParams: roundedSnow } : {}),
     objective: ev.objective,
     score: fin.score,
     metrics: fin.metrics!,

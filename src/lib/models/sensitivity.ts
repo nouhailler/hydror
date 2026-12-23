@@ -85,6 +85,22 @@ export function sensitivityGr4j(f: Forcing, cfg: Gr4jRunConfig, obs: DatedSeries
     low: run(`X2 = ${cfg.params.x2 - x2Step}`, withP('x2', cfg.params.x2 - x2Step)),
     high: run(`X2 = ${cfg.params.x2 + x2Step}`, withP('x2', cfg.params.x2 + x2Step)),
   });
+  if (cfg.snow) {
+    // Module neige : CNX1 (borné à [0, 1]) et CNX2, même variation relative
+    const sn = cfg.snow;
+    const withS = (k: 'cnx1' | 'cnx2', v: number): Gr4jRunConfig => ({ ...cfg, snow: { ...sn, params: { ...sn.params, [k]: v } } });
+    for (const k of ['cnx1', 'cnx2'] as const) {
+      const v = sn.params[k];
+      const hi = k === 'cnx1' ? Math.min(1, v * (1 + relStep)) : v * (1 + relStep);
+      rows.push({
+        id: k,
+        group: 'parametre',
+        label: `${k.toUpperCase()} ± ${pct} %${k === 'cnx1' ? ' (borné à 1)' : ''}`,
+        low: run(`${k.toUpperCase()} = ${(v * (1 - relStep)).toPrecision(3)}`, withS(k, v * (1 - relStep))),
+        high: run(`${k.toUpperCase()} = ${hi.toPrecision(3)}`, withS(k, hi)),
+      });
+    }
+  }
   rows.push({
     id: 'init',
     group: 'etat-initial',
@@ -107,6 +123,17 @@ export function sensitivityGr4j(f: Forcing, cfg: Gr4jRunConfig, obs: DatedSeries
     low: run(`ETP × ${1 - relStep / 2}`, cfg, scale('e', 1 - relStep / 2)),
     high: run(`ETP × ${1 + relStep / 2}`, cfg, scale('e', 1 + relStep / 2)),
   });
+  if (cfg.snow && f.t) {
+    // Température décalée de ± 1 °C pour le seul module neige (l'ETP reste celle du forçage)
+    const shiftT = (d: number): Forcing => ({ ...f, t: f.t!.map((v) => (v === null ? null : v + d)) });
+    rows.push({
+      id: 't',
+      group: 'entree',
+      label: 'Température ± 1 °C (module neige seul, ETP inchangée)',
+      low: run('Température − 1 °C', cfg, shiftT(-1)),
+      high: run('Température + 1 °C', cfg, shiftT(1)),
+    });
+  }
   return { base, rows, relStep, x2Step, evaluations };
 }
 

@@ -14,7 +14,7 @@
 import { Forcing } from './forcing';
 import { Gr4jParams } from './gr4j';
 import { alignSeries, computeMetrics, DatedSeries } from './metrics';
-import { Gr4jSimulation, simulateGr4j } from './simulation';
+import { Gr4jSimulation, simulateGr4j, SnowConfig } from './simulation';
 
 export const MAX_SCENARIOS = 30;
 export const MAX_COMPARED = 4;
@@ -34,6 +34,8 @@ export interface Gr4jScenario {
     warmupDays: number;
     s0Ratio: number;
     r0Ratio: number;
+    /** Module neige CemaNeige (V6.4) ; absent : précipitations supposées liquides */
+    snow?: SnowConfig;
   };
   /** Facteurs multiplicatifs appliqués aux entrées (1 = données telles quelles) */
   inputs: { pFactor: number; eFactor: number };
@@ -167,6 +169,7 @@ export function sanitizeScenarios(raw: unknown): Gr4jScenario[] {
         num(s.config.areaKm2) &&
         typeof s.config.start === 'string' &&
         typeof s.config.end === 'string' &&
+        (!s.config.snow || (!!s.config.snow.params && num(s.config.snow.params.cnx1) && num(s.config.snow.params.cnx2))) &&
         !!s.inputs &&
         num(s.inputs.pFactor) &&
         num(s.inputs.eFactor) &&

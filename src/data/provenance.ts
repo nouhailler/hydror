@@ -44,7 +44,7 @@ export interface DatasetMeta {
 }
 
 /** Version du moteur de calcul : conservée dans les rapports pour la traçabilité. */
-export const ENGINE_VERSION = '5.0.0';
+export const ENGINE_VERSION = '6.0.0';
 
 /**
  * Les bassins ne sont pas géoréférencés. Pour produire des fichiers GeoJSON

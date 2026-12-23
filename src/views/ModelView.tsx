@@ -12,9 +12,11 @@ import { exportGr4jCsv, exportGr4jJson } from '../lib/export';
 import { isValidDay } from '../lib/obs/daily';
 import { ComparePanel, SensitivityPanel } from '../components/model/ComparePanels';
 import { ScenarioPanel } from '../components/model/ScenarioPanel';
+import { SnowPanel } from '../components/model/SnowPanel';
 
 const Q_COLOR = '#38bdf8';
 const P_COLOR = '#818cf8';
+const SNOW_COLOR = '#e0f2fe';
 
 const PARAMS: {
   k: keyof Gr4jParams;
@@ -320,6 +322,8 @@ export function ModelView() {
         </Card>
       </div>
 
+      <SnowPanel />
+
       {m.simulation && <Results sim={m.simulation} />}
 
       <ComparePanel sim={m.simulation} />
@@ -371,6 +375,10 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
   const b = sim.balance;
   const coef = sim.rainMm > 0 ? sim.runoffMm / sim.rainMm : 0;
   const fmtX = (v: number) => (span < 2 ? fmt(v, 1) : String(Math.round(v)));
+  const snow = sim.snow;
+  const sp = useMemo(() => (snow ? xs.map((x, i) => ({ x, y: snow.snowPack[i] })) : []), [xs, snow]);
+  const spMax = snow ? Math.max(1, ...snow.snowPack) : 1;
+  const spTicks = niceTicks(0, spMax, 3);
 
   return (
     <Card className="p-5" data-testid="model-results">
@@ -385,6 +393,7 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
               Calculé
             </Badge>
             {sim.forcing.source === 'synthetique' && <Badge tone="amber">Forçage synthétique</Badge>}
+            {snow && <Badge tone="sky">CemaNeige-GR4J · {snow.nLayers} bande{snow.nLayers > 1 ? 's' : ''}</Badge>}
           </>
         }
       />
@@ -475,6 +484,31 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
               );
             }}
           />
+          {snow && (
+            <div data-testid="model-snowpack">
+              <LineChart
+                height={110}
+                series={[{ points: sp, color: SNOW_COLOR, width: 1.1, fill: true, label: 'Stock de neige' }]}
+                xDomain={xDomain}
+                yDomain={[0, spTicks[spTicks.length - 1]]}
+                xTicks={xTicks}
+                yTicks={spTicks}
+                formatX={fmtX}
+                yLabel="Neige mm"
+                tooltip={(x) => {
+                  const i = byX(x);
+                  return (
+                    <div>
+                      <div className="font-mono text-ink-50">{sim.dates[i]}</div>
+                      <div className="font-mono">
+                        Stock {fmt(snow.snowPack[i], 1)} mm · fonte {fmt(snow.melt[i], 1)} · neige tombée {fmt(snow.psol[i], 1)} mm/j (calculés)
+                      </div>
+                    </div>
+                  );
+                }}
+              />
+            </div>
+          )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-5 text-xs content-start">
           <div data-testid="model-balance">
@@ -484,7 +518,7 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
             <table className="w-full font-mono text-[11px]">
               <tbody className="[&_td]:py-0.5 [&_td:last-child]:text-right">
                 <tr>
-                  <td className="text-ink-400">Pluie P</td>
+                  <td className="text-ink-400">{snow ? 'Précipitation totale P (pluie + neige)' : 'Pluie P'}</td>
                   <td>{fmt(b.precipitation, 1)}</td>
                 </tr>
                 <tr>
@@ -500,7 +534,7 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
                   <td>{fmt(b.discharge, 1)}</td>
                 </tr>
                 <tr>
-                  <td className="text-ink-400">− Variation des stocks</td>
+                  <td className="text-ink-400">− Variation des stocks{snow ? ' (sol, routage, neige)' : ''}</td>
                   <td>{fmt(b.storageChange, 1)}</td>
                 </tr>
                 <tr className="border-t border-white/10">
@@ -518,6 +552,12 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
               <li className="font-mono">
                 X1 {sim.config.params.x1} mm · X2 {sim.config.params.x2} mm/j · X3 {sim.config.params.x3} mm · X4 {sim.config.params.x4} j
               </li>
+              {snow && (
+                <li className="font-mono" data-testid="model-snow-summary">
+                  CNX1 {snow.params.cnx1} · CNX2 {snow.params.cnx2} mm/°C/j · {snow.nLayers} bande(s) ({snow.zLayers.map((z) => Math.round(z)).join(', ')} m) ·
+                  part solide {fmt(snow.solidFraction * 100, 0)} %
+                </li>
+              )}
               <li>
                 État initial S/X1 = {sim.config.s0Ratio}, R/X3 = {sim.config.r0Ratio} ; surface {fmt(sim.config.areaKm2, 1)} km²
               </li>
@@ -525,7 +565,10 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
                 Forçage : {sim.forcing.name} ({sim.forcing.source === 'synthetique' ? 'synthétique' : 'importé'}, ETP{' '}
                 {sim.forcing.petMethod === 'oudin' ? 'calculée par Oudin' : 'importée'})
               </li>
-              <li>Débit : calculé par GR4J (Perrin et al., 2003), implémentation HydroR</li>
+              <li>
+                Débit : calculé par {snow ? 'CemaNeige (Valéry et al., 2014) puis GR4J (Perrin et al., 2003)' : 'GR4J (Perrin et al., 2003)'}, implémentation
+                HydroR
+              </li>
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" icon={<Download className="w-4 h-4" />} onClick={() => exportGr4jCsv(def, sim)} data-testid="model-export-csv">

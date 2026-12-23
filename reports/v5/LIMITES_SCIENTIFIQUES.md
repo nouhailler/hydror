@@ -50,6 +50,12 @@ Aucune limite connue n'est omise volontairement.
 
 - Modèle **global**, sans variabilité spatiale, au **pas journalier** : la pointe simulée est inférieure à la pointe instantanée des crues rapides.
 - **Pas de neige** : CemaNeige serait nécessaire en montagne. Le bassin de démonstration « montagne nivale » est hors domaine.
+  *Mise à jour V6.4 :* le module neige CemaNeige est disponible si le forçage contient une température. Il est recoupé avec airGR et confronté à 644 bassins CAMELS (`reports/v6/CEMANEIGE.md`).
+  Limites :
+  - pas d'hystérésis, part solide selon la seule température moyenne, gradients fixes ;
+  - altitude des données supposée (médiane du bassin par défaut) ;
+  - aucun glacier ;
+  - neige simulée jamais comparée à une observation de neige.
 - Bassins influencés (barrages, prélèvements, karst, glaciers) : structure inadaptée.
 - Paramètres sans signification physique directe. X2 (échanges souterrains) peut compenser des erreurs de données.
 - **Recoupement avec airGR 1.7.9 (V6).** Les sorties journalières de GR4J (débit, réservoirs, ETR, échange) coïncident à 1e-6 mm/j près sur 14 cas et 115 056 jours. L'écart résiduel vient du coefficient 0,9 déclaré en simple précision dans airGR (`reports/v6/RECOUPEMENT_AIRGR.md`). Ce recoupement vérifie **l'implémentation**, pas l'aptitude du modèle à représenter un bassin. L'ETP d'Oudin, la sensibilité et les scénarios n'ont pas été recoupés.

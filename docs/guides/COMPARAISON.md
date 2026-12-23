@@ -35,6 +35,37 @@ date;pluie;etp
 3. **« Lancer la simulation »** donne l'hydrogramme, la pointe journalière, le volume, la lame écoulée, le **bilan hydrique** (résidu affiché) et la durée du calcul.
 4. Exportez au besoin en CSV ou JSON (paramètres, forçage, avertissements, provenance).
 
+### Module neige CemaNeige (V6.4)
+
+En montagne ou dans les régions où la neige compte, GR4J seul est **hors domaine** : il traite toute la précipitation comme de la pluie.
+La carte **« Module neige CemaNeige »** ajoute, en amont de GR4J, le modèle de neige de Valéry et al. (2014), dans la version d'airGR.
+
+- **Condition** : le forçage doit contenir une **température journalière** (colonne `tmoy`, `t`…). Sans elle, la carte indique que le module est indisponible.
+- **Paramètres** :
+  - CNX1 (de 0 à 1), inertie thermique du manteau ;
+  - CNX2 (mm/°C/j), facteur degré-jour de fonte.
+  - Les valeurs proposées (0,0425 et 4,96) sont le centre de la grille de départ du calage d'airGR. Elles ne représentent aucun bassin.
+- **Bandes d'altitude** (1 à 10, 5 par défaut) : elles découpent la **courbe hypsométrique** du bassin délimité en surfaces égales.
+  - Pour un MNT importé, ce sont les altitudes des cellules du bassin.
+  - Pour un bassin de démonstration, c'est le relief synthétique.
+  - Dans chaque bande, la pluie est corrigée de 0,041 % par mètre et la température suit un gradient journalier fixe (Valéry, 2010).
+  - La part solide dépend de la seule température moyenne (USACE : tout en neige sous −1 °C, tout en pluie au-dessus de 3 °C).
+- **Altitude des données** : altitude à laquelle la pluie et la température fournies sont représentatives. Vide, c'est l'**altitude médiane** du bassin.
+  - C'est une **hypothèse** : une station de fond de vallée est bien plus basse que la médiane.
+- **Résultats** :
+  - le stock de neige moyen du bassin est tracé sous l'hydrogramme ;
+  - le bilan inclut la variation du stock de neige ;
+  - l'export CSV ajoute la neige tombée, la fonte et le stock.
+- **Calage** : les six paramètres (X1 à X4, CNX1, CNX2) sont calés ensemble. Comptez de 1,5 à 2 fois plus de temps qu'avec GR4J seul.
+- **Sensibilité** : CNX1 et CNX2 varient de ± 20 % (CNX1 plafonné à 1), et la température de ± 1 °C pour le seul module neige, l'ETP restant celle du forçage.
+- **Scénarios** : un scénario enregistre aussi la configuration de neige.
+
+**Limites.**
+- Pas d'hystérésis du manteau (variante à 4 paramètres d'airGR non implémentée).
+- Pas de glacier.
+- Manteau vide au début de la mise en route : commencez la période hors de l'hiver, ou gardez au moins un an de mise en route.
+- Recoupement avec airGR et validation sur 644 bassins : `reports/v6/CEMANEIGE.md`.
+
 ## 3. Comparer au débit observé
 
 La carte **« Comparaison »** suppose :
@@ -75,7 +106,8 @@ La carte **« Sensibilité locale »** fait varier un facteur à la fois :
 - X1, X3 et X4 de ± 20 % ;
 - X2 de ± 1 mm/j ;
 - les réservoirs initiaux à 10 % ou à 90 % ;
-- la pluie et l'ETP de ± 10 %.
+- la pluie et l'ETP de ± 10 % ;
+- avec le module neige : CNX1 et CNX2 de ± 20 %, et la température de ± 1 °C (module neige seul).
 
 Elle affiche l'effet de chaque variation sur la pointe, le volume et, si une observation existe, sur le KGE.
 C'est une analyse de **sensibilité**, pas d'**incertitude** : aucune probabilité n'est associée aux variations, et ni les interactions entre facteurs ni l'incertitude de structure ne sont représentées.
@@ -84,7 +116,7 @@ C'est une analyse de **sensibilité**, pas d'**incertitude** : aucune probabilit
 
 La carte **« Scénarios »** :
 
-- **Enregistre** la configuration courante sous un nom : paramètres, période, mise en route, état initial, surface.
+- **Enregistre** la configuration courante sous un nom : paramètres, période, mise en route, état initial, surface, et module neige s'il est actif.
   Des **facteurs pluie / ETP** (de 0,5 à 1,5) peuvent s'y ajouter. Ce sont des **hypothèses** (« et si… »), ni des projections climatiques, ni des probabilités.
 - **Duplique, recharge ou supprime** un scénario. Recharger reporte la configuration, mais pas les facteurs, qui ne s'appliquent qu'en comparaison.
 - **Compare** jusqu'à 4 scénarios cochés : hydrogrammes, pointes, volumes, écarts au premier scénario, et KGE / NSE si une observation existe.
@@ -98,5 +130,6 @@ Avec un autre forçage, il est déclaré non recalculable, et le motif est affic
 
 - `reports/v5/VALIDATION_MODELES.md` : choix de GR4J, équations, vérifications, ce qui n'est pas vérifié.
 - `reports/v5/COMPARAISON_OBSERVATIONS.md` : indicateurs et résultats sur 5 bassins réels.
+- `reports/v6/CEMANEIGE.md` : module neige, recoupement avec airGR et validation sur l'échantillon CAMELS.
 - `reports/v5/ANALYSE_SENSIBILITE.md` : méthode et résultats.
 - `reports/v5/LIMITES_SCIENTIFIQUES.md` : synthèse des limites.

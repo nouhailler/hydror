@@ -2,10 +2,48 @@
 
 Les versions correspondent à `ENGINE_VERSION` (`src/data/provenance.ts`). Cette constante est enregistrée dans chaque rapport et chaque export.
 
-## Non publié — V6 (moteur inchangé, 5.0.0)
+## Non publié — V6 (moteur 6.0.0 depuis la V6.4)
 
-La V6 porte sur la crédibilité scientifique. Le moteur n'est pas modifié ; elle ajoute des scripts de validation, un test de
-non-régression et des rapports (`reports/v6/`). Toutes les étapes ci-dessous sont fusionnées dans `main`.
+La V6 porte sur la crédibilité scientifique. De la V6.1 à la V6.3, le moteur n'est pas modifié (5.0.0) : elles ajoutent des
+scripts de validation, un test de non-régression et des rapports (`reports/v6/`), et sont fusionnées dans `main`. La V6.4
+ajoute le module neige CemaNeige : le moteur passe en 6.0.0.
+
+### ❄️ V6.4 — CemaNeige couplé à GR4J (moteur 6.0.0)
+
+- **Ajouté** :
+  - `src/lib/models/cemaneige.ts`, module neige CemaNeige (Valéry et al., 2014) dans la version d'airGR 1.7.9 :
+    - bandes d'altitude découpées sur la courbe hypsométrique ;
+    - gradients de pluie et de température de Valéry (2010) ;
+    - part solide USACE ;
+    - fonte degré-jour avec seuil et vitesse minimale.
+    Non implémentés : hystérésis, fraction solide Hydrotel, glaciers.
+  - Couplage dans `simulateGr4j` : bilan hydrique avec le stock de neige ; refus d'une lacune de température ; avertissement sans courbe hypsométrique.
+  - Calage à 6 paramètres (X1 à X4, CNX1, CNX2), avec la grille de départ d'airGR pour la neige. Le calage de GR4J seul reste identique, à l'octet près, sur 3 bassins de contrôle.
+  - Interface : carte « Module neige CemaNeige » de l'écran GR4J.
+    - Activation si le forçage contient une température.
+    - Réglages : CNX1, CNX2, 1 à 10 bandes, altitude des données.
+    - La courbe hypsométrique vient des cellules du bassin délimité.
+  - Résultats : stock de neige tracé, bilan avec la neige.
+  - Sensibilité : CNX1, CNX2 et température ± 1 °C. Les scénarios et les exports CSV / JSON portent la configuration de neige.
+  - Scripts :
+    - `airgr-cemaneige-reference.R` et `airgr-cemaneige-recoupement.mts` ;
+    - `gr4j-cemaneige-hypso.mts` (courbes hypsométriques sur le MNT Copernicus GLO-90) ;
+    - `gr4j-cemaneige-echantillon.mts` et `gr4j-cemaneige-synthese.mts`.
+  - 19 tests (`cemaneige.test.ts`, `cemaneigeAirgr.test.ts`, fixture de 128 kB sur un forçage ERA5-Land et une hypsométrie
+    synthétique) : 254 tests au total.
+- **Vérifié** :
+  - Recoupement avec airGR 1.7.9 : 11 cas, 78 899 jours.
+    - Écart maximal de 7,7e-7 mm/j sur le débit et de 1,3e-5 mm sur le stock de neige.
+    - Cause : constantes 0,9 et 0,1 en simple précision dans airGR, vérifiée par contre-essai (écart ≤ 1e-13).
+  - Mêmes 644 bassins CAMELS que la V6.2, une bande :
+    - CemaNeige-GR4J est meilleur que GR4J seul en contrôle sur 517 bassins sur 644 ;
+    - KGE de contrôle médian au-delà de 30 % de part nivale : 0,30 → 0,83 (91 bassins) ;
+    - X4 en butée sur 20 j : 60 → 8 bassins.
+  - Résultats et limites : `reports/v6/CEMANEIGE.md`.
+- **Modifié** :
+  - `ENGINE_VERSION` et `package.json` passent en 6.0.0.
+  - Limites affichées : les bassins enneigés relèvent du module neige.
+  - Guide `docs/guides/COMPARAISON.md`, `docs/ARCHITECTURE.md`, README, CONTEXT, rapports V5 annotés.
 
 ### 🧪 V6.1 — Recoupement avec airGR (PR nouhailler/hydror#4)
 
