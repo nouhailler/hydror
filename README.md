@@ -3,7 +3,7 @@
 **Analyse de bassin versant dans le navigateur — local-first, sans serveur, sans compte, sans clé d'API.**
 
 ![Version du moteur](https://img.shields.io/badge/moteur-6.0.0-0ea5e9)
-![Tests](https://img.shields.io/badge/tests-254%20r%C3%A9ussis-22c55e)
+![Tests](https://img.shields.io/badge/tests-265%20r%C3%A9ussis-22c55e)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-6-646cff?logo=vite&logoColor=white)
@@ -39,6 +39,7 @@
 | 🛰️ | **V5** (moteur 5.0.0) | Données réelles : import de MNT GeoTIFF, débits observés Hub'Eau 🇫🇷 et USGS 🇺🇸, modèle pluie–débit **GR4J** avec ETP d'Oudin, comparaison observé / simulé (NSE, KGE, RMSE, MAE, biais, PBIAS), calage avec test en deux périodes, sensibilité locale, scénarios. |
 | 🔎 | **V6** (en cours) | Crédibilité scientifique : recoupement avec airGR (V6.1), 671 bassins CAMELS (V6.2), 36 bassins français avec une pluie GHCN (V6.3), sans changer le moteur. |
 | ❄️ | **V6.4** (moteur 6.0.0) | Module neige **CemaNeige** couplé à GR4J (bandes d'altitude sur la courbe hypsométrique du MNT, calage à 6 paramètres), recoupé avec airGR et validé sur 644 bassins CAMELS. |
+| 🎯 | **V6.5** (en cours) | Calage **global SCE-UA** au choix (la méthode locale reste celle par défaut) et indicateur d'**équifinalité** (jeux quasi optimaux). Validation sur bassins réels à faire. |
 
 ## 🚀 Démarrage
 
@@ -59,7 +60,7 @@ npm run lint     # vérification TypeScript (strict)
 ```
 
 ```bash
-npm test         # tests automatisés (Vitest, 254 tests)
+npm test         # tests automatisés (Vitest, 265 tests)
 ```
 
 > [!TIP]
@@ -73,7 +74,7 @@ npm test         # tests automatisés (Vitest, 254 tests)
 | ⛰️ | **Relief** | Courbe hypsométrique, histogramme, Gravelius, rectangle équivalent. |
 | 🌱 | **Sols** | Occupation du sol procédurale (démonstration), coefficient de ruissellement, simulateur d'urbanisation. |
 | 🌧️ | **Crues** | Méthode rationnelle (Montana, abattement, avertissement hors domaine au-delà de 10 km²), hydrogramme, zones potentiellement inondables (HAND + Manning). |
-| 💧 | **Modèle pluie–débit (GR4J)** | Import de pluie et d'ETP (ou de température, avec ETP d'Oudin), simulation avec bilan hydrique, ❄️ module neige CemaNeige facultatif (si la température est fournie), comparaison au débit observé, calage et contrôle, sensibilité locale, scénarios, exports. |
+| 💧 | **Modèle pluie–débit (GR4J)** | Import de pluie et d'ETP (ou de température, avec ETP d'Oudin), simulation avec bilan hydrique, ❄️ module neige CemaNeige facultatif (si la température est fournie), comparaison au débit observé, calage et contrôle (méthode locale ou globale SCE-UA, indicateur d'équifinalité), sensibilité locale, scénarios, exports. |
 | 📄 | **Rapports** | Rapport A4 (méthode rationnelle) avec choix des chapitres, impression ou PDF, export JSON ; version du moteur indiquée. |
 
 ## 🔬 Méthodes et sources
@@ -84,6 +85,7 @@ npm test         # tests automatisés (Vitest, 254 tests)
 | 🌧️ Crue (démonstration et hypothèses) | Méthode rationnelle, Montana, hydrogramme gamma, Manning | `src/lib/flood.ts`, `reports/audit-v4/VALIDATION_SCIENTIFIQUE.md` |
 | 💧 Pluie–débit | GR4J (Perrin, Michel et Andréassian, 2003), ETP d'Oudin (2005) | `src/lib/models/`, `reports/v5/VALIDATION_MODELES.md` |
 | ❄️ Neige | CemaNeige (Valéry et al., 2014), version airGR, sans hystérésis | `src/lib/models/cemaneige.ts`, `reports/v6/CEMANEIGE.md` |
+| 🎯 Calage | Local : criblage, Hooke–Jeeves, Nelder–Mead ; global : SCE-UA (Duan et al., 1994), graine fixe ; jeux quasi optimaux (à 0,01 du meilleur score) | `src/lib/models/calibration.ts`, `sceua.ts`, `docs/guides/COMPARAISON.md` |
 | 📈 Comparaison | NSE, KGE, RMSE, MAE, biais, PBIAS, référence « régime moyen », test en deux périodes | `reports/v5/COMPARAISON_OBSERVATIONS.md` |
 | 🎚️ Sensibilité | Locale, un facteur à la fois (non probabiliste) | `reports/v5/ANALYSE_SENSIBILITE.md` |
 | 🛰️ Débits observés | Hub'Eau Hydrométrie v2, USGS Water Data OGC API | `reports/v5/SOURCES_DONNEES_HYDROLOGIQUES.md` |
@@ -148,5 +150,5 @@ Les prochaines étapes sont détaillées dans [`CONTEXT.md`](CONTEXT.md) et [`re
 Les principales :
 
 - 🇫🇷 pluie de bassin française SAFRAN sur les 36 bassins de la V6.3 ;
-- 🎯 calage global et étude de l'équifinalité ;
+- 🎯 calage global SCE-UA (V6.5) : validation sur les 644 bassins CAMELS et rapport, comparaison avec `Calibration_Michel` d'airGR ;
 - ⚙️ calage dans un Web Worker, résultats GR4J dans le rapport A4, intégration continue.
