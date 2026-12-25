@@ -6,7 +6,36 @@ Les versions correspondent à `ENGINE_VERSION` (`src/data/provenance.ts`). Cette
 
 La V6 porte sur la crédibilité scientifique. De la V6.1 à la V6.3, le moteur n'est pas modifié (5.0.0) : elles ajoutent des
 scripts de validation, un test de non-régression et des rapports (`reports/v6/`). La V6.4 ajoute le module neige CemaNeige :
-le moteur passe en 6.0.0. Toutes les étapes ci-dessous sont fusionnées dans `main`.
+le moteur passe en 6.0.0. La V6.5 ajoute le calage global SCE-UA, sans changer `ENGINE_VERSION` pour l'instant. Toutes les
+étapes ci-dessous sont fusionnées dans `main`.
+
+### 🎯 V6.5 (en cours) — calage global SCE-UA et équifinalité (PR nouhailler/hydror#11)
+
+- **Ajouté** :
+  - `src/lib/models/sceua.ts` : optimiseur global SCE-UA (Duan, Sorooshian et Gupta, 1992, 1994).
+    - m = 2n + 1 points par complexe, q = n + 1 par sous-complexe, α = 1, β = 2n + 1 ; mutation dans le plus petit hypercube contenant le complexe.
+    - Générateur pseudo-aléatoire mulberry32 à graine fixe : un même calage donne toujours le même résultat.
+    - Arrêt : progrès relatif du meilleur score < 1e-5 sur 10 brassages, population resserrée, ou plafond d'évaluations.
+  - `calibrateGr4j` : option `method: 'sceua'` (avec `seed` et `complexes`, défaut : un complexe par paramètre), dans le même espace
+    transformé et les mêmes bornes que la méthode locale. Plafond : 10 000 évaluations (GR4J seul), 20 000 (avec la neige).
+    **La méthode locale reste la méthode par défaut** ; ses résultats sont inchangés.
+  - Indicateur d'équifinalité (`nearOptimal`), pour les deux méthodes : nombre de jeux évalués à moins de 0,01 du meilleur score et
+    étendue de chaque paramètre parmi eux. Ce n'est pas un intervalle d'incertitude.
+  - Écran GR4J : sélecteur « Locale / Globale (SCE-UA) », ligne de méthode (graine, complexes, brassages, motif d'arrêt), bloc
+    « Équifinalité » ; la note du scénario enregistré après un calage reprend la méthode.
+  - Scripts `gr4j-sceua-echantillon.mts` et `gr4j-sceua-synthese.mts` : méthode locale contre SCE-UA (5 graines) sur l'échantillon
+    CAMELS, reproductibilité, équifinalité, butées.
+  - 11 tests (`sceua.test.ts`) : 265 tests au total.
+- **Vérifié** :
+  - Fonctions d'essai à minimum global connu : Goldstein-Price (5 graines sur 5), Hartmann à 6 dimensions, Rastrigin en dimension 2
+    (au moins 18 graines sur 20).
+  - Débits générés par GR4J avec des paramètres connus : paramètres retrouvés à ±3 % sans point de départ, KGE > 0,999, en
+    1 000 à 3 000 simulations selon le nombre de complexes (2 à 6).
+- **Non fait** :
+  - Exécution des scripts sur les 644 bassins CAMELS, et rapport `reports/v6/CALAGE_GLOBAL.md` : **aucun résultat sur bassin réel**.
+  - Comparaison avec `Calibration_Michel` d'airGR.
+  - Parcours navigateur de l'écran GR4J avec SCE-UA.
+- **Limite** : le calage SCE-UA bloque l'interface quelques secondes (pas encore de Web Worker).
 
 ### ❄️ V6.4 — CemaNeige couplé à GR4J, moteur 6.0.0 (PR nouhailler/hydror#9)
 

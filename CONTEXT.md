@@ -1,6 +1,6 @@
 # 🧭 HydroR — Contexte du projet, travail fait et travail restant
 
-Document de reprise. Il décrit l'état du projet au **23 décembre 2026** : ce qui a été fait, les résultats mesurés, les
+Document de reprise. Il décrit l'état du projet au **25 décembre 2026** : ce qui a été fait, les résultats mesurés, les
 blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre le travail d'une session à l'autre sans rien perdre.
 
 ---
@@ -13,7 +13,9 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
   **CemaNeige** couplé à GR4J.
 - La **V6** porte sur la crédibilité scientifique : recoupement de GR4J avec airGR, 671 bassins américains, 36 bassins français,
   puis CemaNeige, recoupé avec airGR et validé sur 644 bassins.
-- Tout est **fusionné dans `main`** (dernière fusion : PR nouhailler/hydror#9, V6.4, le 23 décembre 2026).
+- La **V6.5** (en cours) ajoute le **calage global SCE-UA** et un indicateur d'équifinalité ; le code est fusionné (PR
+  nouhailler/hydror#11), la validation sur bassins réels reste à faire.
+- Tout est **fusionné dans `main`** (dernière fusion de code : PR nouhailler/hydror#11, V6.5, le 23 décembre 2026).
 - La prochaine étape prioritaire reste la **pluie de bassin française SAFRAN**, bloquée par l'accès réseau à data.gouv.
 
 ## 2. 🗂️ Historique des versions et des PR
@@ -29,6 +31,8 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
 | V6.3 | Bassins français, repli GHCN faute de SAFRAN : 36 bassins, pluie d'une station ou de 2 à 4 stations | nouhailler/hydror#7 | ✅ Fusionnée |
 | Docs | README illustré (badges, icônes, sommaire), ce `CONTEXT.md` réécrit en entier, CHANGELOG découpé par sous-version | nouhailler/hydror#8 | ✅ Fusionnée |
 | V6.4 (moteur 6.0.0) | Module neige CemaNeige couplé à GR4J : moteur, calage à 6 paramètres, intégration à l'écran GR4J, recoupement airGR (écart ≤ 7,7e-7 mm/j), validation sur 644 bassins CAMELS, 254 tests | nouhailler/hydror#9 | ✅ Fusionnée |
+| Docs | V6.4 fusionnée (CONTEXT, CHANGELOG) | nouhailler/hydror#10 | ✅ Fusionnée |
+| V6.5 (en cours) | Calage global SCE-UA (option, la méthode locale reste par défaut), indicateur d'équifinalité, sélecteur dans l'écran GR4J, scripts de validation CAMELS (non exécutés), 265 tests | nouhailler/hydror#11 | ✅ Fusionnée |
 
 Toutes les fusions ont été faites à la demande explicite de l'utilisateur.
 
@@ -44,6 +48,7 @@ Toutes les fusions ont été faites à la demande explicite de l'utilisateur.
 | 💧 GR4J | Formulation airGR, bilan hydrique contrôlé à chaque simulation, ETP d'Oudin, import CSV pluie / ETP ou température (sans comblement des lacunes), forçage synthétique étiqueté | `src/lib/models/gr4j.ts`, `forcing.ts`, `simulation.ts` |
 | ❄️ CemaNeige (V6.4) | Neige degré-jour par bandes d'altitude (1 à 10, sur la courbe hypsométrique du bassin délimité), gradients de Valéry (2010), part solide USACE, version airGR sans hystérésis ; activable si le forçage contient une température ; calage à 6 paramètres ; sensibilité (CNX1, CNX2, T ± 1 °C), scénarios et exports avec la neige | `src/lib/models/cemaneige.ts`, `simulation.ts`, `calibration.ts`, `src/components/model/SnowPanel.tsx` |
 | 📈 Comparaison et calage | NSE, KGE (r, α, β), RMSE, MAE, biais, PBIAS, refusés si données insuffisantes (365 paires, 70 % de couverture) ; référence « régime moyen » ; maximums annuels, volumes, régime ; calage criblage 3⁴ puis Hooke–Jeeves (et Nelder–Mead), test en deux périodes | `src/lib/models/metrics.ts`, `calibration.ts` |
+| 🎯 Calage global (V6.5) | SCE-UA (Duan et al., 1994) en option (`method: 'sceua'`), graine fixe (mulberry32), un complexe par paramètre, arrêt sur stagnation (1e-5 sur 10 brassages), resserrement ou plafond (10 000 évaluations, 20 000 avec la neige) ; jeux quasi optimaux (score à 0,01 du meilleur) pour les deux méthodes ; sélecteur « Locale / Globale (SCE-UA) » et bloc « Équifinalité » dans l'écran GR4J | `src/lib/models/sceua.ts`, `calibration.ts`, `src/components/model/ComparePanels.tsx` |
 | 🎚️ Sensibilité | Locale, un facteur à la fois (paramètres, état initial, pluie, ETP), non probabiliste | `src/lib/models/sensitivity.ts` |
 | 🧪 Scénarios | Enregistrer, dupliquer, recharger, comparer (4 au plus), exporter ; facteurs pluie / ETP étiquetés comme hypothèses | écran GR4J |
 | 🌧️ Crues (V4) | Méthode rationnelle, Montana, abattement, hydrogramme gamma, HAND + Manning, avertissement hors domaine | `src/lib/flood.ts` |
@@ -74,9 +79,11 @@ française (V5, V6.3), il est sous-estimé et plusieurs pluviomètres ne le corr
 ### 3.3 Qualité
 
 - `npm run lint` (tsc strict) : propre.
-- `npm test` : **254 tests** réussis (14 fichiers de test dans `src/__tests__/`), dont `gr4jAirgr.test.ts` (fixture airGR de 89 kB)
+- `npm test` : **265 tests** réussis (15 fichiers de test dans `src/__tests__/`), dont `sceua.test.ts` (V6.5), `gr4jAirgr.test.ts` (fixture airGR de 89 kB)
   et `cemaneigeAirgr.test.ts` (fixture airGR de 128 kB, forçage ERA5-Land et hypsométrie synthétique).
 - `npm run build` : OK. Bundle principal de 622 kB (non découpé par écran).
+- V6.5 : SCE-UA vérifié sur des fonctions d'essai à minimum connu (Goldstein-Price, Hartmann 6, Rastrigin 2D) et sur des débits
+  synthétiques (paramètres retrouvés sans point de départ) ; **pas encore de parcours navigateur** avec SCE-UA.
 - V6.4 : parcours navigateur de l'écran GR4J avec la neige (activation, bandes, simulation, stock tracé, export CSV, sensibilité,
   persistance après rechargement) exécuté hors du dépôt, sans erreur de console.
 - Pas d'intégration continue sur le dépôt. Les 125 parcours navigateur de la V5 (Playwright) ont été exécutés hors du dépôt.
@@ -139,7 +146,14 @@ La liste avec complexité et valeur est aussi dans `reports/v5/ROADMAP_V6.md`. O
    - bassins de montagne **français** (Alpes, Pyrénées) avec SAFRAN, qui fournit pluie et neige séparées ;
    - examiner CNX1 en butée sur 0 (un tiers des bassins) et les 8 bassins à X4 = 20 j ;
    - ne pas activer la neige par défaut sur un bassin sans neige : le modèle à 6 paramètres ne contient pas GR4J seul.
-3. 🎯 **Calage global** (SCE-UA ou départs multiples) et étude de l'équifinalité.
+3. 🎯 **Calage global : code fait en V6.5**, validation à faire.
+   - Exécuter `gr4j-sceua-echantillon.mts` (mode `gr4j`, 5 graines, puis mode `neige`, 3 graines) sur les bassins CAMELS, en
+     4 lots parallèles, puis `gr4j-sceua-synthese.mts` ; écrire `reports/v6/CALAGE_GLOBAL.md` avec les résultats **mesurés** :
+     gain de KGE de calage et de contrôle face à la méthode locale, reproductibilité entre graines, équifinalité, butées.
+   - Prérequis : forçages (`caravan-extraction.py`) et `resultats.json` de `gr4j-echantillon.mts` (V6.2), à régénérer dans
+     chaque nouvel environnement (≈ 3 min de téléchargement, ≈ 10 min de calage local).
+   - Choisir alors s'il faut changer la méthode par défaut et passer `ENGINE_VERSION` en 6.1.0 (non fait : la méthode par défaut
+     est inchangée).
    - Paramètres sur les bornes en V6.2 : X4 = 0,5 j (62 bassins), X2 = ±10 (51), X4 = 20 j (60) ; en V6.3 : X1 = 5 000 mm sur
      l'Essonne.
    - Comparer l'optimum avec `Calibration_Michel` d'airGR ; réexaminer les bornes.
@@ -155,7 +169,7 @@ La liste avec complexité et valeur est aussi dans `reports/v5/ROADMAP_V6.md`. O
 ### 6.2 Robustesse et ergonomie de l'application
 
 - ⚙️ **Calage dans un Web Worker**, avec progression et annulation : l'interface se fige pendant le calage (≈ 1 s pour 10 ans,
-  ≈ 5 s pour 50 ans).
+  ≈ 5 s pour 50 ans en méthode locale ; plusieurs secondes de plus avec SCE-UA, d'où une priorité accrue depuis la V6.5).
 - 📄 **Résultats GR4J dans le rapport A4** (forçage et configuration figés dans le rapport).
 - 🔁 **Réimport** des scénarios (JSON) et des comparaisons : seul l'export existe.
 - 🤖 **Parcours navigateur versionnés** (Playwright, données de test légères) et **intégration continue** (GitHub Actions :
@@ -164,7 +178,8 @@ La liste avec complexité et valeur est aussi dans `reports/v5/ROADMAP_V6.md`. O
 - 🧠 Mesure de la mémoire du navigateur sur plusieurs tuiles et plusieurs machines (facteur 2 à 3 établi sur une seule mesure).
 - ♿ **Accessibilité** (clavier, lecteur d'écran, contrastes) : non testée.
 - 🔢 `ENGINE_VERSION` et `package.json` sont en 6.0.0 depuis la V6.4 ; les changer à nouveau seulement si le moteur change
-  (calage global, hystérésis…).
+  (hystérésis…). La V6.5 ajoute SCE-UA en option sans changer la méthode par défaut : version laissée en 6.0.0, à revoir à la fin de
+  sa validation.
 - ❄️ Écran GR4J : la courbe hypsométrique des bassins de démonstration est celle du relief synthétique ; le module neige y
   reste une démonstration.
 
@@ -186,7 +201,7 @@ La liste avec complexité et valeur est aussi dans `reports/v5/ROADMAP_V6.md`. O
 
 ## 7. 🔧 Reprendre le travail
 
-Branche de développement : `claude/eager-wright-g16q7j` (à jour avec `main`).
+Branche de développement : `claude/epic-sagan-08zuqo` (à jour avec `main`).
 
 ### 7.1 Scripts de validation
 
@@ -204,6 +219,7 @@ Branche de développement : `claude/eager-wright-g16q7j` (à jour avec `main`).
 | `airgr-cemaneige-reference.R`, `airgr-cemaneige-recoupement.mts` | Recoupement de CemaNeige-GR4J avec airGR ; régénère la fixture du test | R, airGR 1.7.9 ; dossier CAMELS de la V6.2 |
 | `gr4j-cemaneige-hypso.mts` | Courbes hypsométriques des bassins CAMELS nivaux (GLO-90, `analyzeDem`) | `copernicus-dem-90m.s3.amazonaws.com` ; ≈ 17 min |
 | `gr4j-cemaneige-echantillon.mts`, `gr4j-cemaneige-synthese.mts` | CemaNeige-GR4J sur l'échantillon CAMELS, 1 ou 5 bandes, et synthèse | Dossier CAMELS de la V6.2 (sans réseau) ; ≈ 20 min pour 644 bassins |
+| `gr4j-sceua-echantillon.mts`, `gr4j-sceua-synthese.mts` | V6.5 : méthode locale contre SCE-UA (plusieurs graines), GR4J seul ou avec la neige, lots parallèles, et synthèse (Markdown, CSV) | Dossier CAMELS de la V6.2 (sans réseau) ; **non encore exécutés** |
 
 Exécution : `npx tsx scripts/validation/<script>.mts <arguments>` (voir l'en-tête de chaque script).
 
@@ -213,6 +229,7 @@ Exécution : `npx tsx scripts/validation/<script>.mts <arguments>` (voir l'en-t�
 - `reports/v5/VALIDATION_MODELES.md` : formulation de GR4J et vérifications.
 - `reports/v5/ROADMAP_V6.md` : feuille de route avec complexité et valeur.
 - `reports/v6/RECOUPEMENT_AIRGR.md`, `ECHANTILLON_ELARGI.md`, `FRANCE_GHCN.md`, `CEMANEIGE.md` : résultats de la V6.
+- `docs/guides/COMPARAISON.md` : utilisation du calage local ou SCE-UA et lecture du bloc « Équifinalité » (V6.5).
 
 ### 7.3 À mettre à jour à chaque étape
 
