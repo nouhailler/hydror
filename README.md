@@ -66,6 +66,9 @@ npm test         # tests automatisés (Vitest, 265 tests)
 > [!TIP]
 > <kbd>Ctrl</kbd>+<kbd>K</kbd> ouvre la palette de commandes.
 
+🌐 **Page de présentation** : `presentation/index.html`, servie sur http://localhost:3000/presentation/ par `npm run dev`
+et construite dans `dist/presentation/` par `npm run build`. Elle renvoie vers l'application (`../`).
+
 ## 🖥️ Écrans
 
 | | Écran | Contenu |
