@@ -17,6 +17,11 @@ export default defineConfig(() => {
     },
     build: {
       rollupOptions: {
+        // Deux pages : l'application (index.html) et la page de présentation (presentation/)
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          presentation: path.resolve(__dirname, 'presentation/index.html'),
+        },
         output: {
           manualChunks: {
             react: ['react', 'react-dom'],

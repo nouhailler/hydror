@@ -9,6 +9,16 @@ scripts de validation, un test de non-régression et des rapports (`reports/v6/`
 le moteur passe en 6.0.0. La V6.5 ajoute le calage global SCE-UA, sans changer `ENGINE_VERSION` pour l'instant. Toutes les
 étapes ci-dessous sont fusionnées dans `main`.
 
+### 🌐 Page de présentation
+
+- **Ajouté** : `presentation/index.html` et `presentation/style.css`, page de présentation statique (mêmes polices et teintes
+  que l'application) : principes, écrans illustrés par des captures de bassins de démonstration synthétiques, sources et
+  méthodes, résultats de validation mesurés (V5 à V6.5), limites, démarrage. Deuxième entrée du build Vite
+  (`dist/presentation/`).
+- **Corrigé** : description de `index.html` (aperçus de lien), qui citait une occupation du sol CORINE absente de
+  l'application ; elle mentionne désormais les débits observés, GR4J et CemaNeige.
+- **Non fait** : aucune mise en ligne (GitHub Pages n'est pas activé sur le dépôt).
+
 ### 🎯 V6.5 (en cours) — calage global SCE-UA et équifinalité (PR nouhailler/hydror#11)
 
 - **Ajouté** :
