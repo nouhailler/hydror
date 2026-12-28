@@ -48,7 +48,7 @@ npm install
 ```
 
 ```bash
-npm run dev      # http://localhost:3000
+npm run dev      # présentation : http://localhost:3000/ · application : http://localhost:3000/app/
 ```
 
 ```bash
@@ -66,8 +66,10 @@ npm test         # tests automatisés (Vitest, 265 tests)
 > [!TIP]
 > <kbd>Ctrl</kbd>+<kbd>K</kbd> ouvre la palette de commandes.
 
-🌐 **Page de présentation** : `presentation/index.html`, servie sur http://localhost:3000/presentation/ par `npm run dev`
-et construite dans `dist/presentation/` par `npm run build`. Elle renvoie vers l'application (`../`).
+🌐 **Site** : la page de présentation est à la racine (`index.html`, `presentation/`), l'application dans `app/`. Le build
+utilise des chemins relatifs et se publie tel quel sur GitHub Pages, dans un sous-dossier ou sur un domaine personnalisé :
+voir [Publication sur GitHub Pages](docs/guides/PUBLICATION.md). Une fois Pages activé, le site sera à l'adresse
+https://nouhailler.github.io/hydror/.
 
 ## 🖥️ Écrans
 
@@ -120,6 +122,7 @@ Tous ces résultats ont été **mesurés**. Le protocole est le même partout : 
 - 🗻 [Importer un MNT](docs/guides/IMPORT_MNT.md)
 - 📡 [Stations hydrométriques et débits observés](docs/guides/STATIONS.md)
 - 💧 [Simulation GR4J, comparaison, calage, sensibilité, scénarios](docs/guides/COMPARAISON.md)
+- 🌐 [Publication sur GitHub Pages et nom de domaine](docs/guides/PUBLICATION.md)
 - 🏗️ [Architecture](docs/ARCHITECTURE.md)
 - 📝 [Journal des versions](CHANGELOG.md)
 - 🧭 [Contexte du projet et travail restant](CONTEXT.md)
@@ -154,4 +157,4 @@ Les principales :
 
 - 🇫🇷 pluie de bassin française SAFRAN sur les 36 bassins de la V6.3 ;
 - 🎯 calage global SCE-UA (V6.5) : validation sur les 644 bassins CAMELS et rapport, comparaison avec `Calibration_Michel` d'airGR ;
-- ⚙️ calage dans un Web Worker, résultats GR4J dans le rapport A4, intégration continue.
+- ⚙️ calage dans un Web Worker, résultats GR4J dans le rapport A4, parcours navigateur versionnés.

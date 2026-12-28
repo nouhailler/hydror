@@ -5,6 +5,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Chemins relatifs : le même build fonctionne à la racine d'un domaine comme dans un
+    // sous-dossier (https://nouhailler.github.io/hydror/ sur GitHub Pages)
+    base: './',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
@@ -17,10 +20,10 @@ export default defineConfig(() => {
     },
     build: {
       rollupOptions: {
-        // Deux pages : l'application (index.html) et la page de présentation (presentation/)
+        // Deux pages : la présentation (index.html, racine du site) et l'application (app/)
         input: {
-          main: path.resolve(__dirname, 'index.html'),
-          presentation: path.resolve(__dirname, 'presentation/index.html'),
+          presentation: path.resolve(__dirname, 'index.html'),
+          app: path.resolve(__dirname, 'app/index.html'),
         },
         output: {
           manualChunks: {

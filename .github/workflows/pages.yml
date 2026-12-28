@@ -1,0 +1,58 @@
+# Vérification et publication sur GitHub Pages.
+#
+# - À chaque pull request : vérification TypeScript, tests et build (aucune publication).
+# - À chaque fusion sur main (ou lancement manuel) : mêmes vérifications, puis publication de dist/
+#   sur GitHub Pages : présentation à la racine, application dans app/.
+#
+# Prérequis, une seule fois : Settings → Pages → Build and deployment → Source : « GitHub Actions ».
+# Sans ce réglage, l'étape de publication échoue (la vérification, elle, passe).
+name: Vérification et publication
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Une seule publication à la fois ; une publication en cours n'est pas annulée.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verifier:
+    name: Vérifier et construire
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Préparer le site à publier
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  publier:
+    name: Publier sur GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verifier
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v5

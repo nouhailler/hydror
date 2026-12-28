@@ -86,7 +86,8 @@ française (V5, V6.3), il est sous-estimé et plusieurs pluviomètres ne le corr
   synthétiques (paramètres retrouvés sans point de départ) ; **pas encore de parcours navigateur** avec SCE-UA.
 - V6.4 : parcours navigateur de l'écran GR4J avec la neige (activation, bandes, simulation, stock tracé, export CSV, sensibilité,
   persistance après rechargement) exécuté hors du dépôt, sans erreur de console.
-- Pas d'intégration continue sur le dépôt. Les 125 parcours navigateur de la V5 (Playwright) ont été exécutés hors du dépôt.
+- Intégration continue depuis la publication sur GitHub Pages (`.github/workflows/pages.yml`) : lint, tests et build à chaque PR,
+  puis publication à chaque fusion sur `main`. Les 125 parcours navigateur de la V5 (Playwright) ont été exécutés hors du dépôt.
 
 ## 4. 🚧 Blocages et contraintes connus
 
@@ -170,9 +171,11 @@ La liste avec complexité et valeur est aussi dans `reports/v5/ROADMAP_V6.md`. O
 
 - ⚙️ **Calage dans un Web Worker**, avec progression et annulation : l'interface se fige pendant le calage (≈ 1 s pour 10 ans,
   ≈ 5 s pour 50 ans en méthode locale ; plusieurs secondes de plus avec SCE-UA, d'où une priorité accrue depuis la V6.5).
+- 🌐 **Activer GitHub Pages** (*Settings → Pages → Source : GitHub Actions*, à faire par le propriétaire), puis vérifier le
+  site publié (débits Hub'Eau et USGS depuis le navigateur) ; domaine personnalisé facultatif (`docs/guides/PUBLICATION.md`).
 - 📄 **Résultats GR4J dans le rapport A4** (forçage et configuration figés dans le rapport).
 - 🔁 **Réimport** des scénarios (JSON) et des comparaisons : seul l'export existe.
-- 🤖 **Parcours navigateur versionnés** (Playwright, données de test légères) et **intégration continue** (GitHub Actions :
+- 🤖 **Parcours navigateur versionnés** (Playwright, données de test légères), à ajouter à l'intégration continue existante (GitHub Actions :
   lint, tests, build).
 - 📦 **Découpage du bundle** par écran (import dynamique) : bundle principal de 605 kB.
 - 🧠 Mesure de la mémoire du navigateur sur plusieurs tuiles et plusieurs machines (facteur 2 à 3 établi sur une seule mesure).
