@@ -2,13 +2,15 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {pwaPlugin} from './vite-plugins/pwa';
 
 export default defineConfig(() => {
   return {
     // Chemins relatifs : le même build fonctionne à la racine d'un domaine comme dans un
     // sous-dossier (https://nouhailler.github.io/hydror/ sur GitHub Pages)
     base: './',
-    plugins: [react(), tailwindcss()],
+    // pwaPlugin : service worker de l'application (app/sw.js), généré à la fin du build
+    plugins: [react(), tailwindcss(), pwaPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

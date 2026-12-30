@@ -1,6 +1,6 @@
 # 🧭 HydroR — Contexte du projet, travail fait et travail restant
 
-Document de reprise. Il décrit l'état du projet au **25 décembre 2026** : ce qui a été fait, les résultats mesurés, les
+Document de reprise. Il décrit l'état du projet au **30 décembre 2026** : ce qui a été fait, les résultats mesurés, les
 blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre le travail d'une session à l'autre sans rien perdre.
 
 ---
@@ -16,6 +16,8 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
 - La **V6.5** (en cours) ajoute le **calage global SCE-UA** et un indicateur d'équifinalité ; le code est fusionné (PR
   nouhailler/hydror#11), la validation sur bassins réels reste à faire.
 - Tout est **fusionné dans `main`** (dernière fusion de code : PR nouhailler/hydror#11, V6.5, le 23 décembre 2026).
+- Le site est **publié sur GitHub Pages** (https://nouhailler.github.io/hydror/, PR nouhailler/hydror#14) : présentation à la
+  racine, application dans `app/`, **installable et utilisable hors ligne** (PWA).
 - La prochaine étape prioritaire reste la **pluie de bassin française SAFRAN**, bloquée par l'accès réseau à data.gouv.
 
 ## 2. 🗂️ Historique des versions et des PR
@@ -33,6 +35,10 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
 | V6.4 (moteur 6.0.0) | Module neige CemaNeige couplé à GR4J : moteur, calage à 6 paramètres, intégration à l'écran GR4J, recoupement airGR (écart ≤ 7,7e-7 mm/j), validation sur 644 bassins CAMELS, 254 tests | nouhailler/hydror#9 | ✅ Fusionnée |
 | Docs | V6.4 fusionnée (CONTEXT, CHANGELOG) | nouhailler/hydror#10 | ✅ Fusionnée |
 | V6.5 (en cours) | Calage global SCE-UA (option, la méthode locale reste par défaut), indicateur d'équifinalité, sélecteur dans l'écran GR4J, scripts de validation CAMELS (non exécutés), 265 tests | nouhailler/hydror#11 | ✅ Fusionnée |
+| Docs | V6.5 dans README, CONTEXT, CHANGELOG | nouhailler/hydror#12 | ✅ Fusionnée |
+| Site | Page de présentation (captures du bassin de démonstration, chiffres de validation mesurés) | nouhailler/hydror#13 | ✅ Fusionnée |
+| Site | Publication sur GitHub Pages : présentation à la racine, application dans `app/`, chemins relatifs, workflow de vérification et de publication (première intégration continue) | nouhailler/hydror#14 | ✅ Fusionnée, publiée |
+| Site | Application installable (PWA) : manifeste, icônes, service worker généré au build, hors ligne, annonce de nouvelle version, 272 tests | nouhailler/hydror#15 | ✅ Fusionnée |
 
 Toutes les fusions ont été faites à la demande explicite de l'utilisateur.
 
@@ -79,7 +85,7 @@ française (V5, V6.3), il est sous-estimé et plusieurs pluviomètres ne le corr
 ### 3.3 Qualité
 
 - `npm run lint` (tsc strict) : propre.
-- `npm test` : **265 tests** réussis (15 fichiers de test dans `src/__tests__/`), dont `sceua.test.ts` (V6.5), `gr4jAirgr.test.ts` (fixture airGR de 89 kB)
+- `npm test` : **272 tests** réussis (16 fichiers de test dans `src/__tests__/`), dont `pwa.test.ts`, `sceua.test.ts` (V6.5), `gr4jAirgr.test.ts` (fixture airGR de 89 kB)
   et `cemaneigeAirgr.test.ts` (fixture airGR de 128 kB, forçage ERA5-Land et hypsométrie synthétique).
 - `npm run build` : OK. Bundle principal de 622 kB (non découpé par écran).
 - V6.5 : SCE-UA vérifié sur des fonctions d'essai à minimum connu (Goldstein-Price, Hartmann 6, Rastrigin 2D) et sur des débits
@@ -171,8 +177,8 @@ La liste avec complexité et valeur est aussi dans `reports/v5/ROADMAP_V6.md`. O
 
 - ⚙️ **Calage dans un Web Worker**, avec progression et annulation : l'interface se fige pendant le calage (≈ 1 s pour 10 ans,
   ≈ 5 s pour 50 ans en méthode locale ; plusieurs secondes de plus avec SCE-UA, d'où une priorité accrue depuis la V6.5).
-- 🌐 **Activer GitHub Pages** (*Settings → Pages → Source : GitHub Actions*, à faire par le propriétaire), puis vérifier le
-  site publié (débits Hub'Eau et USGS depuis le navigateur) ; domaine personnalisé facultatif (`docs/guides/PUBLICATION.md`).
+- 💻 **Installer l'application sur un vrai poste** (Chrome ou Edge, Safari) et vérifier le hors-ligne après installation ;
+  seul un navigateur sans interface l'a vérifié. Domaine personnalisé facultatif (`docs/guides/PUBLICATION.md`).
 - 📄 **Résultats GR4J dans le rapport A4** (forçage et configuration figés dans le rapport).
 - 🔁 **Réimport** des scénarios (JSON) et des comparaisons : seul l'export existe.
 - 🤖 **Parcours navigateur versionnés** (Playwright, données de test légères), à ajouter à l'intégration continue existante (GitHub Actions :
@@ -191,6 +197,8 @@ La liste avec complexité et valeur est aussi dans `reports/v5/ROADMAP_V6.md`. O
 - 🧩 Mosaïque de tuiles MNT (le plafond de cellules reste nécessaire).
 - 🌿 Sous-bassins (plusieurs exutoires, bilans par sous-bassin).
 - 🌐 Autres producteurs de débits (Europe, Canada), API publiques sans clé.
+- 📦 Paquet de bureau (`.deb`, `.AppImage`, Tauri) : seulement si l'application installable (PWA) ne suffit pas (poste géré
+  par `apt`, accès direct aux fichiers). Le moteur web de Linux (WebKitGTK) imposerait de refaire les parcours navigateur.
 - ⏱️ Débits instantanés et hauteurs (Hub'Eau temps réel) : demanderait un pas horaire ; hors objet tant que HydroR ne fait pas
   d'alerte.
 - 🌧️ Scénarios d'épisodes (pluie de projet injectée dans un forçage), en séparant strictement hypothèse et observation.

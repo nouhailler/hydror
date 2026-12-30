@@ -9,6 +9,26 @@ scripts de validation, un test de non-régression et des rapports (`reports/v6/`
 le moteur passe en 6.0.0. La V6.5 ajoute le calage global SCE-UA, sans changer `ENGINE_VERSION` pour l'instant. Toutes les
 étapes ci-dessous sont fusionnées dans `main`.
 
+### 💻 Application installable (PWA)
+
+- **Ajouté** :
+  - HydroSphere s'installe comme application depuis Chrome, Edge et navigateurs dérivés (bouton « Installer » en bas
+    de la barre latérale), depuis Safari (« Sur l'écran d'accueil », « Ajouter au Dock ») ou Chrome sur Android.
+  - Fonctionnement **hors ligne** après une première ouverture : service worker `app/sw.js`, généré au build par
+    `vite-plugins/pwa.ts` (sans dépendance), qui garde la page, les scripts (Web Worker d'import et décodeurs GeoTIFF
+    compris), les styles, les polices latines, le manifeste et les icônes.
+  - Manifeste `public/app/manifest.webmanifest` et icônes tirées du logo (`public/app/icons/`).
+  - Annonce d'une nouvelle version, appliquée après fermeture de toutes les fenêtres.
+  - `docs/guides/INSTALLATION.md` ; 7 tests (`pwa.test.ts`), 272 au total.
+- **Modifié** : page de présentation (« Installable, utilisable hors ligne ») ; `docs/guides/PUBLICATION.md` (vérification
+  du site publié, Hub'Eau et USGS compris).
+- **Vérifié** (Chromium, build servi sous `/hydror/` comme sur GitHub Pages) : aucune erreur d'installabilité dans le
+  manifeste ; 27 fichiers en cache ; hors ligne, rechargement de l'application, simulation GR4J et import d'un MNT
+  GeoTIFF par le Web Worker ; annonce d'une nouvelle version ; bouton « Installer » (proposition du navigateur simulée,
+  le navigateur sans interface ne la déclenche pas).
+- **Non vérifié** : installation réelle sur un poste (Chrome, Edge, Safari), Firefox et Safari en général.
+- **Non fait** : paquet de bureau (`.deb`, Tauri) ; à envisager seulement si un besoin apparaît.
+
 ### 🌐 Publication sur GitHub Pages
 
 - **Ajouté** :
@@ -23,8 +43,8 @@ le moteur passe en 6.0.0. La V6.5 ajoute le calage global SCE-UA, sans changer `
     racine d'un domaine.
 - **Vérifié** : build servi sous `/hydror/` comme sur GitHub Pages : présentation, application, simulation GR4J et import
   d'un MNT GeoTIFF par le Web Worker, sans erreur ni ressource manquante.
-- **Non fait** : activation de Pages dans les réglages du dépôt (à faire par le propriétaire) ; débits Hub'Eau et USGS
-  non vérifiés depuis le site publié.
+- **Publié** le 30 décembre 2026 (PR nouhailler/hydror#14) sur https://nouhailler.github.io/hydror/ ; vérifié depuis le
+  site publié : présentation, application, GR4J, réponses de Hub'Eau et de l'USGS au navigateur.
 
 ### 🌐 Page de présentation
 

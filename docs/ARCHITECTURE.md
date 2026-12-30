@@ -2,7 +2,8 @@
 
 HydroR est une application **local-first** : React 19, TypeScript strict, Vite 6 et Tailwind 4.
 Tous les calculs sont faits dans le navigateur. Il n'y a ni serveur applicatif, ni compte, ni base distante. Les seuls
-appels réseau sont facultatifs et vont aux API publiques Hub'Eau et USGS. L'application reste utilisable hors ligne à partir du cache local.
+appels réseau sont facultatifs et vont aux API publiques Hub'Eau et USGS. L'application s'installe comme une application web (PWA) et reste utilisable hors ligne : le service worker garde
+ses fichiers, IndexedDB garde les données (voir « Application installable » ci-dessous).
 
 ## Couches
 
@@ -17,7 +18,8 @@ src/
 │   │                    sensibilité, scénarios ; module neige CemaNeige (cemaneige.ts, V6.4)
 │   ├── export.ts        Exports (SVG, PNG, GeoJSON, CSV, JSON) avec provenance
 │   ├── reportData.ts    Données des rapports A4, recalculées de façon déterministe
-│   └── render.ts        Rendus raster et courbes de niveau
+│   ├── render.ts        Rendus raster et courbes de niveau
+│   └── pwa.ts           Application installable : service worker, bouton « Installer », nouvelle version
 ├── data/                Bassins de démonstration, catalogue de provenance, ENGINE_VERSION
 ├── state/               Contextes React : AppState (bassin, couches, rapports), ObsState (stations),
 │                        ModelState (GR4J, comparaison, calage, sensibilité, scénarios)
@@ -56,6 +58,18 @@ numérique sur les bassins de démonstration est identique à celle de la V4.
 | IndexedDB `hydrosphere`, version 3 | `defs` (définitions des MNT importés), `grids` (altitudes analysées), `obs` (séries observées en cache), `models` (enregistrement `model\|<bassin>` : forçage, configuration GR4J et scénarios) |
 
 Supprimer un MNT supprime aussi sa grille, son enregistrement de modèle (scénarios compris) et ses rapports.
+
+## Application installable (PWA)
+
+| Élément | Rôle |
+|---|---|
+| `public/app/manifest.webmanifest`, `public/app/icons/` | Nom, icônes (192 et 512 px, version « maskable »), affichage en fenêtre, portée `app/` |
+| `vite-plugins/pwa.ts` | Plugin Vite sans dépendance : à la fin du build, écrit `dist/app/sw.js` avec la liste des fichiers de l'application et un nom de cache (`hydror-app-<empreinte>`) qui change avec elle |
+| `dist/app/sw.js` | Garde les fichiers à l'installation ; sert la page et les fichiers depuis le cache ; laisse passer au réseau les requêtes vers d'autres sites (Hub'Eau, USGS) ; supprime les anciens caches à l'activation |
+| `src/lib/pwa.ts` | Enregistre le service worker (production seulement), intercepte la proposition d'installation, annonce une nouvelle version |
+
+Une nouvelle version n'est activée qu'après fermeture de toutes les fenêtres (pas de `skipWaiting`) : une page ouverte
+garde des scripts cohérents avec son cache. Aucune donnée n'est mise dans le cache du service worker.
 
 ## Dépendances ajoutées en V5
 

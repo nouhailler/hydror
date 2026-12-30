@@ -60,7 +60,7 @@ npm run lint     # vérification TypeScript (strict)
 ```
 
 ```bash
-npm test         # tests automatisés (Vitest, 265 tests)
+npm test         # tests automatisés (Vitest, 272 tests)
 ```
 
 > [!TIP]
@@ -68,8 +68,11 @@ npm test         # tests automatisés (Vitest, 265 tests)
 
 🌐 **Site** : la page de présentation est à la racine (`index.html`, `presentation/`), l'application dans `app/`. Le build
 utilise des chemins relatifs et se publie tel quel sur GitHub Pages, dans un sous-dossier ou sur un domaine personnalisé :
-voir [Publication sur GitHub Pages](docs/guides/PUBLICATION.md). Une fois Pages activé, le site sera à l'adresse
-https://nouhailler.github.io/hydror/.
+voir [Publication sur GitHub Pages](docs/guides/PUBLICATION.md). Le site est publié sur https://nouhailler.github.io/hydror/.
+
+💻 **Application installable** : depuis Chrome ou Edge, le bouton « Installer » de la barre latérale ajoute HydroSphere aux
+applications de l'ordinateur (fenêtre à part, utilisable hors ligne, mises à jour automatiques) : voir
+[Installer HydroSphere](docs/guides/INSTALLATION.md).
 
 ## 🖥️ Écrans
 
@@ -122,6 +125,7 @@ Tous ces résultats ont été **mesurés**. Le protocole est le même partout : 
 - 🗻 [Importer un MNT](docs/guides/IMPORT_MNT.md)
 - 📡 [Stations hydrométriques et débits observés](docs/guides/STATIONS.md)
 - 💧 [Simulation GR4J, comparaison, calage, sensibilité, scénarios](docs/guides/COMPARAISON.md)
+- 💻 [Installer HydroSphere sur son ordinateur, hors ligne](docs/guides/INSTALLATION.md)
 - 🌐 [Publication sur GitHub Pages et nom de domaine](docs/guides/PUBLICATION.md)
 - 🏗️ [Architecture](docs/ARCHITECTURE.md)
 - 📝 [Journal des versions](CHANGELOG.md)
