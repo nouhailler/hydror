@@ -9,6 +9,11 @@ scripts de validation, un test de non-régression et des rapports (`reports/v6/`
 le moteur passe en 6.0.0. La V6.5 ajoute le calage global SCE-UA, sans changer `ENGINE_VERSION` pour l'instant. Toutes les
 étapes ci-dessous sont fusionnées dans `main`.
 
+### 🎬 Vidéo de présentation
+
+- **Ajouté** : la page de présentation intègre la vidéo YouTube d'HydroR (section « En vidéo », lien « Vidéo » dans
+  l'en-tête), chargée à la demande (`loading="lazy"`), avec une mention signalant que le lecteur vient de YouTube.
+
 ### 💻 Application installable (PWA)
 
 - **Ajouté** :
