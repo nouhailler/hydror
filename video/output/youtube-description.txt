@@ -1,0 +1,27 @@
+Tutoriel pour débutants : découvrez HydroR (aussi appelé HydroSphere), une application web d’analyse de bassins versants qui fonctionne entièrement dans le navigateur, sans compte ni serveur de calcul.
+
+Au programme : choisir un bassin, lire la carte et le réseau hydrographique (ordres de Strahler), passer en vue 3D, interpréter la courbe hypsométrique, tester l’effet de l’urbanisation sur le ruissellement, estimer une crue de période de retour 10 ou 100 ans, simuler des débits journaliers avec le modèle GR4J, enregistrer un scénario, puis produire un rapport A4 conservé localement.
+
+⚠️ À savoir avant de regarder
+• La démonstration a été filmée sur une version locale de l’application (le même code que le site en ligne), avec les bassins de démonstration intégrés.
+• Ces bassins, leur relief, leur occupation du sol, les stations et la télémétrie sont synthétiques ou simulés : aucune donnée réelle n’est montrée.
+• Le forçage météo utilisé pour GR4J est un forçage synthétique de démonstration, sans observation.
+• HydroR est un outil pédagogique et exploratoire : il ne convient ni à une étude réglementaire, ni à l’alerte aux crues, ni à une décision de sécurité.
+• Non montré dans la vidéo : l’import d’un vrai modèle numérique de terrain (GeoTIFF), les stations hydrométriques réelles, la comparaison aux débits observés et le calage automatique.
+
+Chapitres
+00:00 Introduction
+00:26 Présentation d’HydroR
+01:17 Découverte de l’interface
+02:44 Fonctionnalités principales
+04:53 Fonctionnalités avancées
+07:34 Exemple pratique
+09:14 Conclusion
+
+Liens
+• Code source et documentation : https://github.com/nouhailler/hydror
+• Application en ligne : https://nouhailler.github.io/hydror/
+
+Voix de synthèse (Piper, voix française « siwis »). Sous-titres français disponibles.
+
+#HydroR #Hydrologie #BassinVersant #GR4J

@@ -1,0 +1,10 @@
+Nouveau tutoriel (≈ 10 min, en français) : découvrir HydroR, une application web qui analyse un bassin versant directement dans le navigateur.
+
+Carte et réseau hydrographique, vue 3D, courbe hypsométrique, effet de l’urbanisation, crue T10/T100, modèle GR4J, puis rapport A4, le tout sur des bassins de démonstration synthétiques.
+
+Outil pédagogique, pas pour l’alerte ni le réglementaire.
+
+▶️ Application : https://nouhailler.github.io/hydror/
+💻 Code : https://github.com/nouhailler/hydror
+
+#HydroR #Hydrologie #BassinVersant #GR4J

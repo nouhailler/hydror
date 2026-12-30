@@ -1,0 +1,5 @@
+Hashtags :
+#HydroR #Hydrologie #BassinVersant #GR4J
+
+Mots-clés :
+HydroR, HydroSphere, hydrologie, bassin versant, tutoriel débutant, modèle GR4J, pluie-débit, courbe hypsométrique, ordre de Strahler, imperméabilisation, période de retour, crue centennale, application web, navigateur, local-first

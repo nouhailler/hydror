@@ -1,0 +1,6 @@
+📌 Merci d’avoir regardé ! Rappel : tout ce que vous voyez dans la vidéo repose sur les bassins de démonstration synthétiques intégrés à HydroR, filmés sur une version locale de l’application. Aucune donnée réelle n’est utilisée, et l’outil n’est pas destiné aux études réglementaires ni à l’alerte aux crues.
+
+Pour essayer : https://nouhailler.github.io/hydror/
+Code source et documentation : https://github.com/nouhailler/hydror
+
+Quelle étape aimeriez-vous voir détaillée dans une prochaine vidéo : l’import d’un vrai modèle numérique de terrain, le modèle GR4J ou les rapports ?
