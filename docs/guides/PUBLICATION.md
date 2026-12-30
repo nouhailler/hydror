@@ -64,10 +64,25 @@ Le domaine s'achète chez un registraire ; GitHub ne facture rien pour l'utilise
 
 Aucune modification du code n'est nécessaire : les chemins relatifs fonctionnent aussi à la racine du domaine.
 
-## Points à vérifier après la première publication
+## Vérifié après la première publication (30 décembre 2026)
 
-- Les débits observés (Hub'Eau, USGS) sont demandés directement par le navigateur ; ils fonctionnent en local, mais
-  n'ont **pas encore été vérifiés depuis le site publié**.
+- Pages activé, publication réussie à la fusion de la PR nouhailler/hydror#14.
+- Dans un navigateur (Chromium), sur https://nouhailler.github.io/hydror/ : présentation, lien vers l'application,
+  simulation GR4J sur le forçage synthétique, sans erreur de console ni ressource manquante.
+- Depuis la page publiée, les API de débits répondent au navigateur : Hub'Eau (référentiel des stations) et USGS
+  (OGC API, `monitoring-locations`), statut 200 toutes les deux. Le site ne contacte aucun autre hôte.
+
+## Stockage partagé
+
+- Sur `nouhailler.github.io`, toutes les pages de projet du compte partagent le même stockage local du navigateur
+  (localStorage, IndexedDB, cache du service worker). Les clés d'HydroR sont préfixées `hydrosphere` et ses caches
+  `hydror-app-` ; un domaine personnalisé sépare complètement ce stockage.
+
+## Application installable
+
+Le build écrit aussi `app/sw.js` (service worker) ; `app/manifest.webmanifest` et `app/icons/` viennent de
+`public/app/`. GitHub Pages sert le site en HTTPS, condition de l'installation et du hors-ligne. Fonctionnement et
+limites : [Installer HydroSphere](INSTALLATION.md).
 - Sur `nouhailler.github.io`, toutes les pages de projet du compte partagent le même stockage local du navigateur
   (localStorage, IndexedDB). Les clés d'HydroR sont préfixées `hydrosphere` ; un domaine personnalisé sépare complètement ce stockage.
 

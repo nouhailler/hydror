@@ -4,6 +4,10 @@ import App from './App.tsx';
 import './index.css';
 import {getBasinDefinition} from './data/basins';
 import {ensureImportedTerrain, loadImportedRegistry} from './lib/dem/importedBasins';
+import {setupPwa} from './lib/pwa';
+
+// Application installable : service worker (production) et proposition d'installation
+setupPwa();
 
 /**
  * Démarrage : les fiches des MNT importés sont lues dans le stockage local

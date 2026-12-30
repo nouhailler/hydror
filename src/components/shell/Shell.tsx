@@ -7,6 +7,7 @@ import {
   ChevronDown,
   CircleAlert,
   CircleCheck,
+  Download,
   FileText,
   FileUp,
   Globe2,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
 import { ENGINE_VERSION } from '../../data/provenance';
+import { canInstall, onInstallAvailabilityChange, onUpdateReady, promptInstall } from '../../lib/pwa';
 import { BasinDefinition, ScreenType } from '../../types';
 import { cx, fmt, Kbd } from '../ui/ui';
 
@@ -46,6 +48,37 @@ export function Logo({ size = 40 }: { size?: number }) {
       </svg>
     </div>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Application installable (PWA)
+// ---------------------------------------------------------------------------
+/** Bouton « Installer », visible seulement quand le navigateur propose l'installation (Chrome, Edge). */
+function InstallButton() {
+  const [available, setAvailable] = useState(canInstall);
+  useEffect(() => onInstallAvailabilityChange(() => setAvailable(canInstall())), []);
+  if (!available) return null;
+  return (
+    <button
+      onClick={() => void promptInstall()}
+      data-testid="pwa-install"
+      title="Installer HydroSphere comme application sur cet ordinateur (fenêtre dédiée, utilisable hors ligne)"
+      className="w-[64px] py-2 rounded-2xl flex flex-col items-center gap-1 text-ink-400 hover:text-cyan-200 hover:bg-white/[0.04] transition-colors"
+    >
+      <Download className="w-[19px] h-[19px]" />
+      <span className="text-[10.5px] font-medium">Installer</span>
+    </button>
+  );
+}
+
+/** Annonce, une fois, qu'une nouvelle version publiée est prête. */
+function UpdateNotice() {
+  const { notify } = useAppState();
+  useEffect(
+    () => onUpdateReady(() => notify('Nouvelle version d’HydroSphere téléchargée : elle s’appliquera à la prochaine ouverture, après fermeture de toutes ses fenêtres.', 'info')),
+    [notify],
+  );
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -95,7 +128,12 @@ export function Sidebar() {
           </button>
         );
       })}
-      <div className="mt-auto text-[10px] font-mono text-ink-600" title="Version du moteur de calcul">v{ENGINE_VERSION}</div>
+      <div className="mt-auto flex flex-col items-center gap-3">
+        <InstallButton />
+        <div className="text-[10px] font-mono text-ink-600" title="Version du moteur de calcul">
+          v{ENGINE_VERSION}
+        </div>
+      </div>
     </nav>
   );
 }
@@ -345,26 +383,29 @@ export function Toasts() {
     error: <CircleAlert className="w-4 h-4 text-rose-300" />,
   };
   return (
-    <div className="fixed z-[60] bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 flex flex-col gap-2 items-center pointer-events-none w-[min(92vw,440px)]">
-      <AnimatePresence>
-        {toasts.map((t) => (
-          <motion.div
-            key={t.id}
-            layout
-            initial={{ opacity: 0, y: 16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-            className="pointer-events-auto glass rounded-2xl pl-3.5 pr-2 py-2.5 flex items-center gap-3 text-sm text-ink-100 w-full"
-            role="status"
-          >
-            {icons[t.tone]}
-            <span className="flex-1">{t.message}</span>
-            <button onClick={() => dismissToast(t.id)} className="text-ink-400 hover:text-white p-1" aria-label="Fermer la notification">
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </motion.div>
-        ))}
-      </AnimatePresence>
-    </div>
+    <>
+      <UpdateNotice />
+      <div className="fixed z-[60] bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 flex flex-col gap-2 items-center pointer-events-none w-[min(92vw,440px)]">
+        <AnimatePresence>
+          {toasts.map((t) => (
+            <motion.div
+              key={t.id}
+              layout
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.96 }}
+              className="pointer-events-auto glass rounded-2xl pl-3.5 pr-2 py-2.5 flex items-center gap-3 text-sm text-ink-100 w-full"
+              role="status"
+            >
+              {icons[t.tone]}
+              <span className="flex-1">{t.message}</span>
+              <button onClick={() => dismissToast(t.id)} className="text-ink-400 hover:text-white p-1" aria-label="Fermer la notification">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+    </>
   );
 }
