@@ -9,12 +9,29 @@ scripts de validation, un test de non-régression et des rapports (`reports/v6/`
 le moteur passe en 6.0.0. La V6.5 ajoute le calage global SCE-UA, sans changer `ENGINE_VERSION` pour l'instant. Toutes les
 étapes ci-dessous sont fusionnées dans `main`.
 
+### 🌐 Publication sur GitHub Pages
+
+- **Ajouté** :
+  - `.github/workflows/pages.yml` : à chaque pull request, `npm ci`, vérification TypeScript, tests et build ; à chaque
+    fusion sur `main`, les mêmes vérifications puis la publication de `dist/` sur GitHub Pages. C'est la première
+    intégration continue du dépôt.
+  - `docs/guides/PUBLICATION.md` : activation de Pages, coût et limites, nom de domaine personnalisé.
+- **Modifié** :
+  - La page de présentation passe à la racine (`index.html`) ; l'application passe dans `app/` (`app/index.html`).
+    En local : présentation sur http://localhost:3000/, application sur http://localhost:3000/app/.
+  - `vite.config.ts` : `base: './'` (chemins relatifs) ; le même build fonctionne dans `…github.io/hydror/` comme à la
+    racine d'un domaine.
+- **Vérifié** : build servi sous `/hydror/` comme sur GitHub Pages : présentation, application, simulation GR4J et import
+  d'un MNT GeoTIFF par le Web Worker, sans erreur ni ressource manquante.
+- **Non fait** : activation de Pages dans les réglages du dépôt (à faire par le propriétaire) ; débits Hub'Eau et USGS
+  non vérifiés depuis le site publié.
+
 ### 🌐 Page de présentation
 
 - **Ajouté** : `presentation/index.html` et `presentation/style.css`, page de présentation statique (mêmes polices et teintes
   que l'application) : principes, écrans illustrés par des captures de bassins de démonstration synthétiques, sources et
   méthodes, résultats de validation mesurés (V5 à V6.5), limites, démarrage. Deuxième entrée du build Vite
-  (`dist/presentation/`).
+  (`dist/presentation/`, puis racine du site depuis la publication sur GitHub Pages).
 - **Corrigé** : description de `index.html` (aperçus de lien), qui citait une occupation du sol CORINE absente de
   l'application ; elle mentionne désormais les débits observés, GR4J et CemaNeige.
 - **Non fait** : aucune mise en ligne (GitHub Pages n'est pas activé sur le dépôt).
