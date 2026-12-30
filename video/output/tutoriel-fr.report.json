@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "scenario": "tutoriel-fr",
+  "title": "Découvrir HydroR : analyser un bassin versant dans le navigateur",
+  "at": "2026-12-30T16:57:46.150Z",
+  "output": "video/output/tutoriel-fr.mp4",
+  "checks": {
+    "ok": true,
+    "problems": [],
+    "facts": {
+      "durationS": 560.213,
+      "expectedS": 560.2,
+      "video": "h264 1920×1080 @ 30/1",
+      "audio": "aac 48000 Hz 2 ch",
+      "meanVolumeDb": -20.2
+    }
+  },
+  "chapters": 7,
+  "cues": 142,
+  "sentences": 96
+}
