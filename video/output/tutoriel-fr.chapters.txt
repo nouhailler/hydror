@@ -1,0 +1,7 @@
+00:00 Introduction
+00:26 Présentation d’HydroR
+01:17 Découverte de l’interface
+02:36 Fonctionnalités principales
+04:45 Fonctionnalités avancées
+07:16 Exemple pratique
+08:55 Conclusion

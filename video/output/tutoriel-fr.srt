@@ -1,0 +1,664 @@
+1
+00:00:00,700 --> 00:00:05,027
+Bienvenue dans ce tutoriel consacré
+à HydroR, aussi appelé HydroSphere.
+
+2
+00:00:05,067 --> 00:00:09,586
+En une dizaine de minutes, vous allez
+apprendre à explorer un bassin versant, à
+
+3
+00:00:09,586 --> 00:00:13,989
+lire son relief et son réseau de cours
+d’eau, à estimer une crue, à lancer une
+
+4
+00:00:13,989 --> 00:00:17,242
+simulation pluie–débit, puis
+à produire un rapport A4.
+
+5
+00:00:17,282 --> 00:00:20,877
+Tout se passe dans le navigateur,
+sans compte et sans serveur.
+
+6
+00:00:20,917 --> 00:00:24,940
+Les bassins utilisés ici sont des
+bassins de démonstration, entièrement
+
+7
+00:00:24,940 --> 00:00:26,140
+synthétiques.
+
+8
+00:00:27,000 --> 00:00:28,738
+Voici l’écran d’accueil.
+
+9
+00:00:28,778 --> 00:00:33,174
+HydroR est un système d’information
+géographique consacré à l’hydrologie.
+
+10
+00:00:33,214 --> 00:00:37,903
+À partir d’un modèle numérique de terrain,
+il délimite un bassin versant, extrait son
+
+11
+00:00:37,903 --> 00:00:41,536
+réseau de cours d’eau et calcule
+ses principaux indicateurs.
+
+12
+00:00:42,767 --> 00:00:46,391
+Il s’adresse aux étudiants, aux
+enseignants et à toute personne qui
+
+13
+00:00:46,391 --> 00:00:50,235
+découvre l’hydrologie et veut comprendre
+comment l’eau s’organise sur un
+
+14
+00:00:50,235 --> 00:00:53,226
+territoire, de la ligne de
+crête jusqu’à l’exutoire.
+
+15
+00:00:54,667 --> 00:00:58,953
+Un point important dès le départ : tout
+est calculé localement, dans votre
+
+16
+00:00:58,953 --> 00:00:59,830
+navigateur.
+
+17
+00:00:59,870 --> 00:01:03,716
+Les stations annoncées en haut de l’écran
+sont fictives, et leurs mesures sont
+
+18
+00:01:03,716 --> 00:01:04,916
+simulées.
+
+19
+00:01:05,667 --> 00:01:07,834
+HydroR est un outil pédagogique.
+
+20
+00:01:07,874 --> 00:01:11,655
+Il ne convient ni à une étude
+réglementaire, ni à l’alerte de crue, ni à
+
+21
+00:01:11,655 --> 00:01:13,246
+une décision de sécurité.
+
+22
+00:01:13,286 --> 00:01:16,593
+Gardez cette limite en tête
+pendant toute la vidéo.
+
+23
+00:01:18,033 --> 00:01:23,124
+À gauche, la barre de navigation donne
+accès aux six écrans : la carte, le
+
+24
+00:01:23,124 --> 00:01:27,400
+relief, les sols, les crues,
+le modèle GR4J et les rapports.
+
+25
+00:01:28,867 --> 00:01:32,068
+En haut, le sélecteur indique
+le bassin versant actif.
+
+26
+00:01:32,108 --> 00:01:33,325
+Ouvrons-le.
+
+27
+00:01:34,767 --> 00:01:38,851
+Trois bassins de démonstration sont
+proposés, chacun avec son propre relief
+
+28
+00:01:38,851 --> 00:01:39,744
+synthétique.
+
+29
+00:01:39,784 --> 00:01:43,574
+On peut aussi importer un vrai modèle
+numérique de terrain au format GeoTIFF,
+
+30
+00:01:43,574 --> 00:01:46,040
+mais nous ne le ferons
+pas dans cette vidéo.
+
+31
+00:01:47,500 --> 00:01:50,839
+Choisissons le bassin B, une vallée
+urbanisée d’environ neuf cent
+
+32
+00:01:50,839 --> 00:01:52,697
+quatre-vingts kilomètres carrés.
+
+33
+00:01:52,737 --> 00:01:55,707
+Toute la chaîne d’analyse
+est aussitôt recalculée.
+
+34
+00:01:57,133 --> 00:02:01,541
+À droite, la synthèse résume le bassin :
+le débit de pointe estimé pour une crue
+
+35
+00:02:01,541 --> 00:02:05,729
+centennale, le temps de concentration,
+l’intensité de la pluie de projet et le
+
+36
+00:02:05,729 --> 00:02:07,627
+coefficient de ruissellement.
+
+37
+00:02:09,100 --> 00:02:13,625
+La barre de recherche, accessible aussi
+avec Contrôle K, ouvre une palette de
+
+38
+00:02:13,625 --> 00:02:14,825
+commandes.
+
+39
+00:02:15,967 --> 00:02:20,081
+Tapez quelques lettres, par exemple
+3D, et la palette propose les fonctions
+
+40
+00:02:20,081 --> 00:02:21,281
+correspondantes.
+
+41
+00:02:22,700 --> 00:02:25,123
+Choisissons la vue en trois dimensions.
+
+42
+00:02:25,163 --> 00:02:30,072
+Le relief apparaît en volume, avec le
+réseau hydrographique posé sur le terrain.
+
+43
+00:02:32,733 --> 00:02:35,912
+Ce bouton ramène la
+carte en deux dimensions.
+
+44
+00:02:37,367 --> 00:02:39,023
+Passons aux analyses.
+
+45
+00:02:39,063 --> 00:02:42,811
+Le bouton Couches ouvre le choix
+du fond de carte et des surcouches.
+
+46
+00:02:44,267 --> 00:02:47,502
+Le fond Pentes colore chaque
+maille selon sa déclivité.
+
+47
+00:02:47,542 --> 00:02:51,836
+On repère d’un coup d’œil les versants
+raides et les fonds de vallée plus doux.
+
+48
+00:02:54,067 --> 00:02:56,027
+Revenons au relief ombré.
+
+49
+00:02:57,500 --> 00:02:59,774
+Et refermons le panneau des couches.
+
+50
+00:03:01,200 --> 00:03:05,034
+L’onglet Réseau détaille l’extraction
+des cours d’eau à partir des directions
+
+51
+00:03:05,034 --> 00:03:05,887
+d’écoulement.
+
+52
+00:03:05,927 --> 00:03:09,567
+Le seuil d’initiation fixe la surface
+drainée à partir de laquelle un cours
+
+53
+00:03:09,567 --> 00:03:10,767
+d’eau apparaît.
+
+54
+00:03:12,067 --> 00:03:16,265
+Les tronçons sont classés selon l’ordre de
+Strahler : plus l’ordre est élevé, plus le
+
+55
+00:03:16,265 --> 00:03:18,832
+cours d’eau draine une
+grande partie du bassin.
+
+56
+00:03:18,872 --> 00:03:21,552
+Ici, l’ordre maximal est quatre.
+
+57
+00:03:23,067 --> 00:03:25,989
+L’onglet Stations présente
+le réseau de mesure.
+
+58
+00:03:26,029 --> 00:03:30,337
+Sur un bassin de démonstration, ces trois
+stations sont fictives et leurs séries
+
+59
+00:03:30,337 --> 00:03:31,537
+sont simulées.
+
+60
+00:03:32,600 --> 00:03:34,653
+Ouvrons maintenant l’écran Relief.
+
+61
+00:03:36,333 --> 00:03:40,613
+La courbe hypsométrique indique quelle
+part de la surface du bassin se trouve
+
+62
+00:03:40,613 --> 00:03:42,390
+au-dessus de chaque altitude.
+
+63
+00:03:42,430 --> 00:03:45,679
+Sa forme renseigne sur le
+stade d’évolution du relief.
+
+64
+00:03:47,300 --> 00:03:51,162
+L’histogramme répartit la
+surface par tranches d’altitude.
+
+65
+00:03:51,202 --> 00:03:55,603
+C’est utile, par exemple, pour estimer
+la part du bassin située au-dessus d’une
+
+66
+00:03:55,603 --> 00:03:56,959
+limite pluie–neige.
+
+67
+00:03:58,600 --> 00:04:03,162
+HydroR en tire une interprétation : ici,
+un relief mature, en équilibre entre
+
+68
+00:04:03,162 --> 00:04:06,284
+l’incision des vallées et
+l’érosion des versants.
+
+69
+00:04:07,467 --> 00:04:09,427
+Direction l’écran Sols.
+
+70
+00:04:11,233 --> 00:04:15,360
+L’occupation du sol de ce bassin est
+procédurale : elle s’inspire des classes
+
+71
+00:04:15,360 --> 00:04:18,207
+CORINE, mais ne provient
+pas d’un inventaire réel.
+
+72
+00:04:18,247 --> 00:04:21,264
+Chaque classe porte un
+coefficient de ruissellement.
+
+73
+00:04:22,967 --> 00:04:27,003
+Le simulateur d’imperméabilisation
+permet de tester un scénario.
+
+74
+00:04:27,043 --> 00:04:29,978
+Ajoutons dix points de
+surface artificialisée.
+
+75
+00:04:31,600 --> 00:04:35,526
+Le coefficient de ruissellement augmente,
+et avec lui le débit de pointe calculé par
+
+76
+00:04:35,526 --> 00:04:39,238
+la méthode rationnelle : environ onze
+pour cent de plus dans ce scénario.
+
+77
+00:04:41,667 --> 00:04:45,009
+Revenons à la situation
+actuelle avant de continuer.
+
+78
+00:04:46,200 --> 00:04:48,089
+Passons à l’estimation de crue.
+
+79
+00:04:48,129 --> 00:04:52,727
+Cet écran combine la méthode rationnelle,
+un hydrogramme synthétique et une carte
+
+80
+00:04:52,727 --> 00:04:55,128
+des zones potentiellement inondables.
+
+81
+00:04:56,833 --> 00:04:59,418
+Choisissons une période
+de retour de dix ans.
+
+82
+00:04:59,458 --> 00:05:04,148
+Les indicateurs se mettent à jour : débit,
+surélévation de l’eau à l’exutoire et
+
+83
+00:05:04,148 --> 00:05:06,492
+surface potentiellement inondable.
+
+84
+00:05:08,533 --> 00:05:11,573
+Puis revenons à la crue
+centennale, nettement plus forte.
+
+85
+00:05:13,333 --> 00:05:17,276
+Le bouton Animer fait défiler
+l’hydrogramme au fil de l’épisode : la
+
+86
+00:05:17,276 --> 00:05:20,460
+zone inondable évolue en
+même temps sur la carte.
+
+87
+00:05:22,200 --> 00:05:26,620
+L’emprise est estimée par la méthode
+HAND, couplée à la formule de Manning.
+
+88
+00:05:26,660 --> 00:05:30,571
+Ce sont des ordres de grandeur,
+pas une simulation hydraulique.
+
+89
+00:05:32,233 --> 00:05:35,943
+La liste des enjeux, eux aussi fictifs,
+signale ceux qui se trouvent dans
+
+90
+00:05:35,943 --> 00:05:39,952
+l’emprise estimée, ainsi que les ponts
+dont le tirant d’air serait dépassé.
+
+91
+00:05:41,133 --> 00:05:45,986
+Voyons à présent le modèle pluie–débit
+GR4J, un modèle journalier à quatre
+
+92
+00:05:45,986 --> 00:05:47,186
+paramètres.
+
+93
+00:05:48,900 --> 00:05:53,211
+Pour utiliser le forçage de démonstration,
+indiquons d’abord une latitude, ici
+
+94
+00:05:53,211 --> 00:05:54,585
+quarante-cinq degrés.
+
+95
+00:05:54,625 --> 00:05:58,304
+Elle sert à calculer l’évapotranspiration
+par la formule d’Oudin.
+
+96
+00:05:59,733 --> 00:06:04,014
+Chargeons ensuite le forçage synthétique
+de démonstration : six années de pluie
+
+97
+00:06:04,014 --> 00:06:07,150
+journalière, clairement
+étiquetées comme synthétiques.
+
+98
+00:06:08,667 --> 00:06:14,340
+Les quatre paramètres, de X1 à X4,
+prennent par défaut des valeurs médianes.
+
+99
+00:06:14,380 --> 00:06:18,418
+Sans calage sur des débits mesurés,
+ils ne représentent pas ce bassin.
+
+100
+00:06:20,033 --> 00:06:22,119
+Lançons la simulation.
+
+101
+00:06:22,159 --> 00:06:25,872
+Le calcul se fait localement,
+en quelques millisecondes.
+
+102
+00:06:27,700 --> 00:06:32,016
+Les résultats affichent le débit de pointe
+journalier, le volume écoulé et le débit
+
+103
+00:06:32,016 --> 00:06:35,384
+moyen, ainsi que les chroniques
+de pluie et de débit simulé.
+
+104
+00:06:37,700 --> 00:06:41,743
+Le bilan hydrique contrôle le
+calcul : la pluie se répartit entre
+
+105
+00:06:41,743 --> 00:06:46,208
+évapotranspiration, débit et variation
+des stocks, avec un résidu nul.
+
+106
+00:06:48,000 --> 00:06:52,227
+L’analyse de sensibilité fait varier un
+facteur à la fois, par exemple chaque
+
+107
+00:06:52,227 --> 00:06:54,140
+paramètre de vingt pour cent.
+
+108
+00:06:55,833 --> 00:06:59,649
+Le tableau montre les facteurs qui
+influencent le plus le débit simulé.
+
+109
+00:06:59,689 --> 00:07:04,354
+Attention : c’est une analyse de
+sensibilité, pas une mesure d’incertitude.
+
+110
+00:07:06,700 --> 00:07:10,928
+La comparaison aux débits observés et le
+calage automatique demandent une vraie
+
+111
+00:07:10,928 --> 00:07:14,575
+station hydrométrique : ils ne sont
+pas disponibles sur un bassin de
+
+112
+00:07:14,575 --> 00:07:15,775
+démonstration.
+
+113
+00:07:17,500 --> 00:07:19,632
+Mettons tout cela en pratique.
+
+114
+00:07:19,672 --> 00:07:24,048
+Première étape : figer cette simulation
+sous la forme d’un scénario nommé, pour la
+
+115
+00:07:24,048 --> 00:07:25,429
+retrouver plus tard.
+
+116
+00:07:26,867 --> 00:07:31,358
+Un clic sur Enregistrer, et le scénario
+est conservé dans ce navigateur.
+
+117
+00:07:32,933 --> 00:07:36,737
+Il apparaît dans la liste, avec
+ses paramètres et sa période.
+
+118
+00:07:36,777 --> 00:07:41,233
+On peut le recharger, le dupliquer
+ou le comparer à d’autres scénarios.
+
+119
+00:07:42,433 --> 00:07:45,088
+Deuxième étape : produire un rapport.
+
+120
+00:07:45,128 --> 00:07:47,402
+Ouvrons la bibliothèque de rapports.
+
+121
+00:07:48,900 --> 00:07:52,509
+Le bouton Nouveau rapport ouvre
+l’assistant de mise en page.
+
+122
+00:07:53,967 --> 00:07:56,020
+Donnons-lui un titre explicite.
+
+123
+00:07:57,433 --> 00:08:00,009
+Puis un auteur, fictif lui aussi.
+
+124
+00:08:01,467 --> 00:08:06,024
+On choisit ensuite les chapitres à
+inclure : réseau hydrographique, relief,
+
+125
+00:08:06,024 --> 00:08:09,650
+occupation du sol, aléa
+inondation ou réseau de mesure.
+
+126
+00:08:11,100 --> 00:08:12,805
+Générons le rapport.
+
+127
+00:08:14,267 --> 00:08:16,771
+Le rapport A4 s’affiche aussitôt.
+
+128
+00:08:16,811 --> 00:08:21,374
+En tête, un avertissement rappelle que le
+bassin est synthétique et que ses valeurs
+
+129
+00:08:21,374 --> 00:08:23,543
+ne peuvent fonder aucune décision.
+
+130
+00:08:26,067 --> 00:08:30,479
+Viennent ensuite la synthèse
+morphométrique, la carte du bassin, puis
+
+131
+00:08:30,479 --> 00:08:32,207
+les chapitres choisis.
+
+132
+00:08:34,633 --> 00:08:38,627
+La dernière partie liste les données
+d’entrée, leur statut et les limites des
+
+133
+00:08:38,627 --> 00:08:39,925
+méthodes employées.
+
+134
+00:08:42,167 --> 00:08:44,058
+Revenons à la bibliothèque.
+
+135
+00:08:45,500 --> 00:08:49,757
+Le rapport y est désormais rangé,
+conservé localement dans le navigateur.
+
+136
+00:08:49,797 --> 00:08:53,940
+On peut le rouvrir, l’imprimer
+ou l’enregistrer en PDF.
+
+137
+00:08:56,533 --> 00:09:01,471
+Vous savez maintenant explorer un bassin
+versant avec HydroR, lire son relief et
+
+138
+00:09:01,471 --> 00:09:05,729
+son réseau, tester un scénario
+d’urbanisation, estimer une crue, simuler
+
+139
+00:09:05,729 --> 00:09:08,685
+les débits avec GR4J
+et produire un rapport.
+
+140
+00:09:08,725 --> 00:09:12,860
+Pour aller plus loin, la documentation du
+dépôt GitHub explique l’import d’un vrai
+
+141
+00:09:12,860 --> 00:09:16,511
+modèle numérique de terrain et la
+comparaison aux débits observés.
+
+142
+00:09:16,551 --> 00:09:19,289
+Merci d’avoir suivi ce tutoriel.
