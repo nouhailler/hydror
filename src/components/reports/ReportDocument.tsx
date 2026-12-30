@@ -23,9 +23,9 @@ export function useReportData(report: SavedReport, liveTelemetry?: StationLive[]
 
 export type { ReportData };
 
-function Section({ n, title, children, className }: { n: number; title: string; children: React.ReactNode; className?: string }) {
+function Section({ n, title, children, className, demoId }: { n: number; title: string; children: React.ReactNode; className?: string; demoId?: string }) {
   return (
-    <section className={cx('mt-8', className)}>
+    <section className={cx('mt-8', className)} data-demo-id={demoId}>
       <div className="flex items-baseline gap-3 border-b-2 border-sky-700 pb-1.5 mb-4 avoid-break [break-after:avoid]">
         <span className="font-display text-sky-700 font-bold text-lg">{String(n).padStart(2, '0')}</span>
         <h2 className="font-display text-[17px] font-semibold text-slate-900">{title}</h2>
@@ -150,7 +150,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
             {terrain.edgeContactCells > 0 && <> Le bassin touche le bord du MNT ou une zone NoData : il est peut-être tronqué.</>}
           </div>
         ) : (
-        <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-900 avoid-break">
+        <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[11px] leading-relaxed text-amber-900 avoid-break" data-demo-id="rapport-avertissement">
           <strong>Avertissement.</strong> Ce rapport porte sur un bassin de démonstration entièrement synthétique (relief procédural, non
           géoréférencé). Aucune valeur n’est une observation : les débits, emprises et séries de stations sont des résultats de modèles
           simplifiés appliqués à des données fictives. Ils illustrent la méthode et ne peuvent fonder aucune décision opérationnelle.
@@ -158,7 +158,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
         )}
 
         {/* Synthèse */}
-        <Section n={++n} title="Synthèse morphométrique">
+        <Section n={++n} title="Synthèse morphométrique" demoId="rapport-synthese">
           <div className={cx('grid gap-2', landscape ? 'grid-cols-6' : 'grid-cols-3')}>
             <Kpi label={imp ? 'Superficie (délimitée)' : 'Superficie (paramètre)'} value={fmt(s.areaKm2, 1)} unit="km²" />
             <Kpi label="Périmètre" value={fmt(s.perimeterKm, 1)} unit="km" />
@@ -396,7 +396,7 @@ export function ReportDocument({ report, data, mapRef }: { report: SavedReport; 
           </Section>
         )}
 
-        <Section n={++n} title="Données d’entrée, paramètres et limites" className="print-break">
+        <Section n={++n} title="Données d’entrée, paramètres et limites" className="print-break" demoId="rapport-limites">
           <Table
             head={['Jeu de données', 'Statut', 'Source', 'Résolution / unité']}
             rows={catalog.map((d) => [

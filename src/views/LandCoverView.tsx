@@ -74,7 +74,7 @@ function LandCoverContent() {
         }
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-demo-id="sols-classes">
         {LAND_COVER_CLASSES.map((c) => {
           const delta = stats.percent[c.id] - s.landCoverPercent[c.id];
           return (
@@ -150,6 +150,7 @@ function LandCoverContent() {
                   <button
                     key={v}
                     onClick={() => setUrbanDelta(v)}
+                    data-demo-id={`urbanisation-${v}`}
                     className={cx(
                       'h-7 px-3 rounded-lg text-[11px] font-medium ring-1 ring-inset transition-colors',
                       urbanDelta === v ? 'bg-cyan-300/15 ring-cyan-300/40 text-cyan-100' : 'ring-white/10 text-ink-300 hover:text-ink-50',
@@ -167,7 +168,7 @@ function LandCoverContent() {
             </div>
           </Card>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3 gap-3" data-demo-id="sols-resultats">
             <Stat label="Coefficient C composite" value={fmt(stats.compositeC, 3)} icon={<Droplets className="w-4 h-4" />} hint={`Référence ${fmt(s.compositeC, 3)} (${fmtSigned(dC, 1)} %)`} />
             <Stat
               label={`Pointe de ruissellement Q${returnPeriod} (hors débit de base)`}

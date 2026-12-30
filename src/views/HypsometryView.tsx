@@ -97,7 +97,7 @@ export function HypsometryView() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[1.6fr_1fr] gap-5">
-        <Card className="p-5">
+        <Card className="p-5" data-demo-id="hypso-courbe">
           <CardHeader
             icon={<AreaChart className="w-4 h-4" />}
             title="Courbe hypsométrique"
@@ -176,7 +176,7 @@ export function HypsometryView() {
         </Card>
 
         <div className="flex flex-col gap-5">
-          <Card className="p-5">
+          <Card className="p-5" data-demo-id="hypso-histogramme">
             <CardHeader icon={<Mountain className="w-4 h-4" />} accent="teal" title="Histogramme altimétrique" subtitle="Surface par tranche d’altitude" />
             <div className="flex flex-col gap-1.5 mt-4">
               {[...s.elevationHistogram].reverse().map((b) => {
@@ -197,7 +197,7 @@ export function HypsometryView() {
               })}
             </div>
           </Card>
-          <Card className="p-5">
+          <Card className="p-5" data-demo-id="hypso-interpretation">
             <CardHeader icon={<Sigma className="w-4 h-4" />} accent={stage.tone} title={`Interprétation — ${stage.t}`} subtitle="Classification de Strahler (1952)" />
             <p className="text-sm text-ink-300 mt-3 leading-relaxed">{stage.d}</p>
             <div className="relative h-2.5 rounded-full mt-4 bg-gradient-to-r from-amber-300/70 via-teal-300/70 to-rose-400/70">
@@ -213,7 +213,7 @@ export function HypsometryView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3" data-demo-id="hypso-indices">
         <Card className="p-4">
           <div className="text-[11px] text-ink-400">Indice de compacité de Gravelius</div>
           <div className="font-display text-2xl text-ink-50 font-semibold mt-1">Kc = {fmt(s.graveliusKc, 2)}</div>

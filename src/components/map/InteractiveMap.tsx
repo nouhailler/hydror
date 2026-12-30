@@ -377,11 +377,11 @@ export function InteractiveMap({
       {/* Barre d'outils verticale */}
       <div className="absolute top-3 right-3 z-20 flex flex-col items-end gap-2">
         <div className="glass rounded-2xl p-1 flex flex-col">
-          <IconButton label="Couches" active={panelOpen} onClick={() => setPanelOpen((o) => !o)}>
+          <IconButton label="Couches" active={panelOpen} onClick={() => setPanelOpen((o) => !o)} data-demo-id="carte-couches">
             <Layers className="w-[18px] h-[18px]" />
           </IconButton>
           {allow3D && (
-            <IconButton label={show3D ? 'Vue 2D' : 'Vue 3D du relief'} active={show3D} onClick={() => setIs3D(!is3D)}>
+            <IconButton label={show3D ? 'Vue 2D' : 'Vue 3D du relief'} active={show3D} onClick={() => setIs3D(!is3D)} data-demo-id="carte-3d">
               {show3D ? <MapIcon className="w-[18px] h-[18px]" /> : <Box className="w-[18px] h-[18px]" />}
             </IconButton>
           )}

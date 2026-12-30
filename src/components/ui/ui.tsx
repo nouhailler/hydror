@@ -330,7 +330,8 @@ export function Segmented<T extends string | number>({
   className,
 }: {
   value: T;
-  options: { value: T; label: React.ReactNode; icon?: React.ReactNode }[];
+  /** demoId : identifiant de démonstration (data-demo-id) pour les tutoriels vidéo, sans effet sur le comportement. */
+  options: { value: T; label: React.ReactNode; icon?: React.ReactNode; demoId?: string }[];
   onChange: (v: T) => void;
   size?: 'sm' | 'md';
   className?: string;
@@ -345,6 +346,7 @@ export function Segmented<T extends string | number>({
             type="button"
             onClick={() => onChange(o.value)}
             aria-pressed={active}
+            data-demo-id={o.demoId}
             className={cx(
               'relative flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors',
               size === 'sm' ? 'h-7 px-2.5 text-[11px]' : 'h-8 px-3 text-xs',

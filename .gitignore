@@ -6,3 +6,15 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# video-studio — fichiers générés
+video/audio/
+video/cache/
+video/recordings/
+video/build/
+video/output/*
+# Livrables texte légers conservés (sous-titres, chapitres, rapport d'export, pack YouTube) ; la vidéo MP4 reste hors dépôt
+!video/output/*.srt
+!video/output/*.vtt
+!video/output/*.txt
+!video/output/*.report.json

@@ -1,0 +1,5 @@
+Découvrir HydroR : analyser un bassin versant dans le navigateur (tutoriel débutant)
+
+Variantes :
+HydroR pour débutants : relief, crue et modèle GR4J sans rien installer
+Tutoriel HydroR : du bassin versant au rapport A4, tout dans le navigateur

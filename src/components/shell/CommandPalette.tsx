@@ -170,6 +170,7 @@ export function CommandPalette() {
                   setSel(0);
                 }}
                 onKeyDown={onKey}
+                data-demo-id="palette-saisie"
                 placeholder="Rechercher : crue, MNT, Strahler, export, station…"
                 className="flex-1 bg-transparent outline-none text-[15px] text-ink-50 placeholder:text-ink-500"
               />
@@ -190,6 +191,7 @@ export function CommandPalette() {
                           key={c.id}
                           onMouseEnter={() => setSel(index)}
                           onClick={() => run(c)}
+                          data-demo-id={`commande-${c.id}`}
                           className={cx('w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors', active ? 'bg-cyan-300/10' : '')}
                         >
                           <span className={cx('w-8 h-8 rounded-lg flex items-center justify-center ring-1 ring-inset', active ? 'bg-cyan-300/15 text-cyan-200 ring-cyan-300/25' : 'bg-white/[0.04] text-ink-300 ring-white/[0.06]')}>

@@ -66,7 +66,7 @@ function ViewerInner({ report, onClose }: { report: SavedReport; onClose: () => 
       exit={{ opacity: 0 }}
     >
       <div className="no-print flex items-center gap-2 px-3 sm:px-5 h-16 border-b border-white/[0.07] bg-abyss-900/80">
-        <Button variant="ghost" size="sm" icon={<ArrowLeft className="w-4 h-4" />} onClick={onClose}>
+        <Button variant="ghost" size="sm" icon={<ArrowLeft className="w-4 h-4" />} onClick={onClose} data-demo-id="rapport-retour">
           <span className="hidden sm:inline">Retour</span>
         </Button>
         <div className="min-w-0 flex-1 px-1">

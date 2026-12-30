@@ -21,7 +21,7 @@ export function SnowPanel() {
   const zIn = hypso ? (s.zInputs ?? hypso.values[50]) : null;
 
   return (
-    <Card className="p-5" data-testid="model-snow">
+    <Card className="p-5" data-testid="model-snow" data-demo-id="gr4j-neige">
       <CardHeader
         icon={<Snowflake className="w-4 h-4" />}
         accent="sky"

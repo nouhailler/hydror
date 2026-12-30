@@ -69,6 +69,7 @@ export function LayerPanel({ onClose }: { onClose: () => void }) {
               <button
                 key={b.id}
                 onClick={() => setLayers((l) => ({ ...l, base: b.id }))}
+                data-demo-id={`fond-${b.id}`}
                 className={cx(
                   'group relative rounded-xl p-2 text-left ring-1 ring-inset transition-all',
                   active ? 'ring-cyan-300/70 bg-cyan-300/[0.08]' : 'ring-white/[0.08] hover:ring-white/20',
