@@ -38,7 +38,7 @@ blocages rencontrés et **tout** ce qu'il reste à faire. Il sert à reprendre l
 | Docs | V6.5 dans README, CONTEXT, CHANGELOG | nouhailler/hydror#12 | ✅ Fusionnée |
 | Site | Page de présentation (captures du bassin de démonstration, chiffres de validation mesurés) | nouhailler/hydror#13 | ✅ Fusionnée |
 | Site | Publication sur GitHub Pages : présentation à la racine, application dans `app/`, chemins relatifs, workflow de vérification et de publication (première intégration continue) | nouhailler/hydror#14 | ✅ Fusionnée, publiée |
-| Site | Application installable (PWA) : manifeste, icônes, service worker généré au build, hors ligne, annonce de nouvelle version, 272 tests | nouhailler/hydror#15 | 🔄 En cours |
+| Site | Application installable (PWA) : manifeste, icônes, service worker généré au build, hors ligne, annonce de nouvelle version, 272 tests | nouhailler/hydror#15 | ✅ Fusionnée |
 
 Toutes les fusions ont été faites à la demande explicite de l'utilisateur.
 
