@@ -104,7 +104,7 @@ export function ComparePanel({ sim }: { sim: Gr4jSimulation | null }) {
   else if (!m.observed) blocker = `Télécharger la chronique de ${st.name} dans l’onglet Stations : elle sera relue ici depuis le cache local.`;
 
   return (
-    <Card className="p-5" data-testid="model-compare">
+    <Card className="p-5" data-testid="model-compare" data-demo-id="gr4j-comparaison">
       <CardHeader
         icon={<GitCompare className="w-4 h-4" />}
         accent="violet"
@@ -444,14 +444,14 @@ export function SensitivityPanel() {
   const r: SensitivityResult | null = m.sensitivity;
   const ready = !!(m.forcing && m.config.start && m.config.end);
   return (
-    <Card className="p-5" data-testid="model-sensitivity">
+    <Card className="p-5" data-testid="model-sensitivity" data-demo-id="gr4j-sensibilite">
       <CardHeader
         icon={<SlidersHorizontal className="w-4 h-4" />}
         accent="amber"
         title="Sensibilité locale"
         subtitle="Un facteur à la fois, autour des paramètres et de la période actuels"
         actions={
-          <Button size="sm" disabled={!ready} onClick={m.analyseSensitivity} data-testid="model-sensitivity-run">
+          <Button size="sm" disabled={!ready} onClick={m.analyseSensitivity} data-testid="model-sensitivity-run" data-demo-id="gr4j-sensibilite-analyser">
             Analyser
           </Button>
         }
@@ -483,7 +483,7 @@ function SensitivityTable({ r }: { r: SensitivityResult }) {
   const hasObs = r.base.kge !== null;
   let lastGroup = '';
   return (
-    <div className="mt-4 overflow-x-auto" data-testid="model-sensitivity-table">
+    <div className="mt-4 overflow-x-auto" data-testid="model-sensitivity-table" data-demo-id="gr4j-sensibilite-tableau">
       <div className="text-[11px] text-ink-400 mb-2">
         Référence : pointe {fmt(r.base.peakM3s, 1)} m³/s · volume {fmt(r.base.volumeHm3, 1)} hm³{hasObs ? ` · KGE ${f2(r.base.kge!)}` : ''} ({r.evaluations} simulations).
         Barres : variation (bas | haut) ; bleu = hausse, ambre = baisse.

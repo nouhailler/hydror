@@ -89,7 +89,7 @@ export function ReportsView() {
         icon={<Library className="w-6 h-6" />}
         description="Rapports d’analyse générés à partir des modèles du bassin : prévisualisation A4, impression ou PDF, export de la carte et des données. Les rapports sont conservés localement dans ce navigateur."
         actions={
-          <Button variant="primary" icon={<FilePlus2 className="w-4 h-4" />} onClick={() => setReportBuilderOpen(true)}>
+          <Button variant="primary" icon={<FilePlus2 className="w-4 h-4" />} onClick={() => setReportBuilderOpen(true)} data-demo-id="rapport-nouveau">
             Nouveau rapport
           </Button>
         }
@@ -136,7 +136,7 @@ export function ReportsView() {
       ) : filtered.length === 0 ? (
         <Card className="p-10 text-center text-sm text-ink-400">Aucun rapport ne correspond à la recherche.</Card>
       ) : (
-        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4" data-demo-id="rapports-liste">
           {filtered.map((r) => {
             const def = getBasinDefinition(r.basinId);
             const created = new Date(r.createdAt);

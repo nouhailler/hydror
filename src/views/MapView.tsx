@@ -31,7 +31,7 @@ export function MapView() {
   const { def, terrain } = useAppState();
   return (
     <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-72px)]">
-      <div className="relative h-[60vh] min-h-[420px] lg:h-auto lg:flex-1 lg:min-h-0 lg:m-3 lg:mr-0 lg:rounded-3xl overflow-hidden lg:ring-1 lg:ring-white/[0.07]">
+      <div data-demo-id="carte-principale" className="relative h-[60vh] min-h-[420px] lg:h-auto lg:flex-1 lg:min-h-0 lg:m-3 lg:mr-0 lg:rounded-3xl overflow-hidden lg:ring-1 lg:ring-white/[0.07]">
         <InteractiveMap
           className="absolute inset-0"
           topLeft={
@@ -67,9 +67,9 @@ function AnalysisPanel() {
         onChange={setTab}
         className="w-full"
         options={[
-          { value: 'synthese', label: 'Synthèse' },
-          { value: 'reseau', label: 'Réseau' },
-          { value: 'stations', label: 'Stations' },
+          { value: 'synthese', label: 'Synthèse', demoId: 'onglet-synthese' },
+          { value: 'reseau', label: 'Réseau', demoId: 'onglet-reseau' },
+          { value: 'stations', label: 'Stations', demoId: 'onglet-stations' },
         ]}
       />
       {tab === 'synthese' && <SynthesisTab />}
@@ -87,7 +87,7 @@ function SynthesisTab() {
   const curve = s.hypsometricCurve;
   return (
     <>
-      <div className="relative overflow-hidden rounded-3xl p-5 surface">
+      <div data-demo-id="carte-synthese" className="relative overflow-hidden rounded-3xl p-5 surface">
         <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-cyan-400/10 blur-3xl" />
         <Eyebrow>Débit de pointe estimé · T = {returnPeriod} ans</Eyebrow>
         <div className="flex items-end justify-between gap-3 mt-1">
@@ -325,7 +325,7 @@ function NetworkTab() {
         </div>
       </Card>
 
-      <Card className="p-4">
+      <Card className="p-4" data-demo-id="reseau-strahler">
         <CardHeader icon={<Waves className="w-4 h-4" />} accent="sky" title="Classification de Strahler" subtitle="Nombre et longueur des tronçons par ordre" />
         <div className="flex flex-col gap-2.5 mt-4">
           {network.countByOrder.slice(1).map((count, k) => {

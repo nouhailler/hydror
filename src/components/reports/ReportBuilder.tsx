@@ -64,6 +64,7 @@ export function ReportBuilder() {
             <input
               value={cfg.title}
               onChange={(e) => set('title', e.target.value)}
+              data-demo-id="rapport-titre"
               className="h-10 px-3 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/10 text-sm text-ink-50 placeholder:text-ink-500 focus:outline-none focus:ring-cyan-300/50"
               placeholder="Diagnostic hydrologique du bassin versant"
             />
@@ -73,6 +74,7 @@ export function ReportBuilder() {
             <input
               value={cfg.author}
               onChange={(e) => set('author', e.target.value)}
+              data-demo-id="rapport-auteur"
               className="h-10 px-3 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/10 text-sm text-ink-50 placeholder:text-ink-500 focus:outline-none focus:ring-cyan-300/50"
               placeholder="Service hydrologie"
             />
@@ -84,7 +86,7 @@ export function ReportBuilder() {
             <span className="text-xs font-medium text-ink-300">Chapitres</span>
             <span className="text-[11px] text-ink-500">{sectionCount} / {SECTIONS.length} sélectionnés</span>
           </div>
-          <div className="grid sm:grid-cols-2 gap-2">
+          <div className="grid sm:grid-cols-2 gap-2" data-demo-id="rapport-chapitres">
             {SECTIONS.map(({ key, label, hint, icon: Icon }) => {
               const on = cfg[key] as boolean;
               return (
@@ -147,7 +149,7 @@ export function ReportBuilder() {
         <Button variant="ghost" onClick={close}>
           Annuler
         </Button>
-        <Button variant="primary" icon={<FileText className="w-4 h-4" />} onClick={generate} disabled={sectionCount === 0}>
+        <Button variant="primary" icon={<FileText className="w-4 h-4" />} onClick={generate} disabled={sectionCount === 0} data-demo-id="rapport-generer">
           Générer le rapport
         </Button>
       </div>

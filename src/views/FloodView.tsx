@@ -60,12 +60,12 @@ export function FloodView() {
               setReturnPeriod(T);
               setFloodPlaying(false);
             }}
-            options={RETURN_PERIODS.map((r) => ({ value: r.years, label: `T${r.years}` }))}
+            options={RETURN_PERIODS.map((r) => ({ value: r.years, label: `T${r.years}`, demoId: `crue-t${r.years}` }))}
           />
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-demo-id="crue-indicateurs">
         <Stat label={`Débit à t = ${fmt(floodHour, 1)} h`} value={fmt(q)} unit="m³/s" accent="sky" icon={<Droplets className="w-4 h-4" />} hint={`Pointe ≈ ${fmt(roundSig(hydrograph.peak, 2))} m³/s (dont ${fmt(hydrograph.base)} de base) à ${fmt(hydrograph.timeToPeakH, 1)} h`} />
         <Stat label="Surélévation à l’exutoire" value={`+${fmt(flood.outletRiseM, 2)}`} unit="m" accent="amber" icon={<Waves className="w-4 h-4" />} hint={`Hauteur d’eau ${fmt(flood.outletStageM, 2)} m`} />
         <Stat label="Zone potentiellement inondable (estimation, hors lit mineur)" value={fmt(flood.areaKm2, 1)} unit="km²" accent="cyan" icon={<CloudRain className="w-4 h-4" />} hint={`Max. à la pointe : ${fmt(floodAtPeak.areaKm2, 1)} km²`} />
@@ -73,7 +73,7 @@ export function FloodView() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_1fr] gap-5">
-        <Card className="overflow-hidden flex flex-col xl:min-h-[560px]">
+        <Card className="overflow-hidden flex flex-col xl:min-h-[560px]" data-demo-id="crue-carte">
           <div className="p-5 pb-3 flex items-center justify-between gap-3">
             <CardHeader icon={<Waves className="w-4 h-4" />} accent="sky" title="Zone potentiellement inondable" subtitle={`${phase} · période de retour ${returnPeriod} ans`} />
             <Badge tone={severity} dot>
@@ -88,7 +88,7 @@ export function FloodView() {
         </Card>
 
         <div className="flex flex-col gap-5">
-          <Card className="p-5">
+          <Card className="p-5" data-demo-id="crue-hydrogramme">
             <CardHeader
               icon={<CloudRain className="w-4 h-4" />}
               title="Hydrogramme de crue à l’exutoire"
@@ -129,6 +129,7 @@ export function FloodView() {
                   if (!floodPlaying && floodHour >= hydrograph.durationH) setFloodHour(0);
                   setFloodPlaying(!floodPlaying);
                 }}
+                data-demo-id="crue-animer"
               >
                 {floodPlaying ? 'Pause' : 'Animer'}
               </Button>
@@ -147,7 +148,7 @@ export function FloodView() {
             </div>
           </Card>
 
-          <Card className="p-5">
+          <Card className="p-5" data-demo-id="crue-enjeux">
             <CardHeader
               icon={<AlertTriangle className="w-4 h-4" />}
               accent="rose"

@@ -101,6 +101,7 @@ export function Sidebar() {
             onClick={() => setScreen(item.id)}
             aria-label={item.label}
             aria-current={active ? 'page' : undefined}
+            data-demo-id={`nav-${item.id}`}
             className={cx(
               'group relative w-[64px] py-2.5 rounded-2xl flex flex-col items-center gap-1 transition-colors',
               active ? 'text-cyan-200' : 'text-ink-400 hover:text-ink-100 hover:bg-white/[0.04]',
@@ -188,6 +189,7 @@ export function BasinSelector() {
     <div ref={ref} className="relative min-w-0">
       <button
         onClick={() => setOpen((o) => !o)}
+        data-demo-id="selecteur-bassin"
         className="group flex items-center gap-3 min-w-0 rounded-2xl pl-2 pr-3 py-1.5 hover:bg-white/[0.04] transition-colors"
         aria-expanded={open}
       >
@@ -267,7 +269,7 @@ function BasinItem({
 }) {
   return (
     <div className={cx('relative rounded-xl transition-colors', active ? 'bg-cyan-300/[0.08]' : 'hover:bg-white/[0.05]')}>
-      <button onClick={onPick} className="w-full text-left flex items-start gap-3 p-2.5 pr-10">
+      <button onClick={onPick} data-demo-id={`bassin-${b.id}`} className="w-full text-left flex items-start gap-3 p-2.5 pr-10">
         <span className="mt-0.5 w-9 h-9 shrink-0 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/10 flex items-center justify-center font-mono text-[10px] text-cyan-200">
           {b.code.slice(0, 6)}
         </span>
@@ -330,6 +332,7 @@ export function TopBar() {
       <div className="flex-1" />
       <button
         onClick={() => setPaletteOpen(true)}
+        data-demo-id="recherche-fonction"
         className="hidden md:flex items-center gap-2 h-10 w-[280px] px-3 rounded-xl bg-white/[0.04] ring-1 ring-inset ring-white/[0.08] text-ink-400 hover:text-ink-200 hover:ring-white/15 transition-colors"
       >
         <Search className="w-4 h-4" />
@@ -340,6 +343,7 @@ export function TopBar() {
       {online > 0 && (
       <button
         onClick={() => alerts[0] && setSelectedStationId(alerts[0].id)}
+        data-demo-id="telemetrie-simulee"
         className={cx(
           'hidden sm:flex items-center gap-2 h-10 px-3 rounded-xl ring-1 ring-inset text-xs font-medium',
           alerts.length ? 'bg-amber-300/10 ring-amber-300/25 text-amber-200' : 'bg-teal-300/10 ring-teal-300/20 text-teal-200',

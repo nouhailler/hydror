@@ -106,7 +106,7 @@ export function ModelView() {
             <Button variant="primary" size="sm" icon={<FileUp className="w-4 h-4" />} onClick={() => fileRef.current?.click()} data-testid="model-import">
               Importer un CSV
             </Button>
-            <Button size="sm" icon={<Database className="w-4 h-4" />} onClick={m.loadSynthetic} data-testid="model-synthetic">
+            <Button size="sm" icon={<Database className="w-4 h-4" />} onClick={m.loadSynthetic} data-testid="model-synthetic" data-demo-id="gr4j-forcage-demo">
               Forçage synthétique de démonstration
             </Button>
             {f && (
@@ -132,7 +132,7 @@ export function ModelView() {
                   })
                 }
                 className="w-24 rounded-lg bg-white/[0.04] ring-1 ring-inset ring-white/10 px-2 py-1 font-mono text-ink-50"
-                data-testid="model-latitude"
+                data-testid="model-latitude" data-demo-id="gr4j-latitude"
               />
             </label>
           ) : (
@@ -146,7 +146,7 @@ export function ModelView() {
           )}
 
           {f ? (
-            <div className="mt-4 space-y-2 text-xs" data-testid="model-forcing-summary">
+            <div className="mt-4 space-y-2 text-xs" data-testid="model-forcing-summary" data-demo-id="gr4j-resume-forcage">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-ink-50 font-medium truncate max-w-[60%]">{f.name}</span>
                 {f.source === 'synthetique' ? (
@@ -200,7 +200,7 @@ export function ModelView() {
         </Card>
 
         {/* Paramètres */}
-        <Card className="p-5" data-testid="model-params">
+        <Card className="p-5" data-testid="model-params" data-demo-id="gr4j-parametres">
           <CardHeader
             icon={<Gauge className="w-4 h-4" />}
             accent="cyan"
@@ -314,7 +314,7 @@ export function ModelView() {
             </label>
           </div>
           <div className="mt-4 flex items-center gap-3">
-            <Button variant="primary" icon={<Play className="w-4 h-4" />} disabled={!f || !periodOk} onClick={m.simulate} data-testid="model-run">
+            <Button variant="primary" icon={<Play className="w-4 h-4" />} disabled={!f || !periodOk} onClick={m.simulate} data-testid="model-run" data-demo-id="gr4j-lancer">
               Lancer la simulation
             </Button>
             <span className="text-[11px] text-ink-400">Calcul local, dans le navigateur. Calage sur débits observés : carte « Comparaison » ci-dessous.</span>
@@ -330,7 +330,7 @@ export function ModelView() {
       <SensitivityPanel />
       <ScenarioPanel />
 
-      <Card className="p-5" data-testid="model-limits">
+      <Card className="p-5" data-testid="model-limits" data-demo-id="gr4j-limites">
         <CardHeader icon={<AlertTriangle className="w-4 h-4" />} accent="amber" title="Domaine d’application, hypothèses et limites" />
         <div className="mt-3 grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs text-ink-300 leading-relaxed">
           <div>
@@ -381,7 +381,7 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
   const spTicks = niceTicks(0, spMax, 3);
 
   return (
-    <Card className="p-5" data-testid="model-results">
+    <Card className="p-5" data-testid="model-results" data-demo-id="gr4j-resultats">
       <CardHeader
         icon={<Activity className="w-4 h-4" />}
         accent="sky"
@@ -406,7 +406,7 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
           ))}
         </ul>
       )}
-      <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="model-stats">
+      <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3" data-testid="model-stats" data-demo-id="gr4j-indicateurs">
         <Stat
           label="Débit de pointe (moyen journalier)"
           value={fmt(sim.peak.qM3s, sim.peak.qM3s < 10 ? 2 : 1)}
@@ -511,7 +511,7 @@ function Results({ sim }: { sim: Gr4jSimulation }) {
           )}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-5 text-xs content-start">
-          <div data-testid="model-balance">
+          <div data-testid="model-balance" data-demo-id="gr4j-bilan">
             <div className="text-ink-100 font-medium mb-2 flex items-center gap-2">
               <Scale className="w-4 h-4 text-ink-400" /> Bilan hydrique de la période (mm)
             </div>

@@ -42,7 +42,7 @@ export function ScenarioPanel() {
   const hypothesis = pFactor !== 1 || eFactor !== 1;
 
   return (
-    <Card className="p-5" data-testid="model-scenarios">
+    <Card className="p-5" data-testid="model-scenarios" data-demo-id="gr4j-scenarios">
       <CardHeader
         icon={<Layers className="w-4 h-4" />}
         accent="lime"
@@ -58,7 +58,7 @@ export function ScenarioPanel() {
       <div className="mt-3 grid grid-cols-1 md:grid-cols-[1.4fr_1.6fr_0.6fr_0.6fr_auto] gap-2 items-end text-xs">
         <label className="flex flex-col gap-1">
           <span className="text-ink-300">Nom</span>
-          <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="ex. Calé 2002–2012" className={field} data-testid="scenario-name" />
+          <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="ex. Calé 2002–2012" className={field} data-testid="scenario-name" data-demo-id="scenario-nom" />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-ink-300">Note (facultative)</span>
@@ -72,7 +72,7 @@ export function ScenarioPanel() {
           <span className="text-ink-300">ETP ×</span>
           <input type="number" step={0.05} min={0.5} max={1.5} value={eFactor} onChange={(e) => setEFactor(Number(e.target.value))} className={cx(field, 'font-mono')} data-testid="scenario-efactor" />
         </label>
-        <Button size="sm" variant="primary" disabled={!ready || !name.trim()} onClick={save} icon={<Save className="w-4 h-4" />} data-testid="scenario-save">
+        <Button size="sm" variant="primary" disabled={!ready || !name.trim()} onClick={save} icon={<Save className="w-4 h-4" />} data-testid="scenario-save" data-demo-id="scenario-enregistrer">
           Enregistrer
         </Button>
       </div>
@@ -92,7 +92,7 @@ function ScenarioList() {
   const m = useModel();
   return (
     <div className="mt-4 overflow-x-auto">
-      <table className="w-full text-xs" data-testid="scenario-list">
+      <table className="w-full text-xs" data-testid="scenario-list" data-demo-id="scenario-liste">
         <thead>
           <tr className="text-left text-ink-400 border-b border-white/[0.06]">
             <th className="py-1.5 pr-2 font-normal">Comparer</th>
