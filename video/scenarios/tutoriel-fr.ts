@@ -88,13 +88,15 @@ export default defineScenario<RuntimeStep>({
         type: 'highlight',
         target: 'bassin-basin-405',
         narrate:
-          'Trois bassins de démonstration sont proposés, chacun avec son propre relief synthétique. On peut aussi importer un vrai modèle numérique de terrain au format GeoTIFF, mais nous ne le ferons pas dans cette vidéo.',
+          'Trois bassins de démonstration sont proposés, chacun avec son propre relief synthétique. On peut aussi importer un vrai modèle numérique de terrain au format GeoTIFF, mais nous ne le ferons pas dans cette vidéo. Choisissons le bassin B.',
       },
+      // Clic sans narration : la liste se ferme, l'explication passe à la surbrillance suivante.
+      { type: 'click', target: 'bassin-basin-405' },
       {
-        type: 'click',
-        target: 'bassin-basin-405',
+        type: 'highlight',
+        target: 'carte-principale',
         narrate:
-          'Choisissons le bassin B, une vallée urbanisée d’environ neuf cent quatre-vingts kilomètres carrés. Toute la chaîne d’analyse est aussitôt recalculée.',
+          'C’est une vallée urbanisée d’environ neuf cent quatre-vingts kilomètres carrés. Toute la chaîne d’analyse est aussitôt recalculée : contour, réseau de cours d’eau et indicateurs.',
       },
       {
         type: 'highlight',
@@ -111,13 +113,14 @@ export default defineScenario<RuntimeStep>({
         type: 'type',
         target: 'palette-saisie',
         text: '3D',
-        narrate: 'Tapez quelques lettres, par exemple 3D, et la palette propose les fonctions correspondantes.',
-      },
-      {
-        type: 'click',
-        target: 'commande-map-3d',
         narrate:
-          'Choisissons la vue en trois dimensions. Le relief apparaît en volume, avec le réseau hydrographique posé sur le terrain.',
+          'Tapez quelques lettres, par exemple 3D, et la palette propose les fonctions correspondantes. Choisissons la vue en trois dimensions.',
+      },
+      { type: 'click', target: 'commande-map-3d' },
+      {
+        type: 'highlight',
+        target: 'carte-principale',
+        narrate: 'Le relief apparaît en volume, avec le réseau hydrographique posé sur le terrain.',
         video: { readingPause: 1200 },
       },
       {
@@ -282,6 +285,12 @@ export default defineScenario<RuntimeStep>({
       },
       {
         type: 'highlight',
+        target: 'gr4j-neige',
+        narrate:
+          'Ce forçage contient aussi une température : le module neige CemaNeige devient donc activable. Nous le laissons désactivé dans cet exemple.',
+      },
+      {
+        type: 'highlight',
         target: 'gr4j-parametres',
         narrate:
           'Les quatre paramètres, de X1 à X4, prennent par défaut des valeurs médianes. Sans calage sur des débits mesurés, ils ne représentent pas ce bassin.',
@@ -371,13 +380,9 @@ export default defineScenario<RuntimeStep>({
         type: 'highlight',
         target: 'rapport-chapitres',
         narrate:
-          'On choisit ensuite les chapitres à inclure : réseau hydrographique, relief, occupation du sol, aléa inondation ou réseau de mesure.',
+          'On choisit ensuite les chapitres à inclure : réseau hydrographique, relief, occupation du sol, aléa inondation ou réseau de mesure. Puis on génère le rapport.',
       },
-      {
-        type: 'click',
-        target: 'rapport-generer',
-        narrate: 'Générons le rapport.',
-      },
+      { type: 'click', target: 'rapport-generer' },
       {
         type: 'highlight',
         target: 'rapport-avertissement',
@@ -394,14 +399,10 @@ export default defineScenario<RuntimeStep>({
         type: 'scroll',
         target: 'rapport-limites',
         narrate:
-          'La dernière partie liste les données d’entrée, leur statut et les limites des méthodes employées.',
+          'La dernière partie liste les données d’entrée, leur statut et les limites des méthodes employées. Revenons ensuite à la bibliothèque.',
         video: { readingPause: 800 },
       },
-      {
-        type: 'click',
-        target: 'rapport-retour',
-        narrate: 'Revenons à la bibliothèque.',
-      },
+      { type: 'click', target: 'rapport-retour' },
       {
         type: 'highlight',
         target: 'rapports-liste',
