@@ -22,6 +22,7 @@ import {
   Waves,
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
+import { FRENCH_BASINS } from '../../data/frenchBasins';
 import { exportGeoJson, exportMorphometryCsv, exportTelemetryCsv } from '../../lib/export';
 import { cx, Kbd } from '../ui/ui';
 import { Logo } from './Shell';
@@ -105,7 +106,16 @@ export function CommandPalette() {
       { id: 'exp-morpho', group: 'Rapports & exports', title: 'Exporter les paramètres morphométriques', hint: 'Tableau CSV compatible Excel', icon: <FileSpreadsheet className="w-4 h-4" />, keywords: 'excel csv', run: () => { exportMorphometryCsv(s.def, s.terrain, s.network); s.notify('Paramètres morphométriques exportés'); } },
       { id: 'exp-tele', group: 'Rapports & exports', title: 'Exporter la télémétrie', hint: '24 h de valeurs simulées, toutes stations', icon: <Download className="w-4 h-4" />, keywords: 'excel csv', run: () => { exportTelemetryCsv(s.def, s.telemetry); s.notify('Télémétrie exportée'); } },
 
-      ...s.basins.filter((b) => b.id !== s.def.id).map((b) => ({
+      ...FRENCH_BASINS.filter((fb) => fb.id !== s.def.id).map((fb) => ({
+        id: `fr-${fb.id}`,
+        group: 'Bassins versants français',
+        title: `${fb.name} (${fb.stationCode})`,
+        hint: `${fb.region} · ${fb.regime} · ${fb.publishedAreaKm2.toLocaleString('fr-FR')} km² · GLO-90 + Hub’Eau`,
+        icon: <MapPin className="w-4 h-4 text-teal-300" />,
+        keywords: `france hubeau copernicus ${fb.river} ${fb.region} ${fb.regime} ${fb.stationCode}`,
+        run: () => void s.loadFrenchBasin(fb),
+      })),
+      ...s.basins.filter((b) => b.id !== s.def.id && !FRENCH_BASINS.some((fb) => fb.id === b.id)).map((b) => ({
         id: `basin-${b.id}`,
         group: 'Bassins versants',
         title: `Charger ${b.name} (${b.code})`,

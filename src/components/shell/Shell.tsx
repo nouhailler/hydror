@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
+import { FRENCH_BASINS, isFrenchBasinId } from '../../data/frenchBasins';
 import { ENGINE_VERSION } from '../../data/provenance';
 import { canInstall, onInstallAvailabilityChange, onUpdateReady, promptInstall } from '../../lib/pwa';
 import { BasinDefinition, ScreenType } from '../../types';
@@ -173,11 +174,12 @@ export function MobileNav() {
 // Sélecteur de bassin
 // ---------------------------------------------------------------------------
 export function BasinSelector() {
-  const { def, setBasinId, terrain, basins, setDemImportOpen, deleteImportedBasin } = useAppState();
+  const { def, setBasinId, loadFrenchBasin, terrain, basins, setDemImportOpen, deleteImportedBasin } = useAppState();
   const [open, setOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const demo = basins.filter((b) => b.source !== 'imported');
-  const imported = basins.filter((b) => b.source === 'imported');
+  const imported = basins.filter((b) => b.source === 'imported' && !isFrenchBasinId(b.id));
+  const loadedFrenchIds = new Set(basins.filter((b) => isFrenchBasinId(b.id)).map((b) => b.id));
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -205,7 +207,13 @@ export function BasinSelector() {
         </div>
         <div className="hidden xl:block text-[11px] text-ink-400 pl-3 ml-1 border-l border-white/10">
           <div className="font-mono text-ink-200">{fmt(terrain.stats.areaKm2, 1)} km²</div>
-          {def.source === 'imported' ? <div className="text-sky-200/80">MNT importé</div> : <div className="text-amber-200/80">Bassin synthétique</div>}
+          {isFrenchBasinId(def.id) ? (
+            <div className="text-teal-200/80">France · GLO-90</div>
+          ) : def.source === 'imported' ? (
+            <div className="text-sky-200/80">MNT importé</div>
+          ) : (
+            <div className="text-amber-200/80">Bassin synthétique</div>
+          )}
         </div>
       </button>
       <AnimatePresence>
@@ -223,8 +231,46 @@ export function BasinSelector() {
             {demo.map((b) => (
               <BasinItem key={b.id} b={b} active={b.id === def.id} onPick={() => { setOpen(false); if (b.id !== def.id) setBasinId(b.id); }} />
             ))}
+            <div className="px-2 pt-3 pb-1 text-[10px] uppercase tracking-[0.14em] text-teal-200/80 font-semibold flex items-center justify-between gap-2">
+              <span>Bassins français réels</span>
+              <span className="font-mono text-[9px] text-ink-400 normal-case tracking-normal">Copernicus GLO-90 · Hub’Eau</span>
+            </div>
+            {FRENCH_BASINS.map((fb) => {
+              const active = def.id === fb.id;
+              const cached = loadedFrenchIds.has(fb.id);
+              return (
+                <div key={fb.id} className={cx('relative rounded-xl transition-colors', active ? 'bg-teal-300/[0.1]' : 'hover:bg-white/[0.05]')}>
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      if (fb.id !== def.id) void loadFrenchBasin(fb);
+                    }}
+                    data-demo-id={`bassin-${fb.id}`}
+                    className="w-full text-left flex items-start gap-3 p-2.5"
+                  >
+                    <span className="mt-0.5 w-10 h-9 shrink-0 rounded-xl bg-teal-300/[0.08] ring-1 ring-inset ring-teal-300/20 flex items-center justify-center font-mono text-[9.5px] text-teal-200">
+                      {fb.stationCode}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-ink-50 truncate">{fb.name}</span>
+                        {active ? (
+                          <Check className="w-4 h-4 text-teal-300 shrink-0" />
+                        ) : cached ? (
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-ink-300 shrink-0">local</span>
+                        ) : null}
+                      </span>
+                      <span className="block text-[11px] text-ink-400">
+                        {fb.region} · {fmt(fb.publishedAreaKm2, fb.publishedAreaKm2 < 100 ? 1 : 0)} km² · {fmt(fb.minElevationM)}–{fmt(fb.maxElevationM)} m
+                      </span>
+                      <span className="block text-[10.5px] text-teal-200/75 mt-0.5">{fb.regime}</span>
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
             <div className="px-2 pt-3 pb-1 text-[10px] uppercase tracking-[0.14em] text-sky-200/70 font-semibold">MNT importés (stockage local)</div>
-            {imported.length === 0 && <div className="px-2 pb-1 text-[11px] text-ink-400">Aucun MNT importé.</div>}
+            {imported.length === 0 && <div className="px-2 pb-1 text-[11px] text-ink-400">Aucun autre MNT importé.</div>}
             {imported.map((b) => (
               <BasinItem
                 key={b.id}

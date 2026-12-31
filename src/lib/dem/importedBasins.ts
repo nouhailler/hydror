@@ -33,6 +33,12 @@ export interface HydroParams {
 }
 
 export interface NewImportOptions {
+  /** Identifiant imposé (ex. bassin français du catalogue) ; généré sinon. */
+  id?: string;
+  /** Code court affiché dans le sélecteur (ex. V5014010). */
+  code?: string;
+  region?: string;
+  description?: string;
   name: string;
   fileName: string;
   fileBytes: number;
@@ -40,6 +46,9 @@ export interface NewImportOptions {
   declaredLicence: string;
   verticalScale: number;
   params: HydroParams;
+  outlet?: number | null;
+  outletMode?: 'auto' | 'user';
+  outletStation?: ImportedDemInfo['outletStation'];
 }
 
 /** Crée la fiche d'un bassin importé à partir du résultat du Worker, l'enregistre et la met en cache. */
@@ -58,14 +67,14 @@ export interface SourceSummary {
 
 export async function createImportedBasin(res: ImportResult, meta: SourceSummary, opts: NewImportOptions) {
   const { read, plan, terrain } = res;
-  const id = `dem-${Date.now().toString(36)}`;
+  const id = opts.id ?? `dem-${Date.now().toString(36)}`;
   const def: BasinDefinition = {
     id,
     source: 'imported',
-    code: `MNT-${id.slice(-4).toUpperCase()}`,
+    code: opts.code ?? `MNT-${id.slice(-4).toUpperCase()}`,
     name: opts.name.trim() || opts.fileName,
-    region: `MNT importé · ${meta.crsName}`,
-    description: `MNT importé depuis « ${opts.fileName} ». Altitudes issues du fichier ; paramètres hydrologiques saisis comme hypothèses.`,
+    region: opts.region ?? `MNT importé · ${meta.crsName}`,
+    description: opts.description ?? `MNT importé depuis « ${opts.fileName} ». Altitudes issues du fichier ; paramètres hydrologiques saisis comme hypothèses.`,
     seed: 0,
     minElevationM: Math.round(read.stats.min),
     maxElevationM: Math.round(read.stats.max),
@@ -103,8 +112,9 @@ export async function createImportedBasin(res: ImportResult, meta: SourceSummary
       noData: meta.noData,
       noDataCells: read.stats.noDataCells,
       issues: read.issues.map(({ level, code, message }) => ({ level, code, message })),
-      outlet: null,
-      outletMode: 'auto',
+      outlet: opts.outlet ?? null,
+      outletMode: opts.outletMode ?? (opts.outlet != null ? 'user' : 'auto'),
+      ...(opts.outletStation ? { outletStation: opts.outletStation } : {}),
       runoffC: opts.params.runoffC,
     },
   };

@@ -21,6 +21,8 @@ import {
   updateImportedParams,
   type HydroParams,
 } from '../lib/dem/importedBasins';
+import { type FrenchBasinEntry } from '../data/frenchBasins';
+import { loadFrenchBasinFromCatalog } from '../lib/dem/frenchLoader';
 
 // ---------------------------------------------------------------------------
 // Persistance locale
@@ -161,6 +163,8 @@ interface AppStateValue {
   busy: { label: string; fraction: number } | null;
   /** Ajoute un bassin importé déjà analysé et le sélectionne */
   addImportedBasin: (def: BasinDefinition) => void;
+  /** Charge (ou sélectionne s'il est déjà en cache) un bassin français réel du catalogue */
+  loadFrenchBasin: (entry: FrenchBasinEntry) => Promise<void>;
   /** Exutoire d'un bassin importé : cellule de la grille, ou null pour l'exutoire automatique */
   changeOutlet: (cell: number | null, opt?: { snapRadiusCells?: number; station?: NonNullable<ImportedDemInfo['outletStation']> }) => Promise<void>;
   updateHydroParams: (p: HydroParams) => Promise<void>;
@@ -369,6 +373,32 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [applyBasin],
   );
 
+  const loadFrenchBasin = useCallback(
+    async (entry: FrenchBasinEntry) => {
+      // Déjà présent dans le registre (IndexedDB) : simple sélection / analyse
+      if (isKnownBasin(entry.id)) {
+        setBasinId(entry.id);
+        return;
+      }
+      setBusy({ label: `Chargement de ${entry.name}`, fraction: 0.05 });
+      try {
+        const { def: loaded, persisted } = await loadFrenchBasinFromCatalog(entry, (label, fraction) => setBusy({ label, fraction }));
+        setRegistryRev((r) => r + 1);
+        applyBasin(
+          loaded.id,
+          persisted
+            ? `Bassin français « ${entry.name} » chargé (Copernicus GLO-90 · Hub’Eau ${entry.stationCode})`
+            : `Bassin « ${entry.name} » chargé (non enregistré localement : stockage indisponible)`,
+        );
+      } catch (e) {
+        notify(`Chargement impossible de « ${entry.name} » : ${(e as Error).message}`, 'error');
+      } finally {
+        setBusy(null);
+      }
+    },
+    [applyBasin, notify, setBasinId],
+  );
+
   const changeOutlet = useCallback(
     async (cell: number | null, opt?: { snapRadiusCells?: number; station?: NonNullable<ImportedDemInfo['outletStation']> }) => {
       if (def.source !== 'imported') return;
@@ -476,6 +506,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     basins,
     busy,
     addImportedBasin,
+    loadFrenchBasin,
     changeOutlet,
     updateHydroParams,
     deleteImportedBasin,
