@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppState } from '../../state/AppState';
-import { FRENCH_BASINS, isFrenchBasinId } from '../../data/frenchBasins';
+import { FRENCH_BASINS, FRENCH_REGIONS, frenchBasinRegion, isFrenchBasinId, type FrenchBasinEntry } from '../../data/frenchBasins';
 import { ENGINE_VERSION } from '../../data/provenance';
 import { canInstall, onInstallAvailabilityChange, onUpdateReady, promptInstall } from '../../lib/pwa';
 import { BasinDefinition, ScreenType } from '../../types';
@@ -180,6 +180,41 @@ export function BasinSelector() {
   const demo = basins.filter((b) => b.source !== 'imported');
   const imported = basins.filter((b) => b.source === 'imported' && !isFrenchBasinId(b.id));
   const loadedFrenchIds = new Set(basins.filter((b) => isFrenchBasinId(b.id)).map((b) => b.id));
+  const [basinQuery, setBasinQuery] = useState('');
+  const [regionFilter, setRegionFilter] = useState<string>('all');
+  const [openRegions, setOpenRegions] = useState<Record<string, boolean>>({});
+  const normSearch = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const activeRegion = useMemo(() => {
+    const cur = FRENCH_BASINS.find((b) => b.id === def.id);
+    return cur ? frenchBasinRegion(cur) : FRENCH_REGIONS[0];
+  }, [def.id]);
+  const regionCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const fb of FRENCH_BASINS) {
+      const r = frenchBasinRegion(fb);
+      map.set(r, (map.get(r) ?? 0) + 1);
+    }
+    return map;
+  }, []);
+  const filteredFrench = useMemo(() => {
+    const tokens = normSearch(basinQuery.trim()).split(/\s+/).filter(Boolean);
+    return FRENCH_BASINS.filter((fb) => {
+      if (regionFilter !== 'all' && frenchBasinRegion(fb) !== regionFilter) return false;
+      if (tokens.length === 0) return true;
+      const hay = normSearch(`${fb.name} ${fb.river} ${fb.region} ${fb.regime} ${fb.stationCode}`);
+      return tokens.every((tk) => hay.includes(tk));
+    });
+  }, [basinQuery, regionFilter]);
+  const groupedFrench = useMemo(() => {
+    const map = new Map<string, FrenchBasinEntry[]>();
+    for (const fb of filteredFrench) {
+      const r = frenchBasinRegion(fb);
+      if (!map.has(r)) map.set(r, []);
+      map.get(r)!.push(fb);
+    }
+    return FRENCH_REGIONS.filter((r) => map.has(r)).map((r) => ({ region: r, items: map.get(r)! }));
+  }, [filteredFrench]);
+  const isSearching = basinQuery.trim().length > 0 || regionFilter !== 'all';
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -187,6 +222,40 @@ export function BasinSelector() {
     window.addEventListener('mousedown', h);
     return () => window.removeEventListener('mousedown', h);
   }, [open]);
+  const renderFrenchRow = (fb: FrenchBasinEntry) => {
+    const active = def.id === fb.id;
+    const cached = loadedFrenchIds.has(fb.id);
+    return (
+      <div key={fb.id} className={cx('relative rounded-xl transition-colors', active ? 'bg-teal-300/[0.1]' : 'hover:bg-white/[0.05]')}>
+        <button
+          onClick={() => {
+            setOpen(false);
+            if (fb.id !== def.id) void loadFrenchBasin(fb);
+          }}
+          data-demo-id={`bassin-${fb.id}`}
+          className="w-full text-left flex items-start gap-2.5 px-2.5 py-2"
+        >
+          <span className="mt-0.5 w-11 h-8 shrink-0 rounded-lg bg-teal-300/[0.08] ring-1 ring-inset ring-teal-300/20 flex items-center justify-center font-mono text-[9.5px] text-teal-200">
+            {fb.stationCode}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-semibold text-ink-50 truncate">{fb.name}</span>
+              {active ? (
+                <Check className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+              ) : cached ? (
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-ink-300 shrink-0">local</span>
+              ) : null}
+            </span>
+            <span className="block text-[10.5px] text-ink-400 truncate">
+              {fb.region} · {fmt(fb.publishedAreaKm2, fb.publishedAreaKm2 < 100 ? 1 : 0)} km² · {fmt(fb.minElevationM)}–{fmt(fb.maxElevationM)} m
+            </span>
+            <span className="block text-[10px] text-teal-200/75 truncate">{fb.regime}</span>
+          </span>
+        </button>
+      </div>
+    );
+  };
   return (
     <div ref={ref} className="relative min-w-0">
       <button
@@ -222,7 +291,7 @@ export function BasinSelector() {
             initial={{ opacity: 0, y: -6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            className="absolute left-0 top-full mt-2 w-[360px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-6rem)] overflow-y-auto glass rounded-2xl p-2 z-50"
+            className="absolute left-0 top-full mt-2 w-[420px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-6rem)] overflow-y-auto glass rounded-2xl p-2 z-50"
           >
             <div className="px-2 pt-1 pb-2 text-[11px] text-ink-400">
               Chaque bassin dispose de son propre MNT ; toute la chaîne d’analyse est recalculée à la sélection.
@@ -231,44 +300,72 @@ export function BasinSelector() {
             {demo.map((b) => (
               <BasinItem key={b.id} b={b} active={b.id === def.id} onPick={() => { setOpen(false); if (b.id !== def.id) setBasinId(b.id); }} />
             ))}
-            <div className="px-2 pt-3 pb-1 text-[10px] uppercase tracking-[0.14em] text-teal-200/80 font-semibold flex items-center justify-between gap-2">
-              <span>Bassins français réels</span>
+            <div className="px-2 pt-3 pb-1.5 text-[10px] uppercase tracking-[0.14em] text-teal-200/80 font-semibold flex items-center justify-between gap-2">
+              <span>Bassins français réels ({FRENCH_BASINS.length})</span>
               <span className="font-mono text-[9px] text-ink-400 normal-case tracking-normal">Copernicus GLO-90 · Hub’Eau</span>
             </div>
-            {FRENCH_BASINS.map((fb) => {
-              const active = def.id === fb.id;
-              const cached = loadedFrenchIds.has(fb.id);
-              return (
-                <div key={fb.id} className={cx('relative rounded-xl transition-colors', active ? 'bg-teal-300/[0.1]' : 'hover:bg-white/[0.05]')}>
+            <div className="px-2 pb-2 space-y-1.5">
+              <div className="relative flex items-center">
+                <Search className="w-3.5 h-3.5 text-ink-400 absolute left-2.5 pointer-events-none" />
+                <input
+                  value={basinQuery}
+                  onChange={(e) => setBasinQuery(e.target.value)}
+                  placeholder="Filtrer : rivière, ville, code Hub’Eau…"
+                  className="w-full h-8 pl-8 pr-7 rounded-lg bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] focus:ring-teal-300/40 outline-none text-[12px] text-ink-50 placeholder:text-ink-500"
+                />
+                {basinQuery && (
                   <button
-                    onClick={() => {
-                      setOpen(false);
-                      if (fb.id !== def.id) void loadFrenchBasin(fb);
-                    }}
-                    data-demo-id={`bassin-${fb.id}`}
-                    className="w-full text-left flex items-start gap-3 p-2.5"
+                    type="button"
+                    onClick={() => setBasinQuery('')}
+                    aria-label="Effacer la recherche"
+                    className="absolute right-2 text-ink-400 hover:text-ink-100"
                   >
-                    <span className="mt-0.5 w-10 h-9 shrink-0 rounded-xl bg-teal-300/[0.08] ring-1 ring-inset ring-teal-300/20 flex items-center justify-center font-mono text-[9.5px] text-teal-200">
-                      {fb.stationCode}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-ink-50 truncate">{fb.name}</span>
-                        {active ? (
-                          <Check className="w-4 h-4 text-teal-300 shrink-0" />
-                        ) : cached ? (
-                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-ink-300 shrink-0">local</span>
-                        ) : null}
-                      </span>
-                      <span className="block text-[11px] text-ink-400">
-                        {fb.region} · {fmt(fb.publishedAreaKm2, fb.publishedAreaKm2 < 100 ? 1 : 0)} km² · {fmt(fb.minElevationM)}–{fmt(fb.maxElevationM)} m
-                      </span>
-                      <span className="block text-[10.5px] text-teal-200/75 mt-0.5">{fb.regime}</span>
-                    </span>
+                    <X className="w-3.5 h-3.5" />
                   </button>
-                </div>
-              );
-            })}
+                )}
+              </div>
+              <select
+                value={regionFilter}
+                onChange={(e) => setRegionFilter(e.target.value)}
+                aria-label="Filtrer par région"
+                className="w-full h-8 px-2.5 rounded-lg bg-abyss-900 ring-1 ring-inset ring-white/[0.08] focus:ring-teal-300/40 outline-none text-[12px] text-ink-100"
+              >
+                <option value="all">Toutes les régions ({FRENCH_BASINS.length} bassins · {FRENCH_REGIONS.length} régions)</option>
+                {FRENCH_REGIONS.map((r) => (
+                  <option key={r} value={r}>
+                    {r} ({regionCounts.get(r) ?? 0})
+                  </option>
+                ))}
+              </select>
+            </div>
+            {filteredFrench.length === 0 ? (
+              <div className="px-3 py-4 text-center text-[11.5px] text-ink-400">
+                Aucun bassin ne correspond à ce filtre.
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {groupedFrench.map(({ region, items }) => {
+                  const expanded = isSearching || (openRegions[region] ?? region === activeRegion);
+                  return (
+                    <div key={region} className="rounded-xl bg-white/[0.02] ring-1 ring-inset ring-white/[0.05]">
+                      <button
+                        type="button"
+                        onClick={() => setOpenRegions((prev) => ({ ...prev, [region]: !expanded }))}
+                        className="w-full flex items-center justify-between px-2.5 py-1.5 text-left hover:bg-white/[0.04] rounded-xl transition-colors"
+                        aria-expanded={expanded}
+                      >
+                        <span className="text-[11.5px] font-semibold text-teal-100/90">{region}</span>
+                        <span className="flex items-center gap-1.5 text-[10px] font-mono text-ink-400">
+                          {items.length}
+                          <ChevronDown className={cx('w-3.5 h-3.5 transition-transform', expanded && 'rotate-180')} />
+                        </span>
+                      </button>
+                      {expanded && <div className="px-1 pb-1">{items.map(renderFrenchRow)}</div>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <div className="px-2 pt-3 pb-1 text-[10px] uppercase tracking-[0.14em] text-sky-200/70 font-semibold">MNT importés (stockage local)</div>
             {imported.length === 0 && <div className="px-2 pb-1 text-[11px] text-ink-400">Aucun autre MNT importé.</div>}
             {imported.map((b) => (

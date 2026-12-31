@@ -130,11 +130,29 @@ export function CommandPalette() {
   );
 
   const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const filtered = commands.filter((c) => {
-    if (!q.trim()) return true;
-    const hay = norm(`${c.title} ${c.hint} ${c.keywords ?? ''} ${c.group}`);
-    return norm(q).split(/\s+/).every((w) => hay.includes(w));
-  });
+  const filtered = useMemo(() => {
+    const trimmed = q.trim();
+    const frGroup = 'Bassins versants français';
+    if (!trimmed) {
+      let frShown = 0;
+      return commands.filter((c) => {
+        if (c.group !== frGroup) return true;
+        frShown++;
+        return frShown <= 6;
+      });
+    }
+    const tokens = norm(trimmed).split(/\s+/);
+    let frShown = 0;
+    return commands.filter((c) => {
+      const hay = norm(`${c.title} ${c.hint} ${c.keywords ?? ''} ${c.group}`);
+      if (!tokens.every((w) => hay.includes(w))) return false;
+      if (c.group === frGroup) {
+        frShown++;
+        return frShown <= 25;
+      }
+      return true;
+    });
+  }, [commands, q]);
   const groups = [...new Set(filtered.map((c) => c.group))];
 
   const run = (c: Command) => {

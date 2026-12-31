@@ -6,17 +6,24 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FRENCH_BASINS } from '../data/frenchBasins';
+import { FRENCH_BASINS, FRENCH_REGIONS, frenchBasinRegion } from '../data/frenchBasins';
 import { openDem, readDem } from '../lib/dem/reader';
 import { planImport } from '../lib/dem/plan';
 import { analyzeDem } from '../lib/hydro';
 
 describe('Catalogue des bassins versants français (Copernicus GLO-90 + Hub’Eau)', () => {
   it('contient des identifiants, fichiers et codes Hub’Eau uniques', () => {
-    expect(FRENCH_BASINS.length).toBeGreaterThanOrEqual(6);
+    expect(FRENCH_BASINS.length).toBeGreaterThanOrEqual(130);
     expect(new Set(FRENCH_BASINS.map((b) => b.id)).size).toBe(FRENCH_BASINS.length);
     expect(new Set(FRENCH_BASINS.map((b) => b.file)).size).toBe(FRENCH_BASINS.length);
     expect(new Set(FRENCH_BASINS.map((b) => b.stationCode)).size).toBe(FRENCH_BASINS.length);
+  });
+
+  it('couvre au moins 10 bassins dans chacune des 13 régions métropolitaines', () => {
+    for (const region of FRENCH_REGIONS) {
+      const count = FRENCH_BASINS.filter((b) => frenchBasinRegion(b) === region).length;
+      expect(count, `Région ${region}`).toBeGreaterThanOrEqual(10);
+    }
   });
 
   for (const entry of FRENCH_BASINS) {
